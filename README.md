@@ -1,0 +1,106 @@
+# Coach Academy — Competitive Programming Library
+
+**[Explore the live library →](https://cewatlac.github.io/coach-academy-cp-library/)**
+
+Algorithms, Data Structures & Problem-Solving Resources. A static educational library with detailed explanations, C++ examples, mathematical derivations, and interactive visualizations. Original lessons retain their design, controls, animations, and attribution.
+
+## The collection
+
+These counts are generated from actual HTML lessons, including nested `done` directories.
+
+<!-- counts:start -->
+| Category | Lessons |
+|---|---:|
+| Graphs | 17 |
+| Paradigms | 7 |
+| Data Structures | 31 |
+| Geometry | 10 |
+| Flow | 7 |
+| Number Theory | 13 |
+| Combinatorics | 4 |
+| Math Miscellaneous | 7 |
+| **Total** | **96** |
+<!-- counts:end -->
+
+## Platform features
+
+- Search actual lesson titles, categories, and topic headings; filter by category.
+- Naturally ordered, collapsible lesson groups with direct links to every lesson.
+- Responsive, keyboard accessible homepage with system-aware, saved light and dark themes.
+- Compact lesson navigation for Home, Category, Previous, and Next. Open **Library** at the bottom right of a lesson. It can be hidden for the session and is hidden in fullscreen and print.
+- All lessons are listed without JavaScript. Search and theme switching progressively enhance the page.
+- No runtime dependencies, frontend framework, backend, analytics, or external fonts.
+- Generated catalogue, sitemap, metadata, social card, favicon, and helpful 404 page.
+
+## Structure
+
+```text
+.
+├── index.html                 # Generated homepage
+├── 404.html
+├── README.md
+├── .nojekyll
+├── robots.txt
+├── sitemap.xml                # Generated deployment URLs
+├── assets/                    # Homepage styles, scripts, SVG assets, lesson navigation
+├── data/
+│   ├── lessons.json           # Generated single source for lesson navigation
+│   ├── original-lessons.json  # SHA-256 baseline for the 96 source lessons
+│   └── verified-fixes.json    # Reviewed, hash-locked source asset repairs
+├── scripts/
+│   ├── generate.py            # Discover, index, and check content preservation
+│   ├── validate.py            # Links, resources, metadata, and security checks
+│   └── templates/index.html   # Edit the homepage here
+├── Graphs/done/
+├── Paradigms/done/
+├── Data Structures/           # Includes done/ and the original splay-tree lesson
+├── Geometry/
+├── Flow/
+├── Number Theory/
+├── Combinatorics/
+├── Math Miscellaneous/
+├── docs/                      # Delivery and validation records
+└── .github/workflows/         # Validate and deploy GitHub Pages
+```
+
+## Run locally
+
+Python 3.10 or later is sufficient. From this folder:
+
+```sh
+python3 scripts/generate.py
+python3 scripts/validate.py
+python3 -m http.server 8000
+```
+
+Open <http://localhost:8000/>. No installation or build tool is needed. Serve over HTTP for shared lesson navigation, which fetches the generated manifest. Original lesson controls remain self-contained.
+
+## Add a lesson
+
+1. Add the HTML file beneath its existing category, retaining any nested `done` folder. Begin the filename with a unique sequence number, for example `97-new-topic.html`.
+2. Give it a meaningful `<h1>` or document `<title>`. The index extracts the first H1 (falling back to the document title) and H2/H3 topic keywords. Do not maintain a second lesson list.
+3. Run `python3 scripts/generate.py`. This discovers the lesson, updates counts, metadata, homepage, sitemap, and shared navigation. Existing filenames and lesson content stay intact.
+4. Run `python3 scripts/validate.py`, preview the lesson and homepage, then commit all changes and push to `main`.
+
+To edit the homepage, change `scripts/templates/index.html` and the assets, then regenerate. `python3 scripts/generate.py --check` detects stale generated files. Unknown category directories, duplicate sequence numbers, duplicate content, missing original files, and changed source lesson content fail validation. The generator naturally sorts numerical filenames, including lessons 2, 10, and 11.
+
+The source integrity baseline removes only the generated navigation script before comparing hashes. All 96 original hashes are retained. A separate `data/verified-fixes.json` records a reviewed repair to three malformed DSU logo image sources, restoring the identical source logo without changing educational text, markup, styles, or scripts. It locks the repaired lesson and asset hashes. Intentional educational edits require separate review; do not reset hashes just to bypass a failure.
+
+## Deployment
+
+GitHub Pages is deployed by `.github/workflows/pages.yml` on pushes to `main` and manual dispatch. The workflow regenerates the index, validates the collection, uploads only the public site files, and deploys using GitHub's Pages actions. Pull requests run validation without publishing. Enable **Settings → Pages → Source: GitHub Actions** when first configuring the repository.
+
+The deployed base URL is `https://cewatlac.github.io/coach-academy-cp-library/`. All site and lesson links use relative paths; 404 recovery links explicitly include this repository subpath. Future pushes regenerate and publish automatically. No credentials are stored in the project.
+
+## Attribution and publishing
+
+Existing authorship and copyright notices remain in the lessons verbatim. The source collection includes Coach Academy attribution and reserved-rights notices; these are preserved rather than extended to new ownership claims. Public hosting does not grant a reuse license. No additional license is applied. The collection was supplied for this project, and its public publication was explicitly authorized by the requester.
+
+Some original lessons contain historical contact addresses; these are preserved as part of the source. The homepage and repository use the approved contacts below.
+
+## Contact Us
+
+For questions, suggestions, feedback, or educational inquiries, feel free to contact us.
+
+- **The Coach** — [wahab@writeme.com](mailto:wahab@writeme.com)
+- **Ahmed Ashraf** — [a.ahmed.aa.ashraf@gmail.com](mailto:a.ahmed.aa.ashraf@gmail.com)
