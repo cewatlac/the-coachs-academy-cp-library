@@ -105,7 +105,9 @@ def verify_originals(lessons):
         if path not in known: raise ValueError(f'Original lesson missing: {path}')
         digest = sha(original((ROOT / path).read_bytes()))
         approved = branded.get(path, {})
-        if approved.get('originalSha256') == entry['sha256'] and approved.get('brandedSha256') == digest:
+        if brand_data:
+            if approved.get('originalSha256') != entry['sha256'] or approved.get('brandedSha256') != digest:
+                raise ValueError(f'Reviewed lesson presentation or content changed: {path}')
             continue
         if digest != entry['sha256']:
             fix = fixes.get(path, {})
