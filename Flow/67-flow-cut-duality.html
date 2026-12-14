@@ -1,0 +1,378 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8"/>
+<meta content="width=device-width,initial-scale=1" name="viewport"/>
+<title>Coach Academy &mdash; Flow / Cut Duality</title>
+<style>
+:root{
+  --bg:#f7f8fb; --panel:#ffffff; --panel2:#f1f4ff;
+  --text:#0b1220; --muted:#334155; --border:#d6d9e6;
+  --accent:#1e40af; --accent2:#2563eb;
+  --good:#0f766e; --warn:#b45309; --bad:#b91c1c;
+  --codebg:#0b1220; --codetext:#e5e7eb;
+  --shadow:0 12px 30px rgba(2,6,23,.12);
+  --chip:#e8edff; --link:#1d4ed8;
+  --focus:0 0 0 6px rgba(37,99,235,.22);
+  --fs-base:26px; --fs-sm:22px;
+  --fs-h1:54px; --fs-h2:38px; --fs-h3:30px;
+  --radius:18px;
+  --hl-node:rgba(37,99,235,.30);
+  --hl-edge:rgba(180,83,9,.30);
+  --hl-cell:rgba(15,118,110,.30);
+  --hl-path:rgba(234,179,8,.40);
+  --unvisit:#e2e8f0; --current:#fbbf24; --visited:#34d399; --stale:#f87171;
+}
+[data-theme="dark"]{
+  --bg:#070a12; --panel:#0c1220; --panel2:#0b162f;
+  --text:#f1f5ff; --muted:#cbd5ff; --border:#24304c;
+  --accent:#7aa2ff; --accent2:#4f8cff;
+  --good:#34d399; --warn:#fbbf24; --bad:#fb7185;
+  --codebg:#050812; --codetext:#e5e7eb;
+  --shadow:0 18px 40px rgba(0,0,0,.5);
+  --chip:#0f2347; --link:#93c5fd;
+  --unvisit:#1e293b; --current:#d97706; --visited:#059669; --stale:#dc2626;
+}
+*{box-sizing:border-box} html,body{height:100%}
+body{margin:0;font-family:system-ui,-apple-system,Segoe UI,Roboto,Arial,sans-serif;font-size:var(--fs-base);line-height:1.35;background:var(--bg);color:var(--text);}
+a{color:var(--link);text-decoration:none} a:hover{text-decoration:underline}
+.app{display:grid;grid-template-columns:420px 1fr;height:100vh;}
+.sidebar{background:linear-gradient(180deg,var(--panel2),var(--panel));border-right:3px solid var(--border);padding:22px 18px;overflow:auto;transition:transform .45s cubic-bezier(.4,0,.2,1),opacity .35s ease;z-index:150;}
+.content{overflow:auto;padding:26px 30px 90px;}
+.brand{display:flex;align-items:center;gap:14px;padding:10px 10px 18px;border-bottom:3px solid var(--border);position:sticky;top:0;background:linear-gradient(180deg,var(--panel2),var(--panel));z-index:5;}
+.logoBox{width:72px;height:72px;border-radius:18px;background:linear-gradient(135deg,#0B2D72,#1e40af);box-shadow:var(--shadow);border:2px solid rgba(255,255,255,.18);display:flex;align-items:center;justify-content:center;color:white;font-weight:900;font-size:36px;flex:0 0 auto;user-select:none;}
+.brandTitle{display:flex;flex-direction:column;gap:4px;min-width:0;}
+.brandTitle .t1{font-weight:900;font-size:30px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+.brandTitle .t2{font-size:var(--fs-sm);color:var(--muted);font-weight:700;}
+.by-line{font-size:15px;font-weight:800;color:var(--muted);margin-top:2px;letter-spacing:.03em;}
+.nav{padding:14px 6px 0;}
+.nav .groupTitle{font-weight:900;color:var(--muted);margin:16px 8px 10px;text-transform:uppercase;letter-spacing:.06em;font-size:18px;}
+.nav a{display:block;padding:12px 14px;border-radius:14px;border:2px solid transparent;font-weight:800;color:var(--text);margin:6px 6px;background:rgba(0,0,0,0);}
+.nav a small{display:block;font-weight:700;color:var(--muted);font-size:18px;margin-top:2px;}
+.nav a.active,.nav a:hover{border-color:rgba(37,99,235,.35);background:rgba(37,99,235,.10);box-shadow:0 8px 18px rgba(37,99,235,.12);}
+.sub{margin-left:18px;border-left:3px dashed rgba(37,99,235,.35);padding-left:8px;}
+.sub a{font-weight:800;font-size:22px;padding:10px 12px;}
+.topbar{display:flex;align-items:center;justify-content:space-between;gap:18px;flex-wrap:wrap;margin-bottom:18px;}
+h1{margin:4px 0 0;font-size:var(--fs-h1);letter-spacing:-.02em;line-height:1.05;}
+.subtitle{color:var(--muted);font-weight:750;font-size:24px;margin-top:8px;max-width:1200px;}
+.btnRow{display:flex;align-items:center;gap:12px;flex-wrap:wrap;}
+.btn{border:3px solid var(--border);background:var(--panel);color:var(--text);padding:14px 18px;border-radius:16px;font-weight:900;cursor:pointer;font-size:22px;box-shadow:0 10px 22px rgba(2,6,23,.08);user-select:none;}
+.btn:hover{transform:translateY(-1px)} .btn:active{transform:translateY(0)}
+.btn.primary{background:linear-gradient(180deg,var(--accent2),var(--accent));color:white;border-color:rgba(255,255,255,.18);}
+.pill{display:inline-flex;align-items:center;gap:10px;border:3px solid var(--border);background:var(--panel);padding:10px 14px;border-radius:999px;font-weight:900;font-size:20px;}
+.switch{width:72px;height:40px;border-radius:999px;border:3px solid var(--border);background:var(--panel2);position:relative;cursor:pointer;flex:0 0 auto;}
+.switch::after{content:"";position:absolute;top:4px;left:4px;width:28px;height:28px;border-radius:50%;background:linear-gradient(180deg,var(--accent2),var(--accent));transition:all .2s ease;box-shadow:0 10px 22px rgba(37,99,235,.22);}
+[data-theme="dark"] .switch::after{left:36px;}
+.card{background:var(--panel);border:3px solid var(--border);border-radius:var(--radius);padding:18px 18px 16px;box-shadow:var(--shadow);margin:18px 0;}
+.card h2{margin:0 0 10px;font-size:var(--fs-h2);letter-spacing:-.02em;}
+.card h3{margin:18px 0 10px;font-size:var(--fs-h3);letter-spacing:-.01em;}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:18px;}
+.grid3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:18px;}
+@media(max-width:1400px){.app{grid-template-columns:1fr}.grid2,.grid3{grid-template-columns:1fr}}
+.note{color:var(--muted);font-weight:750;font-size:22px;}
+.chips{display:flex;flex-wrap:wrap;gap:10px;margin:10px 0 0;}
+.chip{background:var(--chip);border:2px solid rgba(37,99,235,.18);padding:8px 12px;border-radius:999px;font-weight:900;font-size:18px;}
+.chip.good{background:rgba(15,118,110,.12);border-color:rgba(15,118,110,.30);color:var(--good);}
+.chip.warn{background:rgba(180,83,9,.12);border-color:rgba(180,83,9,.30);color:var(--warn);}
+.chip.bad{background:rgba(185,28,28,.12);border-color:rgba(185,28,28,.30);color:var(--bad);}
+details{border-radius:var(--radius);border:3px solid var(--border);background:var(--panel);box-shadow:var(--shadow);margin:18px 0;overflow:hidden;}
+summary{list-style:none;cursor:pointer;padding:16px 18px;font-weight:950;font-size:30px;display:flex;align-items:center;justify-content:space-between;gap:16px;background:linear-gradient(180deg,rgba(37,99,235,.10),rgba(37,99,235,.02));}
+summary::-webkit-details-marker{display:none}
+summary .rightHint{font-size:20px;color:var(--muted);font-weight:850;}
+.detailsBody{padding:16px 18px 18px;}
+pre{margin:12px 0 0;background:var(--codebg);color:var(--codetext);border-radius:18px;padding:16px;overflow:auto;border:2px solid rgba(255,255,255,.10);font-size:20px;line-height:1.45;}
+pre.ascii{background:var(--panel2);color:var(--text);border:2px solid var(--border);font-weight:700;}
+.asciidiagram{background:var(--panel2);border:2px solid var(--border);border-radius:14px;padding:10px 12px;margin:12px 0;overflow-x:auto;}
+svg.asciisvg{display:block}
+code{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace}
+.diagramWrap{border-radius:18px;border:3px solid var(--border);background:linear-gradient(180deg,rgba(37,99,235,.06),rgba(0,0,0,0));padding:14px;}
+.diagramHeader{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-bottom:10px;}
+.diagramTitle{font-weight:950;font-size:26px;}
+.diagramTools{display:flex;gap:10px;flex-wrap:wrap;}
+.miniBtn{border:3px solid var(--border);background:var(--panel);color:var(--text);padding:10px 14px;border-radius:14px;font-weight:950;cursor:pointer;font-size:20px;user-select:none;}
+.miniBtn.active{background:linear-gradient(180deg,var(--accent2),var(--accent));color:white;border-color:rgba(255,255,255,.18);}
+svg.graphsvg{width:100%;height:470px;border-radius:16px;background:rgba(0,0,0,0);}
+.dsBox{background:var(--panel2);border:3px solid var(--border);border-radius:16px;padding:18px;font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:20px;font-weight:700;overflow-x:auto;}
+table{width:100%;border-collapse:separate;border-spacing:0;overflow:hidden;border-radius:18px;border:3px solid var(--border);margin-top:10px;font-weight:850;font-size:22px;}
+th,td{padding:12px 12px;border-bottom:2px solid var(--border);vertical-align:top;}
+th{background:rgba(37,99,235,.10);font-weight:950;}
+tr:last-child td{border-bottom:none}
+section{scroll-margin-top:16px}
+.tooltip{position:fixed;pointer-events:none;background:var(--panel);border:3px solid var(--border);border-radius:14px;padding:10px 12px;font-weight:900;font-size:20px;box-shadow:var(--shadow);transform:translate(12px,12px);opacity:0;transition:opacity .08s ease;z-index:50;max-width:520px;}
+.tooltip.show{opacity:1}
+.sidebar-toggle{position:fixed;top:18px;left:18px;z-index:200;width:48px;height:48px;border-radius:12px;border:2.5px solid var(--border);background:var(--panel);color:var(--text);display:flex;align-items:center;justify-content:center;cursor:pointer;box-shadow:0 4px 16px rgba(0,0,0,.12);transition:all .35s cubic-bezier(.4,0,.2,1);user-select:none;padding:0;}
+.sidebar-toggle:hover{background:linear-gradient(135deg,var(--accent2),var(--accent));color:white;border-color:rgba(255,255,255,.2);box-shadow:0 6px 24px rgba(37,99,235,.3);transform:scale(1.06);}
+.burger-icon{width:22px;height:16px;position:relative;display:flex;flex-direction:column;justify-content:space-between;}
+.burger-icon span{display:block;height:2.5px;width:100%;background:currentColor;border-radius:2px;transition:all .35s cubic-bezier(.4,0,.2,1);transform-origin:center;}
+.sidebar-toggle.open .burger-icon span:nth-child(1){transform:translateY(6.75px) rotate(45deg);}
+.sidebar-toggle.open .burger-icon span:nth-child(2){opacity:0;transform:scaleX(0);}
+.sidebar-toggle.open .burger-icon span:nth-child(3){transform:translateY(-6.75px) rotate(-45deg);}
+.sidebar.collapsed{transform:translateX(-100%);opacity:0;pointer-events:none;}
+.sidebar-overlay{position:fixed;inset:0;z-index:140;background:rgba(0,0,0,.35);backdrop-filter:blur(3px);opacity:0;pointer-events:none;transition:opacity .35s ease;}
+.sidebar-overlay.show{opacity:1;pointer-events:auto;}
+.app.sidebar-hidden{grid-template-columns:1fr !important;}
+.app.sidebar-hidden .sidebar{position:fixed;top:0;left:0;bottom:0;width:420px;border-right:3px solid var(--border);}
+.app.sidebar-hidden .sidebar:not(.collapsed){transform:translateX(0);opacity:1;pointer-events:auto;box-shadow:20px 0 60px rgba(0,0,0,.35);}
+.app.sidebar-hidden .content{padding-top:80px;}
+.statusPanel{border:3px solid var(--border);border-radius:16px;padding:14px 16px;background:linear-gradient(180deg,rgba(37,99,235,.06),rgba(0,0,0,0));font-weight:850;}
+.legend{display:flex;gap:14px;flex-wrap:wrap;margin-top:10px;font-weight:900;font-size:20px;color:var(--muted);}
+.legend span{display:inline-flex;align-items:center;gap:8px;background:rgba(2,6,23,.04);padding:8px 12px;border-radius:999px;border:2px solid rgba(2,6,23,.08);}
+.swatch{width:16px;height:16px;border-radius:50%;display:inline-block;border:2px solid rgba(0,0,0,.12);}
+.nodeLabel{font-weight:950;font-size:24px;pointer-events:none;}
+.edgeLabel{font-weight:900;font-size:20px;pointer-events:none;}
+.page-footer{margin-top:40px;padding:24px 20px;border-top:3px solid var(--border);text-align:center;}
+.footer-brand{font-weight:950;font-size:22px;color:var(--accent2);margin-bottom:4px;}
+.footer-by{font-weight:800;font-size:17px;color:var(--muted);margin-bottom:8px;}
+.tag{display:inline-block;background:linear-gradient(135deg,var(--accent2),var(--accent));color:white;border-radius:10px;padding:4px 12px;font-size:18px;font-weight:950;margin-right:10px;}
+.sidebar-footer{margin-top:20px;padding-top:16px;border-top:3px solid var(--border);text-align:center;}
+.sidebar-footer .sf-text{font-size:14px;font-weight:800;color:var(--muted);line-height:1.4;}
+.callout{border-radius:14px;border:3px solid rgba(37,99,235,.25);background:rgba(37,99,235,.05);padding:14px 18px;margin:12px 0;font-size:22px;}
+.callout.good{border-color:rgba(15,118,110,.30);background:rgba(15,118,110,.06);}
+.callout.warn{border-color:rgba(180,83,9,.30);background:rgba(180,83,9,.06);color:var(--warn);font-weight:800;}
+.callout.bad{border-color:rgba(185,28,28,.30);background:rgba(185,28,28,.06);}
+.contactSection{background:linear-gradient(135deg,rgba(37,99,235,.10),rgba(37,99,235,.03));border:3px solid var(--border);border-radius:var(--radius);padding:24px 28px;margin:30px 0;text-align:center;}
+.contactSection h2{margin:0 0 14px;font-size:34px;}
+.contactSection .contactInfo{font-size:22px;font-weight:800;line-height:1.8;color:var(--text);}
+.contactSection .contactInfo a{color:var(--accent2);font-weight:950;}
+</style>
+</head>
+<body>
+<button aria-label="Toggle sidebar" aria-controls="sidebar" aria-expanded="false" class="sidebar-toggle" id="sidebarToggle" title="Toggle Menu">
+<div class="burger-icon"><span></span><span></span><span></span></div>
+</button>
+<div class="sidebar-overlay" id="sidebarOverlay"></div>
+<div class="app" id="app">
+<aside class="sidebar" id="sidebar">
+<div class="brand">
+<div class="logoBox">&#127754;</div>
+<div class="brandTitle">
+<div class="t1">Coach Academy</div>
+<div class="t2">Flow 02 &middot; Flow-Cut Theory</div>
+<div class="by-line">Prepared by The Coach (Dr. Wahab) &amp; Ashraf</div>
+</div>
+</div>
+<nav class="nav" id="nav">
+<div class="groupTitle">Flow 02 — Flow / Cut Duality</div><a class="navlink" href="#cut">2.1 What is a Cut?<small>Splitting s from t</small></a><a class="navlink" href="#weak">2.2 Weak Duality<small>Every flow &le; every cut</small></a><a class="navlink" href="#mfmc">2.3 Max-Flow Min-Cut<small>The theorem + proof</small></a><a class="navlink" href="#extract">2.4 Min-Cut Extraction<small>Residual BFS &middot; Police Chase</small></a><a class="navlink" href="#menger">2.5 Menger's Theorem<small>Disjoint paths = cut</small></a><a class="navlink" href="#unique">2.6 Uniqueness of Min Cut<small>Why it may not be unique</small></a>
+<a class="navlink" href="#contact">Contact<small>Get in touch</small></a>
+</nav>
+<div class="sidebar-footer">
+<div class="sf-text">Coach Academy<br/>Prepared by The Coach (Dr. Wahab) &amp; Ashraf<br/>&copy; 2025 All rights reserved.</div>
+</div>
+</aside>
+<main class="content" id="content">
+<div class="topbar">
+<div>
+<h1>Flow &amp; Cut Duality</h1>
+<div class="subtitle">Cuts, weak duality, and the max-flow min-cut theorem &mdash; then how to pull the actual minimum-cut edges out of the residual graph (with the CSES Police Chase build), Menger's theorem for disjoint paths, and why a min cut need not be unique.</div>
+</div>
+<div class="btnRow">
+<div class="pill">Theme <div aria-checked="false" class="switch" id="themeSwitch" role="switch" tabindex="0"></div></div>
+</div>
+</div>
+<section class="card" id="cut"><h2>2.1 &mdash; What is a Cut?</h2><p>A <b>cut</b> separates the source from the sink: every vertex lands on the <code>S</code> side (with <code>s</code>) or the <code>T</code> side (with <code>t</code>).</p><div class="asciidiagram"><svg class="asciisvg" viewBox="0 0 370 100" style="width:100%;max-width:370px;height:auto" xmlns="http://www.w3.org/2000/svg" role="img"><title>S side                          T side
+
+s -----&gt; a ----X----&gt; b -----&gt; t
+         c ----X----&gt; d</title><line x1="33.1" y1="60.0" x2="84.9" y2="60.0" stroke="var(--muted)" stroke-width="2.0" stroke-linecap="round"/><polygon points="84.9,60.0 76.9,64.5 76.9,55.5" fill="var(--muted)"/><line x1="114.1" y1="60.0" x2="147.9" y2="60.0" stroke="var(--muted)" stroke-width="2.0" stroke-linecap="round"/><line x1="159.1" y1="60.0" x2="201.9" y2="60.0" stroke="var(--muted)" stroke-width="2.0" stroke-linecap="round"/><polygon points="201.9,60.0 193.9,64.5 193.9,55.5" fill="var(--muted)"/><line x1="231.1" y1="60.0" x2="282.9" y2="60.0" stroke="var(--muted)" stroke-width="2.0" stroke-linecap="round"/><polygon points="282.9,60.0 274.9,64.5 274.9,55.5" fill="var(--muted)"/><line x1="114.1" y1="80.0" x2="147.9" y2="80.0" stroke="var(--muted)" stroke-width="2.0" stroke-linecap="round"/><line x1="159.1" y1="80.0" x2="201.9" y2="80.0" stroke="var(--muted)" stroke-width="2.0" stroke-linecap="round"/><polygon points="201.9,80.0 193.9,84.5 193.9,75.5" fill="var(--muted)"/><text x="14.0" y="25.0" font-family="ui-monospace,SFMono-Regular,Consolas,monospace" font-size="15" font-weight="700" fill="var(--text)" xml:space="preserve">S</text><text x="32.0" y="25.0" font-family="ui-monospace,SFMono-Regular,Consolas,monospace" font-size="15" font-weight="700" fill="var(--text)" xml:space="preserve">side</text><text x="302.0" y="25.0" font-family="ui-monospace,SFMono-Regular,Consolas,monospace" font-size="15" font-weight="700" fill="var(--text)" xml:space="preserve">T</text><text x="320.0" y="25.0" font-family="ui-monospace,SFMono-Regular,Consolas,monospace" font-size="15" font-weight="700" fill="var(--text)" xml:space="preserve">side</text><text x="14.0" y="65.0" font-family="ui-monospace,SFMono-Regular,Consolas,monospace" font-size="15" font-weight="700" fill="var(--text)" xml:space="preserve">s</text><text x="95.0" y="65.0" font-family="ui-monospace,SFMono-Regular,Consolas,monospace" font-size="15" font-weight="700" fill="var(--text)" xml:space="preserve">a</text><text x="149.0" y="65.0" font-family="ui-monospace,SFMono-Regular,Consolas,monospace" font-size="15" font-weight="700" fill="var(--text)" xml:space="preserve">X</text><text x="212.0" y="65.0" font-family="ui-monospace,SFMono-Regular,Consolas,monospace" font-size="15" font-weight="700" fill="var(--text)" xml:space="preserve">b</text><text x="293.0" y="65.0" font-family="ui-monospace,SFMono-Regular,Consolas,monospace" font-size="15" font-weight="700" fill="var(--text)" xml:space="preserve">t</text><text x="95.0" y="85.0" font-family="ui-monospace,SFMono-Regular,Consolas,monospace" font-size="15" font-weight="700" fill="var(--text)" xml:space="preserve">c</text><text x="149.0" y="85.0" font-family="ui-monospace,SFMono-Regular,Consolas,monospace" font-size="15" font-weight="700" fill="var(--text)" xml:space="preserve">X</text><text x="212.0" y="85.0" font-family="ui-monospace,SFMono-Regular,Consolas,monospace" font-size="15" font-weight="700" fill="var(--text)" xml:space="preserve">d</text></svg></div><p>The <code>X</code> edges cross from <code>S</code> to <code>T</code>. The <b>capacity of the cut</b> is the sum of capacities of the crossing edges that go from <code>S</code> to <code>T</code> (edges from T back to S do not count).</p><div class="chips"><div class="chip">S side contains s</div><div class="chip">T side contains t</div><div class="chip good">cut capacity = sum of S&rarr;T crossing edges</div></div></section><section class="card" id="weak"><h2>2.2 &mdash; Why Every Flow &le; Every Cut</h2><p>All flow from <code>s</code> to <code>t</code> must physically cross the cut. If the crossing edges can carry at most 10 in total, the whole network cannot send more than 10.</p><div class="asciidiagram"><svg class="asciisvg" viewBox="0 0 352 40" style="width:100%;max-width:352px;height:auto" xmlns="http://www.w3.org/2000/svg" role="img"><title>any flow value  &lt;=  any cut capacity</title><text x="14.0" y="25.0" font-family="ui-monospace,SFMono-Regular,Consolas,monospace" font-size="15" font-weight="700" fill="var(--text)" xml:space="preserve">any</text><text x="50.0" y="25.0" font-family="ui-monospace,SFMono-Regular,Consolas,monospace" font-size="15" font-weight="700" fill="var(--text)" xml:space="preserve">flow</text><text x="95.0" y="25.0" font-family="ui-monospace,SFMono-Regular,Consolas,monospace" font-size="15" font-weight="700" fill="var(--text)" xml:space="preserve">value</text><text x="158.0" y="25.0" font-family="ui-monospace,SFMono-Regular,Consolas,monospace" font-size="15" font-weight="700" fill="var(--text)" xml:space="preserve">&lt;=</text><text x="194.0" y="25.0" font-family="ui-monospace,SFMono-Regular,Consolas,monospace" font-size="15" font-weight="700" fill="var(--text)" xml:space="preserve">any</text><text x="230.0" y="25.0" font-family="ui-monospace,SFMono-Regular,Consolas,monospace" font-size="15" font-weight="700" fill="var(--text)" xml:space="preserve">cut</text><text x="266.0" y="25.0" font-family="ui-monospace,SFMono-Regular,Consolas,monospace" font-size="15" font-weight="700" fill="var(--text)" xml:space="preserve">capacity</text></svg></div><div class="callout">This direction is called <b>weak duality</b>. It is the easy half &mdash; it instantly gives an upper bound on the max flow from <i>any</i> cut you can find.</div></section><section class="card" id="mfmc"><h2>2.3 &mdash; The Max-Flow Min-Cut Theorem</h2><div class="callout good"><b>maximum flow value = minimum cut capacity</b></div><details open><summary><span>Beginner proof</span> <span class="rightHint">Reachability after max flow</span></summary><div class="detailsBody"><ol style="font-size:21px;line-height:1.9;margin-left:1.2em"><li>We already know <code>max flow &le; min cut</code> (weak duality).</li><li>Run any max-flow algorithm until no augmenting path remains.</li><li>Let <code>S</code> = all nodes reachable from <code>s</code> in the residual graph. Since <code>t</code> is unreachable, <code>(S, T)</code> is a genuine cut.</li><li>Every original edge from <code>S</code> to <code>T</code> is saturated &mdash; otherwise residual capacity would let us reach a T-node, contradicting the definition of <code>S</code>.</li><li>So flow value = capacity of this cut. Combined with weak duality, <code>max flow = this cut = min cut</code>. &#8718;</li></ol></div></details><div class="chips"><div class="chip">LP duality in disguise</div><div class="chip good">constructive: the residual graph hands you the cut</div></div></section><section class="card" id="extract"><h2>2.4 &mdash; Extracting the Actual Min Cut</h2><p>Often the problem does not want the flow value &mdash; it wants the <b>edges to remove</b> to disconnect source from sink. That set of edges is a minimum cut.</p><div class="chips"><div class="chip">CSES 1695 Police Chase</div><div class="chip">SPOJ COCONUTS</div><div class="chip">UVA 1515</div></div><h3>Algorithm</h3><p>After max flow, every edge carries a residual capacity. BFS from <code>s</code> using any edge with positive residual (forward leftovers <i>and</i> backward undo edges). Visited nodes form the <code>S</code> side.</p><pre><code>run max flow
+BFS from s over edges with cap[e] &gt; 0   (includes back edges)
+visited   = S side
+unvisited = T side
+original edges from S to T  =  a minimum cut</code></pre><div class="asciidiagram"><svg class="asciisvg" viewBox="0 0 361 160" style="width:100%;max-width:361px;height:auto" xmlns="http://www.w3.org/2000/svg" role="img"><title>After max flow:
+
+S side                       T side
+s ---&gt; a ---- saturated ---&gt; b ---&gt; t
+       c ---- saturated ---&gt; d
+
+No residual edge crosses from S to T.</title><line x1="33.1" y1="80.0" x2="66.9" y2="80.0" stroke="var(--muted)" stroke-width="2.0" stroke-linecap="round"/><polygon points="66.9,80.0 58.9,84.5 58.9,75.5" fill="var(--muted)"/><line x1="96.1" y1="80.0" x2="129.9" y2="80.0" stroke="var(--muted)" stroke-width="2.0" stroke-linecap="round"/><line x1="231.1" y1="80.0" x2="264.9" y2="80.0" stroke="var(--muted)" stroke-width="2.0" stroke-linecap="round"/><polygon points="264.9,80.0 256.9,84.5 256.9,75.5" fill="var(--muted)"/><line x1="294.1" y1="80.0" x2="327.9" y2="80.0" stroke="var(--muted)" stroke-width="2.0" stroke-linecap="round"/><polygon points="327.9,80.0 319.9,84.5 319.9,75.5" fill="var(--muted)"/><line x1="96.1" y1="100.0" x2="129.9" y2="100.0" stroke="var(--muted)" stroke-width="2.0" stroke-linecap="round"/><line x1="231.1" y1="100.0" x2="264.9" y2="100.0" stroke="var(--muted)" stroke-width="2.0" stroke-linecap="round"/><polygon points="264.9,100.0 256.9,104.5 256.9,95.5" fill="var(--muted)"/><text x="14.0" y="25.0" font-family="ui-monospace,SFMono-Regular,Consolas,monospace" font-size="15" font-weight="700" fill="var(--text)" xml:space="preserve">After</text><text x="68.0" y="25.0" font-family="ui-monospace,SFMono-Regular,Consolas,monospace" font-size="15" font-weight="700" fill="var(--text)" xml:space="preserve">max</text><text x="104.0" y="25.0" font-family="ui-monospace,SFMono-Regular,Consolas,monospace" font-size="15" font-weight="700" fill="var(--text)" xml:space="preserve">flow:</text><text x="14.0" y="65.0" font-family="ui-monospace,SFMono-Regular,Consolas,monospace" font-size="15" font-weight="700" fill="var(--text)" xml:space="preserve">S</text><text x="32.0" y="65.0" font-family="ui-monospace,SFMono-Regular,Consolas,monospace" font-size="15" font-weight="700" fill="var(--text)" xml:space="preserve">side</text><text x="275.0" y="65.0" font-family="ui-monospace,SFMono-Regular,Consolas,monospace" font-size="15" font-weight="700" fill="var(--text)" xml:space="preserve">T</text><text x="293.0" y="65.0" font-family="ui-monospace,SFMono-Regular,Consolas,monospace" font-size="15" font-weight="700" fill="var(--text)" xml:space="preserve">side</text><text x="14.0" y="85.0" font-family="ui-monospace,SFMono-Regular,Consolas,monospace" font-size="15" font-weight="700" fill="var(--text)" xml:space="preserve">s</text><text x="77.0" y="85.0" font-family="ui-monospace,SFMono-Regular,Consolas,monospace" font-size="15" font-weight="700" fill="var(--text)" xml:space="preserve">a</text><text x="140.0" y="85.0" font-family="ui-monospace,SFMono-Regular,Consolas,monospace" font-size="15" font-weight="700" fill="var(--text)" xml:space="preserve">saturated</text><text x="275.0" y="85.0" font-family="ui-monospace,SFMono-Regular,Consolas,monospace" font-size="15" font-weight="700" fill="var(--text)" xml:space="preserve">b</text><text x="338.0" y="85.0" font-family="ui-monospace,SFMono-Regular,Consolas,monospace" font-size="15" font-weight="700" fill="var(--text)" xml:space="preserve">t</text><text x="77.0" y="105.0" font-family="ui-monospace,SFMono-Regular,Consolas,monospace" font-size="15" font-weight="700" fill="var(--text)" xml:space="preserve">c</text><text x="140.0" y="105.0" font-family="ui-monospace,SFMono-Regular,Consolas,monospace" font-size="15" font-weight="700" fill="var(--text)" xml:space="preserve">saturated</text><text x="275.0" y="105.0" font-family="ui-monospace,SFMono-Regular,Consolas,monospace" font-size="15" font-weight="700" fill="var(--text)" xml:space="preserve">d</text><text x="14.0" y="145.0" font-family="ui-monospace,SFMono-Regular,Consolas,monospace" font-size="15" font-weight="700" fill="var(--text)" xml:space="preserve">No</text><text x="41.0" y="145.0" font-family="ui-monospace,SFMono-Regular,Consolas,monospace" font-size="15" font-weight="700" fill="var(--text)" xml:space="preserve">residual</text><text x="122.0" y="145.0" font-family="ui-monospace,SFMono-Regular,Consolas,monospace" font-size="15" font-weight="700" fill="var(--text)" xml:space="preserve">edge</text><text x="167.0" y="145.0" font-family="ui-monospace,SFMono-Regular,Consolas,monospace" font-size="15" font-weight="700" fill="var(--text)" xml:space="preserve">crosses</text><text x="239.0" y="145.0" font-family="ui-monospace,SFMono-Regular,Consolas,monospace" font-size="15" font-weight="700" fill="var(--text)" xml:space="preserve">from</text><text x="284.0" y="145.0" font-family="ui-monospace,SFMono-Regular,Consolas,monospace" font-size="15" font-weight="700" fill="var(--text)" xml:space="preserve">S</text><text x="302.0" y="145.0" font-family="ui-monospace,SFMono-Regular,Consolas,monospace" font-size="15" font-weight="700" fill="var(--text)" xml:space="preserve">to</text><text x="329.0" y="145.0" font-family="ui-monospace,SFMono-Regular,Consolas,monospace" font-size="15" font-weight="700" fill="var(--text)" xml:space="preserve">T.</text></svg></div><div class="grid2"><div class="statusPanel"><h3>Complexity (with Dinic)</h3><div class="asciidiagram"><svg class="asciisvg" viewBox="0 0 262 120" style="width:100%;max-width:262px;height:auto" xmlns="http://www.w3.org/2000/svg" role="img"><title>max flow:        O(V^2 E)
+BFS extraction:  O(E)
+--------------------------
+total:  O(V^2 E)
+extra space: O(V)</title><line x1="15.1" y1="60.0" x2="246.9" y2="60.0" stroke="var(--muted)" stroke-width="2.0" stroke-linecap="round"/><text x="14.0" y="25.0" font-family="ui-monospace,SFMono-Regular,Consolas,monospace" font-size="15" font-weight="700" fill="var(--text)" xml:space="preserve">max</text><text x="50.0" y="25.0" font-family="ui-monospace,SFMono-Regular,Consolas,monospace" font-size="15" font-weight="700" fill="var(--text)" xml:space="preserve">flow:</text><text x="167.0" y="25.0" font-family="ui-monospace,SFMono-Regular,Consolas,monospace" font-size="15" font-weight="700" fill="var(--text)" xml:space="preserve">O(V^2</text><text x="221.0" y="25.0" font-family="ui-monospace,SFMono-Regular,Consolas,monospace" font-size="15" font-weight="700" fill="var(--text)" xml:space="preserve">E)</text><text x="14.0" y="45.0" font-family="ui-monospace,SFMono-Regular,Consolas,monospace" font-size="15" font-weight="700" fill="var(--text)" xml:space="preserve">BFS</text><text x="50.0" y="45.0" font-family="ui-monospace,SFMono-Regular,Consolas,monospace" font-size="15" font-weight="700" fill="var(--text)" xml:space="preserve">extraction:</text><text x="167.0" y="45.0" font-family="ui-monospace,SFMono-Regular,Consolas,monospace" font-size="15" font-weight="700" fill="var(--text)" xml:space="preserve">O(E)</text><text x="14.0" y="85.0" font-family="ui-monospace,SFMono-Regular,Consolas,monospace" font-size="15" font-weight="700" fill="var(--text)" xml:space="preserve">total:</text><text x="86.0" y="85.0" font-family="ui-monospace,SFMono-Regular,Consolas,monospace" font-size="15" font-weight="700" fill="var(--text)" xml:space="preserve">O(V^2</text><text x="140.0" y="85.0" font-family="ui-monospace,SFMono-Regular,Consolas,monospace" font-size="15" font-weight="700" fill="var(--text)" xml:space="preserve">E)</text><text x="14.0" y="105.0" font-family="ui-monospace,SFMono-Regular,Consolas,monospace" font-size="15" font-weight="700" fill="var(--text)" xml:space="preserve">extra</text><text x="68.0" y="105.0" font-family="ui-monospace,SFMono-Regular,Consolas,monospace" font-size="15" font-weight="700" fill="var(--text)" xml:space="preserve">space:</text><text x="131.0" y="105.0" font-family="ui-monospace,SFMono-Regular,Consolas,monospace" font-size="15" font-weight="700" fill="var(--text)" xml:space="preserve">O(V)</text></svg></div></div><div class="statusPanel"><h3>The classic pitfall</h3><p>Print the cut edges from the <b>original edge list</b> (endpoints on opposite sides), not by guessing from residual arrays. A saturated edge is not automatically a cut edge.</p></div></div><details open><summary><span>Add this method to Dinic</span> <span class="rightHint">minCutSide(s)</span></summary><div class="detailsBody"><pre><code>vector&lt;int&gt; minCutSide(int s) {
+    vector&lt;int&gt; seen(n, 0);
+    queue&lt;int&gt; q;
+    seen[s] = 1; q.push(s);
+    while (!q.empty()) {
+        int u = q.front(); q.pop();
+        for (int e = head[u]; e != -1; e = nxt[e]) {
+            int v = to[e];
+            if (cap[e] &gt; 0 &amp;&amp; !seen[v]) { seen[v] = 1; q.push(v); }
+        }
+    }
+    return seen;
+}</code></pre></div></details><details><summary><span>Worked problem &mdash; CSES Police Chase</span> <span class="rightHint">Min number of roads to cut</span></summary><div class="detailsBody"><p>Undirected roads; remove the fewest roads so city 1 cannot reach city <code>n</code>. Each road has removal cost 1, so model each road as an <b>undirected</b> capacity-1 edge; the min cut is the answer, and the crossing original roads are the ones to remove.</p><div class="asciidiagram"><svg class="asciisvg" viewBox="0 0 478 80" style="width:100%;max-width:478px;height:auto" xmlns="http://www.w3.org/2000/svg" role="img"><title>city 1 ---- road ---- city 2 ---- road ---- city n
+   |                                      ^
+   +------------- road ------------------+</title><line x1="78.1" y1="20.0" x2="111.9" y2="20.0" stroke="var(--muted)" stroke-width="2.0" stroke-linecap="round"/><line x1="168.1" y1="20.0" x2="201.9" y2="20.0" stroke="var(--muted)" stroke-width="2.0" stroke-linecap="round"/><line x1="276.1" y1="20.0" x2="309.9" y2="20.0" stroke="var(--muted)" stroke-width="2.0" stroke-linecap="round"/><line x1="366.1" y1="20.0" x2="399.9" y2="20.0" stroke="var(--muted)" stroke-width="2.0" stroke-linecap="round"/><line x1="51.1" y1="60.0" x2="165.9" y2="60.0" stroke="var(--muted)" stroke-width="2.0" stroke-linecap="round"/><line x1="222.1" y1="60.0" x2="381.9" y2="60.0" stroke="var(--muted)" stroke-width="2.0" stroke-linecap="round"/><line x1="45.5" y1="32.0" x2="45.5" y2="48.0" stroke="var(--muted)" stroke-width="2.0" stroke-linecap="round"/><line x1="45.5" y1="60.0" x2="50.0" y2="60.0" stroke="var(--muted)" stroke-width="2.0" stroke-linecap="round"/><line x1="45.5" y1="50.0" x2="45.5" y2="60.0" stroke="var(--muted)" stroke-width="2.0" stroke-linecap="round"/><circle cx="45.5" cy="60.0" r="2.2" fill="var(--muted)"/><line x1="383.0" y1="60.0" x2="387.5" y2="60.0" stroke="var(--muted)" stroke-width="2.0" stroke-linecap="round"/><circle cx="387.5" cy="60.0" r="2.2" fill="var(--muted)"/><text x="14.0" y="25.0" font-family="ui-monospace,SFMono-Regular,Consolas,monospace" font-size="15" font-weight="700" fill="var(--text)" xml:space="preserve">city</text><text x="59.0" y="25.0" font-family="ui-monospace,SFMono-Regular,Consolas,monospace" font-size="15" font-weight="700" fill="var(--text)" xml:space="preserve">1</text><text x="122.0" y="25.0" font-family="ui-monospace,SFMono-Regular,Consolas,monospace" font-size="15" font-weight="700" fill="var(--text)" xml:space="preserve">road</text><text x="212.0" y="25.0" font-family="ui-monospace,SFMono-Regular,Consolas,monospace" font-size="15" font-weight="700" fill="var(--text)" xml:space="preserve">city</text><text x="257.0" y="25.0" font-family="ui-monospace,SFMono-Regular,Consolas,monospace" font-size="15" font-weight="700" fill="var(--text)" xml:space="preserve">2</text><text x="320.0" y="25.0" font-family="ui-monospace,SFMono-Regular,Consolas,monospace" font-size="15" font-weight="700" fill="var(--text)" xml:space="preserve">road</text><text x="410.0" y="25.0" font-family="ui-monospace,SFMono-Regular,Consolas,monospace" font-size="15" font-weight="700" fill="var(--text)" xml:space="preserve">city</text><text x="455.0" y="25.0" font-family="ui-monospace,SFMono-Regular,Consolas,monospace" font-size="15" font-weight="700" fill="var(--text)" xml:space="preserve">n</text><text x="392.0" y="45.0" font-family="ui-monospace,SFMono-Regular,Consolas,monospace" font-size="15" font-weight="700" fill="var(--text)" xml:space="preserve">^</text><text x="176.0" y="65.0" font-family="ui-monospace,SFMono-Regular,Consolas,monospace" font-size="15" font-weight="700" fill="var(--text)" xml:space="preserve">road</text></svg></div><p>Complete, self-contained AC program (Dinic + <code>addUndirectedEdge</code> + <code>minCutSide</code> + main):</p><pre><code>#include &lt;bits/stdc++.h&gt;
+using namespace std;
+
+struct Dinic {
+    int n, edgeCount;
+    vector&lt;int&gt; head, to, nxt, level, work;
+    vector&lt;long long&gt; cap;
+    Dinic(int n) : n(n), edgeCount(0), head(n, -1), level(n), work(n) {}
+    void addDirectedEdge(int u, int v, long long c) {
+        to.push_back(v); cap.push_back(c);
+        nxt.push_back(head[u]); head[u] = edgeCount++;
+    }
+    void addUndirectedEdge(int u, int v, long long c) {   // both directions usable
+        addDirectedEdge(u, v, c);
+        addDirectedEdge(v, u, c);
+    }
+    bool bfs(int s, int t) {
+        fill(level.begin(), level.end(), -1);
+        queue&lt;int&gt; q; level[s] = 0; q.push(s);
+        while (!q.empty()) {
+            int u = q.front(); q.pop();
+            for (int e = head[u]; e != -1; e = nxt[e]) {
+                int v = to[e];
+                if (cap[e] &gt; 0 &amp;&amp; level[v] == -1) { level[v] = level[u] + 1; q.push(v); }
+            }
+        }
+        return level[t] != -1;
+    }
+    long long dfs(int u, int t, long long pushed) {
+        if (u == t || pushed == 0) return pushed;
+        for (int&amp; e = work[u]; e != -1; e = nxt[e]) {
+            int v = to[e];
+            if (cap[e] &lt;= 0 || level[v] != level[u] + 1) continue;
+            long long f = dfs(v, t, min(pushed, cap[e]));
+            if (!f) continue;
+            cap[e] -= f; cap[e ^ 1] += f; return f;
+        }
+        return 0;
+    }
+    long long maxFlow(int s, int t) {
+        long long flow = 0;
+        const long long INF = (1LL &lt;&lt; 60);
+        while (bfs(s, t)) {
+            work = head;
+            while (long long pushed = dfs(s, t, INF)) flow += pushed;
+        }
+        return flow;
+    }
+    vector&lt;int&gt; minCutSide(int s) {            // residual reachability from s
+        vector&lt;int&gt; seen(n, 0);
+        queue&lt;int&gt; q; seen[s] = 1; q.push(s);
+        while (!q.empty()) {
+            int u = q.front(); q.pop();
+            for (int e = head[u]; e != -1; e = nxt[e]) {
+                int v = to[e];
+                if (cap[e] &gt; 0 &amp;&amp; !seen[v]) { seen[v] = 1; q.push(v); }
+            }
+        }
+        return seen;
+    }
+};
+
+int main() {
+    ios::sync_with_stdio(false);
+    cin.tie(nullptr);
+    int n, m;
+    cin &gt;&gt; n &gt;&gt; m;
+    Dinic dinic(n);
+    vector&lt;pair&lt;int,int&gt;&gt; roads;
+    for (int i = 0; i &lt; m; ++i) {
+        int u, v; cin &gt;&gt; u &gt;&gt; v; --u; --v;
+        roads.push_back({u, v});
+        dinic.addUndirectedEdge(u, v, 1);
+    }
+    long long answer = dinic.maxFlow(0, n - 1);
+    vector&lt;int&gt; side = dinic.minCutSide(0);
+    cout &lt;&lt; answer &lt;&lt; endl;
+    for (auto&amp; r : roads) {
+        int u = r.first, v = r.second;
+        if (side[u] != side[v]) cout &lt;&lt; u + 1 &lt;&lt; ' ' &lt;&lt; v + 1 &lt;&lt; endl;
+    }
+    return 0;
+}</code></pre></div></details></section><section class="card" id="menger"><h2>2.5 &mdash; Menger's Theorem</h2><p>If we want many separate routes from <code>s</code> to <code>t</code> that cannot share edges, we want <b>edge-disjoint paths</b>; if they cannot share internal vertices, <b>vertex-disjoint paths</b>.</p><div class="grid2"><div class="statusPanel"><h3>Edge version (via flow)</h3><p>Give every edge capacity 1. Each unit of flow becomes one path; capacity 1 forbids two paths sharing an edge.</p><div class="asciidiagram"><svg class="asciisvg" viewBox="0 0 469 40" style="width:100%;max-width:469px;height:auto" xmlns="http://www.w3.org/2000/svg" role="img"><title>max edge-disjoint paths = max flow = min edge cut</title><text x="14.0" y="25.0" font-family="ui-monospace,SFMono-Regular,Consolas,monospace" font-size="15" font-weight="700" fill="var(--text)" xml:space="preserve">max</text><text x="50.0" y="25.0" font-family="ui-monospace,SFMono-Regular,Consolas,monospace" font-size="15" font-weight="700" fill="var(--text)" xml:space="preserve">edge-disjoint</text><text x="176.0" y="25.0" font-family="ui-monospace,SFMono-Regular,Consolas,monospace" font-size="15" font-weight="700" fill="var(--text)" xml:space="preserve">paths</text><text x="230.0" y="25.0" font-family="ui-monospace,SFMono-Regular,Consolas,monospace" font-size="15" font-weight="700" fill="var(--text)" xml:space="preserve">=</text><text x="248.0" y="25.0" font-family="ui-monospace,SFMono-Regular,Consolas,monospace" font-size="15" font-weight="700" fill="var(--text)" xml:space="preserve">max</text><text x="284.0" y="25.0" font-family="ui-monospace,SFMono-Regular,Consolas,monospace" font-size="15" font-weight="700" fill="var(--text)" xml:space="preserve">flow</text><text x="329.0" y="25.0" font-family="ui-monospace,SFMono-Regular,Consolas,monospace" font-size="15" font-weight="700" fill="var(--text)" xml:space="preserve">=</text><text x="347.0" y="25.0" font-family="ui-monospace,SFMono-Regular,Consolas,monospace" font-size="15" font-weight="700" fill="var(--text)" xml:space="preserve">min</text><text x="383.0" y="25.0" font-family="ui-monospace,SFMono-Regular,Consolas,monospace" font-size="15" font-weight="700" fill="var(--text)" xml:space="preserve">edge</text><text x="428.0" y="25.0" font-family="ui-monospace,SFMono-Regular,Consolas,monospace" font-size="15" font-weight="700" fill="var(--text)" xml:space="preserve">cut</text></svg></div></div><div class="statusPanel"><h3>Vertex version (node splitting)</h3><p>Split each vertex into <code>v_in &rarr; v_out</code> with capacity 1. Any path through <code>v</code> must cross that internal edge, so capacity 1 lets only one path use <code>v</code>.</p><div class="asciidiagram"><svg class="asciisvg" viewBox="0 0 271 40" style="width:100%;max-width:271px;height:auto" xmlns="http://www.w3.org/2000/svg" role="img"><title>v_in ---- cap 1 ----&gt; v_out</title><line x1="60.1" y1="20.0" x2="93.9" y2="20.0" stroke="var(--muted)" stroke-width="2.0" stroke-linecap="round"/><line x1="159.1" y1="20.0" x2="201.9" y2="20.0" stroke="var(--muted)" stroke-width="2.0" stroke-linecap="round"/><polygon points="201.9,20.0 193.9,24.5 193.9,15.5" fill="var(--muted)"/><text x="14.0" y="25.0" font-family="ui-monospace,SFMono-Regular,Consolas,monospace" font-size="15" font-weight="700" fill="var(--text)" xml:space="preserve">v_in</text><text x="104.0" y="25.0" font-family="ui-monospace,SFMono-Regular,Consolas,monospace" font-size="15" font-weight="700" fill="var(--text)" xml:space="preserve">cap</text><text x="140.0" y="25.0" font-family="ui-monospace,SFMono-Regular,Consolas,monospace" font-size="15" font-weight="700" fill="var(--text)" xml:space="preserve">1</text><text x="212.0" y="25.0" font-family="ui-monospace,SFMono-Regular,Consolas,monospace" font-size="15" font-weight="700" fill="var(--text)" xml:space="preserve">v_out</text></svg></div></div></div><div class="callout good">Menger is just max-flow min-cut applied to unit capacities: <b>the maximum number of disjoint paths equals the minimum number of edges (or vertices) whose removal disconnects s from t.</b></div></section><section class="card" id="unique"><h2>2.6 &mdash; Uniqueness of the Min Cut</h2><p>A minimum cut need not be unique. Two different edge sets can share the same minimum capacity.</p><div class="asciidiagram"><svg class="asciisvg" viewBox="0 0 640 60" style="width:100%;max-width:640px;height:auto" xmlns="http://www.w3.org/2000/svg" role="img"><title>s --1--&gt; a --1--&gt; t
+s --1--&gt; b --1--&gt; t       several different cuts all have capacity 2</title><line x1="33.1" y1="20.0" x2="48.9" y2="20.0" stroke="var(--muted)" stroke-width="2.0" stroke-linecap="round"/><line x1="60.1" y1="20.0" x2="84.9" y2="20.0" stroke="var(--muted)" stroke-width="2.0" stroke-linecap="round"/><polygon points="84.9,20.0 76.9,24.5 76.9,15.5" fill="var(--muted)"/><line x1="114.1" y1="20.0" x2="129.9" y2="20.0" stroke="var(--muted)" stroke-width="2.0" stroke-linecap="round"/><line x1="141.1" y1="20.0" x2="165.9" y2="20.0" stroke="var(--muted)" stroke-width="2.0" stroke-linecap="round"/><polygon points="165.9,20.0 157.9,24.5 157.9,15.5" fill="var(--muted)"/><line x1="33.1" y1="40.0" x2="48.9" y2="40.0" stroke="var(--muted)" stroke-width="2.0" stroke-linecap="round"/><line x1="60.1" y1="40.0" x2="84.9" y2="40.0" stroke="var(--muted)" stroke-width="2.0" stroke-linecap="round"/><polygon points="84.9,40.0 76.9,44.5 76.9,35.5" fill="var(--muted)"/><line x1="114.1" y1="40.0" x2="129.9" y2="40.0" stroke="var(--muted)" stroke-width="2.0" stroke-linecap="round"/><line x1="141.1" y1="40.0" x2="165.9" y2="40.0" stroke="var(--muted)" stroke-width="2.0" stroke-linecap="round"/><polygon points="165.9,40.0 157.9,44.5 157.9,35.5" fill="var(--muted)"/><text x="14.0" y="25.0" font-family="ui-monospace,SFMono-Regular,Consolas,monospace" font-size="15" font-weight="700" fill="var(--text)" xml:space="preserve">s</text><text x="50.0" y="25.0" font-family="ui-monospace,SFMono-Regular,Consolas,monospace" font-size="15" font-weight="700" fill="var(--text)" xml:space="preserve">1</text><text x="95.0" y="25.0" font-family="ui-monospace,SFMono-Regular,Consolas,monospace" font-size="15" font-weight="700" fill="var(--text)" xml:space="preserve">a</text><text x="131.0" y="25.0" font-family="ui-monospace,SFMono-Regular,Consolas,monospace" font-size="15" font-weight="700" fill="var(--text)" xml:space="preserve">1</text><text x="176.0" y="25.0" font-family="ui-monospace,SFMono-Regular,Consolas,monospace" font-size="15" font-weight="700" fill="var(--text)" xml:space="preserve">t</text><text x="14.0" y="45.0" font-family="ui-monospace,SFMono-Regular,Consolas,monospace" font-size="15" font-weight="700" fill="var(--text)" xml:space="preserve">s</text><text x="50.0" y="45.0" font-family="ui-monospace,SFMono-Regular,Consolas,monospace" font-size="15" font-weight="700" fill="var(--text)" xml:space="preserve">1</text><text x="95.0" y="45.0" font-family="ui-monospace,SFMono-Regular,Consolas,monospace" font-size="15" font-weight="700" fill="var(--text)" xml:space="preserve">b</text><text x="131.0" y="45.0" font-family="ui-monospace,SFMono-Regular,Consolas,monospace" font-size="15" font-weight="700" fill="var(--text)" xml:space="preserve">1</text><text x="176.0" y="45.0" font-family="ui-monospace,SFMono-Regular,Consolas,monospace" font-size="15" font-weight="700" fill="var(--text)" xml:space="preserve">t</text><text x="248.0" y="45.0" font-family="ui-monospace,SFMono-Regular,Consolas,monospace" font-size="15" font-weight="700" fill="var(--text)" xml:space="preserve">several</text><text x="320.0" y="45.0" font-family="ui-monospace,SFMono-Regular,Consolas,monospace" font-size="15" font-weight="700" fill="var(--text)" xml:space="preserve">different</text><text x="410.0" y="45.0" font-family="ui-monospace,SFMono-Regular,Consolas,monospace" font-size="15" font-weight="700" fill="var(--text)" xml:space="preserve">cuts</text><text x="455.0" y="45.0" font-family="ui-monospace,SFMono-Regular,Consolas,monospace" font-size="15" font-weight="700" fill="var(--text)" xml:space="preserve">all</text><text x="491.0" y="45.0" font-family="ui-monospace,SFMono-Regular,Consolas,monospace" font-size="15" font-weight="700" fill="var(--text)" xml:space="preserve">have</text><text x="536.0" y="45.0" font-family="ui-monospace,SFMono-Regular,Consolas,monospace" font-size="15" font-weight="700" fill="var(--text)" xml:space="preserve">capacity</text><text x="617.0" y="45.0" font-family="ui-monospace,SFMono-Regular,Consolas,monospace" font-size="15" font-weight="700" fill="var(--text)" xml:space="preserve">2</text></svg></div><p>A uniqueness analysis studies residual reachability after max flow and classifies vertices into three groups:</p><ul style="font-size:21px;line-height:1.8;margin-left:1.2em"><li>nodes forced to the source side in every min cut;</li><li>nodes forced to the sink side in every min cut;</li><li>nodes that can switch sides between different min cuts.</li></ul><div class="callout warn">This classification is advanced and problem-specific &mdash; reach for it only when a problem explicitly asks about all min cuts or about &ldquo;always / never / maybe&rdquo; membership.</div></section>
+<section class="contactSection" id="contact">
+<h2>Contact Information</h2>
+<p style="margin:14px 0 10px;font-size:24px;font-weight:800;color:var(--muted)">Have questions or feedback? Reach us at:</p>
+<div class="contactInfo">
+&#128231; <a href="mailto:coach@coach-academy.net">coach@coach-academy.net</a> &mdash; Dr. Mohamed Mahmoud Abd El-Wahab (The Coach)<br/>
+&#128231; <a href="mailto:a.ashraf@coach-academy.net">a.ashraf@coach-academy.net</a> &mdash; Ashraf
+</div>
+<p style="margin-top:16px;font-size:21px;font-weight:750;color:var(--muted)">We are here to help you master network flow from absolute zero.</p>
+</section>
+<div class="page-footer">
+<div class="footer-brand">Coach Academy</div>
+<div class="footer-by">Prepared by The Coach (Dr. Wahab) &amp; Ashraf</div>
+<div style="font-size:15px;font-weight:700;color:var(--muted)">&copy; 2025 All rights reserved. All content is the property of Coach Academy.</div>
+</div>
+</main>
+</div><!-- end .app -->
+<div class="tooltip" id="tooltip"></div>
+<script>
+
+const $ = s => document.querySelector(s);
+const $$ = s => [...document.querySelectorAll(s)];
+const app = $('#app'), sidebar = $('#sidebar'), overlay = $('#sidebarOverlay');
+const toggle = $('#sidebarToggle');
+const themeSwitch = $('#themeSwitch');
+
+(function initTheme() {
+  const saved = localStorage.getItem('ca-theme');
+  let theme = 'light';
+  if (saved === 'dark' || saved === 'light') {
+    theme = saved;
+  } else if (window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches) {
+    theme = 'dark';
+  }
+  document.body.setAttribute('data-theme', theme);
+  themeSwitch.setAttribute('aria-checked', String(theme === 'dark'));
+})();
+
+function toggleTheme() {
+  const isDark = document.body.getAttribute('data-theme') === 'dark';
+  const next = isDark ? 'light' : 'dark';
+  document.body.setAttribute('data-theme', next);
+  themeSwitch.setAttribute('aria-checked', String(next === 'dark'));
+  localStorage.setItem('ca-theme', next);
+}
+themeSwitch.addEventListener('click', toggleTheme);
+themeSwitch.addEventListener('keydown', e => {
+  if (e.key === ' ' || e.key === 'Enter') { e.preventDefault(); toggleTheme(); }
+});
+
+function isNarrow() { return window.innerWidth <= 1400; }
+function syncSidebar(open) {
+  sidebar.classList.toggle('collapsed', !open);
+  toggle.classList.toggle('open', open);
+  toggle.setAttribute('aria-expanded', String(open));
+  if (isNarrow()) {
+    app.classList.add('sidebar-hidden');
+    overlay.classList.toggle('show', open);
+  } else {
+    app.classList.toggle('sidebar-hidden', !open);
+    overlay.classList.remove('show');
+  }
+}
+syncSidebar(!isNarrow());
+window.addEventListener('resize', () => { syncSidebar(!isNarrow()); });
+toggle.addEventListener('click', () => {
+  const opening = sidebar.classList.contains('collapsed');
+  syncSidebar(opening);
+});
+overlay.addEventListener('click', () => { syncSidebar(false); });
+document.addEventListener('keydown', e => {
+  if (e.key === 'Escape' && isNarrow() && !sidebar.classList.contains('collapsed')) {
+    syncSidebar(false);
+  }
+});
+
+const navLinks = $$('.navlink');
+const sections = $$('section[id]');
+const io = new IntersectionObserver(entries => {
+  entries.forEach(e => {
+    if (e.isIntersecting) {
+      navLinks.forEach(a => a.classList.remove('active'));
+      const a = document.querySelector(`.navlink[href="#${e.target.id}"]`);
+      if (a) a.classList.add('active');
+    }
+  });
+}, { rootMargin: '-30% 0px -60% 0px' });
+sections.forEach(s => io.observe(s));
+
+
+</script>
+</body>
+</html>

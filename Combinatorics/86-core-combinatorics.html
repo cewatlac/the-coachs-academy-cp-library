@@ -1,0 +1,666 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8"/>
+<meta content="width=device-width,initial-scale=1" name="viewport"/>
+<title>Coach Academy — S — Core Combinatorics Tutorial</title>
+<style>
+:root{
+  --bg:#f7f8fb; --panel:#ffffff; --panel2:#f1f4ff;
+  --text:#0b1220; --muted:#334155; --border:#d6d9e6;
+  --accent:#1e40af; --accent2:#2563eb;
+  --good:#0f766e; --warn:#b45309; --bad:#b91c1c;
+  --codebg:#0b1220; --codetext:#e5e7eb;
+  --shadow:0 12px 30px rgba(2,6,23,.12);
+  --chip:#e8edff; --link:#1d4ed8;
+  --focus:0 0 0 6px rgba(37,99,235,.22);
+  --fs-base:26px; --fs-sm:22px;
+  --fs-h1:54px; --fs-h2:38px; --fs-h3:30px;
+  --radius:18px;
+  --hl-node:rgba(37,99,235,.30);
+  --hl-edge:rgba(180,83,9,.30);
+  --hl-cell:rgba(15,118,110,.30);
+  --hl-path:rgba(234,179,8,.40);
+  --unvisit:#e2e8f0; --current:#fbbf24; --visited:#34d399; --stale:#f87171;
+}
+[data-theme="dark"]{
+  --bg:#070a12; --panel:#0c1220; --panel2:#0b162f;
+  --text:#f1f5ff; --muted:#cbd5ff; --border:#24304c;
+  --accent:#7aa2ff; --accent2:#4f8cff;
+  --good:#34d399; --warn:#fbbf24; --bad:#fb7185;
+  --codebg:#050812; --codetext:#e5e7eb;
+  --shadow:0 18px 40px rgba(0,0,0,.5);
+  --chip:#0f2347; --link:#93c5fd;
+  --unvisit:#1e293b; --current:#d97706; --visited:#059669; --stale:#dc2626;
+}
+*{box-sizing:border-box} html,body{height:100%}
+body{margin:0;font-family:system-ui,-apple-system,Segoe UI,Roboto,Arial,sans-serif;font-size:var(--fs-base);line-height:1.35;background:var(--bg);color:var(--text);}
+a{color:var(--link);text-decoration:none} a:hover{text-decoration:underline}
+.app{display:grid;grid-template-columns:420px 1fr;height:100vh;}
+.sidebar{background:linear-gradient(180deg,var(--panel2),var(--panel));border-right:3px solid var(--border);padding:22px 18px;overflow:auto;transition:transform .45s cubic-bezier(.4,0,.2,1),opacity .35s ease;z-index:150;}
+.content{overflow:auto;padding:26px 30px 90px;}
+.brand{display:flex;align-items:center;gap:14px;padding:10px 10px 18px;border-bottom:3px solid var(--border);position:sticky;top:0;background:linear-gradient(180deg,var(--panel2),var(--panel));z-index:5;}
+.logoBox{width:72px;height:72px;border-radius:18px;background:linear-gradient(135deg,#0B2D72,#1e40af);box-shadow:var(--shadow);border:2px solid rgba(255,255,255,.18);display:flex;align-items:center;justify-content:center;color:white;font-weight:900;font-size:36px;flex:0 0 auto;user-select:none;}
+.brandTitle{display:flex;flex-direction:column;gap:4px;min-width:0;}
+.brandTitle .t1{font-weight:900;font-size:30px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+.brandTitle .t2{font-size:var(--fs-sm);color:var(--muted);font-weight:700;}
+.by-line{font-size:15px;font-weight:800;color:var(--muted);margin-top:2px;letter-spacing:.03em;}
+.nav{padding:14px 6px 0;}
+.nav .groupTitle{font-weight:900;color:var(--muted);margin:16px 8px 10px;text-transform:uppercase;letter-spacing:.06em;font-size:18px;}
+.nav a{display:block;padding:12px 14px;border-radius:14px;border:2px solid transparent;font-weight:800;color:var(--text);margin:6px 6px;background:rgba(0,0,0,0);}
+.nav a small{display:block;font-weight:700;color:var(--muted);font-size:18px;margin-top:2px;}
+.nav a.active,.nav a:hover{border-color:rgba(37,99,235,.35);background:rgba(37,99,235,.10);box-shadow:0 8px 18px rgba(37,99,235,.12);}
+.sub{margin-left:18px;border-left:3px dashed rgba(37,99,235,.35);padding-left:8px;}
+.sub a{font-weight:800;font-size:22px;padding:10px 12px;}
+.topbar{display:flex;align-items:center;justify-content:space-between;gap:18px;flex-wrap:wrap;margin-bottom:18px;}
+h1{margin:4px 0 0;font-size:var(--fs-h1);letter-spacing:-.02em;line-height:1.05;}
+.subtitle{color:var(--muted);font-weight:750;font-size:24px;margin-top:8px;max-width:1200px;}
+.btnRow{display:flex;align-items:center;gap:12px;flex-wrap:wrap;}
+.btn{border:3px solid var(--border);background:var(--panel);color:var(--text);padding:14px 18px;border-radius:16px;font-weight:900;cursor:pointer;font-size:22px;box-shadow:0 10px 22px rgba(2,6,23,.08);user-select:none;}
+.btn:hover{transform:translateY(-1px)} .btn:active{transform:translateY(0)}
+.btn.primary{background:linear-gradient(180deg,var(--accent2),var(--accent));color:white;border-color:rgba(255,255,255,.18);}
+.pill{display:inline-flex;align-items:center;gap:10px;border:3px solid var(--border);background:var(--panel);padding:10px 14px;border-radius:999px;font-weight:900;font-size:20px;}
+.switch{width:72px;height:40px;border-radius:999px;border:3px solid var(--border);background:var(--panel2);position:relative;cursor:pointer;flex:0 0 auto;}
+.switch::after{content:"";position:absolute;top:4px;left:4px;width:28px;height:28px;border-radius:50%;background:linear-gradient(180deg,var(--accent2),var(--accent));transition:all .2s ease;box-shadow:0 10px 22px rgba(37,99,235,.22);}
+[data-theme="dark"] .switch::after{left:36px;}
+.card{background:var(--panel);border:3px solid var(--border);border-radius:var(--radius);padding:18px 18px 16px;box-shadow:var(--shadow);margin:18px 0;}
+.card h2{margin:0 0 10px;font-size:var(--fs-h2);letter-spacing:-.02em;}
+.card h3{margin:18px 0 10px;font-size:var(--fs-h3);letter-spacing:-.01em;}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:18px;}
+.grid3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:18px;}
+@media(max-width:1400px){.app{grid-template-columns:1fr}.grid2,.grid3{grid-template-columns:1fr}}
+.note{color:var(--muted);font-weight:750;font-size:22px;}
+.chips{display:flex;flex-wrap:wrap;gap:10px;margin:10px 0 0;}
+.chip{background:var(--chip);border:2px solid rgba(37,99,235,.18);padding:8px 12px;border-radius:999px;font-weight:900;font-size:18px;}
+.chip.good{background:rgba(15,118,110,.12);border-color:rgba(15,118,110,.30);color:var(--good);}
+.chip.warn{background:rgba(180,83,9,.12);border-color:rgba(180,83,9,.30);color:var(--warn);}
+.chip.bad{background:rgba(185,28,28,.12);border-color:rgba(185,28,28,.30);color:var(--bad);}
+details{border-radius:var(--radius);border:3px solid var(--border);background:var(--panel);box-shadow:var(--shadow);margin:18px 0;overflow:hidden;}
+summary{list-style:none;cursor:pointer;padding:16px 18px;font-weight:950;font-size:30px;display:flex;align-items:center;justify-content:space-between;gap:16px;background:linear-gradient(180deg,rgba(37,99,235,.10),rgba(37,99,235,.02));}
+summary::-webkit-details-marker{display:none}
+summary .rightHint{font-size:20px;color:var(--muted);font-weight:850;}
+.detailsBody{padding:16px 18px 18px;}
+pre{margin:12px 0 0;background:var(--codebg);color:var(--codetext);border-radius:18px;padding:16px;overflow:auto;border:2px solid rgba(255,255,255,.10);font-size:20px;line-height:1.45;}
+pre.ascii{background:var(--panel2);color:var(--text);border:2px solid var(--border);font-weight:700;}
+.asciidiagram{background:var(--panel2);border:2px solid var(--border);border-radius:14px;padding:10px 12px;margin:12px 0;overflow-x:auto;}
+svg.asciisvg{display:block}
+code{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace}
+.diagramWrap{border-radius:18px;border:3px solid var(--border);background:linear-gradient(180deg,rgba(37,99,235,.06),rgba(0,0,0,0));padding:14px;}
+.diagramHeader{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-bottom:10px;}
+.diagramTitle{font-weight:950;font-size:26px;}
+.diagramTools{display:flex;gap:10px;flex-wrap:wrap;}
+.miniBtn{border:3px solid var(--border);background:var(--panel);color:var(--text);padding:10px 14px;border-radius:14px;font-weight:950;cursor:pointer;font-size:20px;user-select:none;}
+.miniBtn.active{background:linear-gradient(180deg,var(--accent2),var(--accent));color:white;border-color:rgba(255,255,255,.18);}
+svg.graphsvg{width:100%;height:470px;border-radius:16px;background:rgba(0,0,0,0);}
+.dsBox{background:var(--panel2);border:3px solid var(--border);border-radius:16px;padding:18px;font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:20px;font-weight:700;overflow-x:auto;}
+table{width:100%;border-collapse:separate;border-spacing:0;overflow:hidden;border-radius:18px;border:3px solid var(--border);margin-top:10px;font-weight:850;font-size:22px;}
+th,td{padding:12px 12px;border-bottom:2px solid var(--border);vertical-align:top;}
+th{background:rgba(37,99,235,.10);font-weight:950;}
+tr:last-child td{border-bottom:none}
+section{scroll-margin-top:16px}
+.tooltip{position:fixed;pointer-events:none;background:var(--panel);border:3px solid var(--border);border-radius:14px;padding:10px 12px;font-weight:900;font-size:20px;box-shadow:var(--shadow);transform:translate(12px,12px);opacity:0;transition:opacity .08s ease;z-index:50;max-width:520px;}
+.tooltip.show{opacity:1}
+.sidebar-toggle{position:fixed;top:18px;left:18px;z-index:200;width:48px;height:48px;border-radius:12px;border:2.5px solid var(--border);background:var(--panel);color:var(--text);display:flex;align-items:center;justify-content:center;cursor:pointer;box-shadow:0 4px 16px rgba(0,0,0,.12);transition:all .35s cubic-bezier(.4,0,.2,1);user-select:none;padding:0;}
+.sidebar-toggle:hover{background:linear-gradient(135deg,var(--accent2),var(--accent));color:white;border-color:rgba(255,255,255,.2);box-shadow:0 6px 24px rgba(37,99,235,.3);transform:scale(1.06);}
+.burger-icon{width:22px;height:16px;position:relative;display:flex;flex-direction:column;justify-content:space-between;}
+.burger-icon span{display:block;height:2.5px;width:100%;background:currentColor;border-radius:2px;transition:all .35s cubic-bezier(.4,0,.2,1);transform-origin:center;}
+.sidebar-toggle.open .burger-icon span:nth-child(1){transform:translateY(6.75px) rotate(45deg);}
+.sidebar-toggle.open .burger-icon span:nth-child(2){opacity:0;transform:scaleX(0);}
+.sidebar-toggle.open .burger-icon span:nth-child(3){transform:translateY(-6.75px) rotate(-45deg);}
+.sidebar.collapsed{transform:translateX(-100%);opacity:0;pointer-events:none;}
+.sidebar-overlay{position:fixed;inset:0;z-index:140;background:rgba(0,0,0,.35);backdrop-filter:blur(3px);opacity:0;pointer-events:none;transition:opacity .35s ease;}
+.sidebar-overlay.show{opacity:1;pointer-events:auto;}
+.app.sidebar-hidden{grid-template-columns:1fr !important;}
+.app.sidebar-hidden .sidebar{position:fixed;top:0;left:0;bottom:0;width:420px;border-right:3px solid var(--border);}
+.app.sidebar-hidden .sidebar:not(.collapsed){transform:translateX(0);opacity:1;pointer-events:auto;box-shadow:20px 0 60px rgba(0,0,0,.35);}
+.app.sidebar-hidden .content{padding-top:80px;}
+.statusPanel{border:3px solid var(--border);border-radius:16px;padding:14px 16px;background:linear-gradient(180deg,rgba(37,99,235,.06),rgba(0,0,0,0));font-weight:850;}
+.legend{display:flex;gap:14px;flex-wrap:wrap;margin-top:10px;font-weight:900;font-size:20px;color:var(--muted);}
+.legend span{display:inline-flex;align-items:center;gap:8px;background:rgba(2,6,23,.04);padding:8px 12px;border-radius:999px;border:2px solid rgba(2,6,23,.08);}
+.swatch{width:16px;height:16px;border-radius:50%;display:inline-block;border:2px solid rgba(0,0,0,.12);}
+.nodeLabel{font-weight:950;font-size:24px;pointer-events:none;}
+.edgeLabel{font-weight:900;font-size:20px;pointer-events:none;}
+.page-footer{margin-top:40px;padding:24px 20px;border-top:3px solid var(--border);text-align:center;}
+.footer-brand{font-weight:950;font-size:22px;color:var(--accent2);margin-bottom:4px;}
+.footer-by{font-weight:800;font-size:17px;color:var(--muted);margin-bottom:8px;}
+.tag{display:inline-block;background:linear-gradient(135deg,var(--accent2),var(--accent));color:white;border-radius:10px;padding:4px 12px;font-size:18px;font-weight:950;margin-right:10px;}
+.sidebar-footer{margin-top:20px;padding-top:16px;border-top:3px solid var(--border);text-align:center;}
+.sidebar-footer .sf-text{font-size:14px;font-weight:800;color:var(--muted);line-height:1.4;}
+.callout{border-radius:14px;border:3px solid rgba(37,99,235,.25);background:rgba(37,99,235,.05);padding:14px 18px;margin:12px 0;font-size:22px;}
+.callout.good{border-color:rgba(15,118,110,.30);background:rgba(15,118,110,.06);}
+.callout.warn{border-color:rgba(180,83,9,.30);background:rgba(180,83,9,.06);color:var(--warn);font-weight:800;}
+.callout.bad{border-color:rgba(185,28,28,.30);background:rgba(185,28,28,.06);}
+.contactSection{background:linear-gradient(135deg,rgba(37,99,235,.10),rgba(37,99,235,.03));border:3px solid var(--border);border-radius:var(--radius);padding:24px 28px;margin:30px 0;text-align:center;}
+.contactSection h2{margin:0 0 14px;font-size:34px;}
+.contactSection .contactInfo{font-size:22px;font-weight:800;line-height:1.8;color:var(--text);}
+.contactSection .contactInfo a{color:var(--accent2);font-weight:950;}
+
+.math{font-family:"Latin Modern Math","STIX Two Math","Cambria Math",Georgia,serif;}
+.math i,.mathblock i{font-family:inherit;font-style:italic;}
+.mathblock{font-family:"Latin Modern Math","STIX Two Math","Cambria Math",Georgia,serif;
+  text-align:center;font-size:24px;line-height:1.8;margin:14px 0;padding:8px 10px;color:var(--text);overflow-x:auto;}
+.mathrm{font-style:normal;}
+.frac{display:inline-flex;flex-direction:column;vertical-align:-0.55em;text-align:center;margin:0 .18em;}
+.frac .fnum{display:block;padding:0 .35em;border-bottom:1.6px solid currentColor;line-height:1.3;}
+.frac .fden{display:block;padding:0 .35em;line-height:1.3;}
+.sqrt{display:inline-flex;align-items:flex-start;}
+.sqrt .sqsign{font-size:1.05em;}
+.sqrt .sqbody{border-top:1.6px solid currentColor;padding:0 .18em;margin-top:.12em;}
+.mboxed{display:inline-block;border:2px solid var(--accent2);border-radius:8px;padding:2px 10px;margin:0 .15em;}
+.moverline{border-top:1.5px solid currentColor;}
+.binom{display:inline-flex;align-items:center;}
+.binom .binp{font-size:1.9em;line-height:0.9;}
+.binom .binstack{display:inline-flex;flex-direction:column;text-align:center;padding:0 .15em;}
+.cases{display:inline-flex;align-items:center;vertical-align:middle;}
+.cases .casesbrace{font-size:2.2em;line-height:0.9;margin-right:.15em;}
+.cases .casesrows{display:inline-flex;flex-direction:column;gap:2px;}
+.cases .casesrow{display:flex;gap:1.2em;text-align:left;}
+.mnot{position:relative;display:inline-block;}
+.mnot::after{content:"\2215";position:absolute;left:0;right:0;text-align:center;}
+.math sub,.math sup,.mathblock sub,.mathblock sup{font-size:0.72em;line-height:0;}
+.noteblock{background:var(--panel2);color:var(--text);border:2px dashed var(--border);font-weight:600;}
+.codecard{margin:12px 0;}
+.codecard .codelang{display:inline-block;font-weight:900;font-size:15px;letter-spacing:.05em;color:var(--muted);
+  background:var(--chip);border:2px solid rgba(37,99,235,.18);border-bottom:none;border-radius:10px 10px 0 0;
+  padding:5px 14px;margin:0;text-transform:uppercase;}
+.codecard pre{margin-top:0;border-top-left-radius:0;}
+.card ul,.card ol{font-size:21px;line-height:1.7;margin:10px 0 10px 1.2em;}
+.card li{margin:4px 0;}
+</style>
+</head>
+<body>
+<button aria-label="Toggle sidebar" aria-controls="sidebar" aria-expanded="false" class="sidebar-toggle" id="sidebarToggle" title="Toggle Menu">
+<div class="burger-icon"><span></span><span></span><span></span></div>
+</button>
+<div class="sidebar-overlay" id="sidebarOverlay"></div>
+<div class="app" id="app">
+<aside class="sidebar" id="sidebar">
+<div class="brand">
+<div class="logoBox">&#8721;</div>
+<div class="brandTitle">
+<div class="t1">Coach Academy</div>
+<div class="t2">Combinatorics S &middot; Core</div>
+<div class="by-line">Prepared by The Coach (Dr. Wahab) &amp; Ashraf</div>
+</div>
+</div>
+<nav class="nav" id="nav">
+<div class="groupTitle">Contents</div>
+<a class="navlink" href="#overview">Overview</a>
+<a class="navlink" href="#1-sum-rule">1. Sum Rule</a>
+<a class="navlink" href="#2-product-rule">2. Product Rule</a>
+<a class="navlink" href="#3-factorials">3. Factorials</a>
+<a class="navlink" href="#4-binomial-coefficients">4. Binomial Coefficients</a>
+<a class="navlink" href="#5-pigeonhole-principle">5. Pigeonhole Principle</a>
+<a class="navlink" href="#6-inclusion-exclusion-principle-pie">6. Inclusion–Exclusion Principle (PIE)</a>
+<a class="navlink" href="#7-legendre-s-formula">7. Legendre’s Formula</a>
+<a class="navlink" href="#8-lucas-theorem">8. Lucas’ Theorem</a>
+<a class="navlink" href="#9-factorial-modulo-p-without-p-factors">9. Factorial modulo P without p-factors</a>
+<a class="navlink" href="#10-ncr-modulo-any-modulus">10. nCr modulo any modulus</a>
+<a class="navlink" href="#11-recognition-rules">11. Recognition rules</a>
+<a class="navlink" href="#12-oj-practice-pack">12. OJ practice pack</a>
+<a class="navlink" href="#13-final-summary">13. Final summary</a>
+<a class="navlink" href="#contact">Contact<small>Get in touch</small></a>
+</nav>
+<div class="sidebar-footer">
+<div class="sf-text">Coach Academy<br/>Prepared by The Coach (Dr. Wahab) &amp; Ashraf<br/>&copy; 2025 All rights reserved.</div>
+</div>
+</aside>
+<main class="content" id="content">
+<div class="topbar">
+<div>
+<h1>S — Core Combinatorics Tutorial</h1>
+<div class="subtitle">From zero: sum/product rules, factorials, nCr, pigeonhole, inclusion&ndash;exclusion, Legendre, Lucas, and nCr modulo any modulus &mdash; every formula derived, every algorithm in C++.</div>
+</div>
+<div class="btnRow">
+<div class="pill">Theme <div aria-checked="false" class="switch" id="themeSwitch" role="switch" tabindex="0"></div></div>
+</div>
+</div>
+<section class="card" id="overview"><h2>Overview</h2><div class="callout">Teaching contract for these notes: the reader is assumed to know <b>zero combinatorics</b>.  
+Every formula is followed by a derivation or proof idea, and every algorithm is followed by what the variables mean, why the transitions are valid, and where it is used in contests.</div><p>All C++ code is written as reusable competitive-programming code. Unless stated otherwise, arrays are 0-based and all modular code assumes a positive modulus.</p><h3>0. What is combinatorics?</h3><p>Combinatorics is the part of mathematics where we count objects without listing them one by one.</p><p>A beginner usually thinks counting means:</p><pre class="noteblock">1, 2, 3, 4, ...</pre><p>In competitive programming, counting usually means:</p><pre class="noteblock">How many valid passwords?
+How many paths?
+How many teams?
+How many ways to distribute balls?
+How many subsets satisfy a condition?</pre><p>The important skill is not memorizing formulas. The important skill is learning how a large set of possibilities is built from smaller independent or alternative choices.</p></section>
+<section class="card" id="1-sum-rule"><h2>1. Sum Rule</h2><h3>1.1 Problem definition</h3><p>Use the <b>sum rule</b> when a valid object can be made in one of several <b>non-overlapping alternatives</b>.</p><p>Plain English:</p><pre class="noteblock">If I can choose from group A OR group B, and no item belongs to both groups,
+then total choices = choices in A + choices in B.</pre><h3>1.2 Numeric example</h3><p>A cafeteria offers:</p><ul><li>3 sandwiches</li><li>2 salads</li></ul><p>A student wants exactly one lunch item: sandwich <b>or</b> salad.</p><p>The choices are:</p><pre class="noteblock">Sandwiches: S1, S2, S3       -&gt; 3 choices
+Salads:     A1, A2           -&gt; 2 choices
+Total: S1, S2, S3, A1, A2    -&gt; 5 choices</pre><p>So:</p><pre class="noteblock">3 + 2 = 5</pre><h3>1.3 Derivation / proof</h3><p>The proof is just the idea of putting two boxes beside each other.</p><p>If box A has 3 objects and box B has 2 objects, and nothing is in both boxes, then when we put the boxes together we see 5 objects.</p><p>No object is double-counted because the groups are disjoint. No object is missed because every valid object is in one of the groups.</p><p>That is the whole reason addition is correct.</p><h3>1.4 Algorithmic pattern</h3><p>In code, the sum rule usually appears as:</p><div class="codecard"><div class="codelang">C++</div><pre><code>answer = 0;
+for each disjoint case:
+    answer += ways(case);</code></pre></div><h3>1.5 C++ implementation</h3><div class="codecard"><div class="codelang">C++</div><pre><code>#include &lt;bits/stdc++.h&gt;
+using namespace std;
+
+const long long MOD = 1000000007LL;
+
+long long addmod(long long a, long long b) {
+    a += b;
+    if (a &gt;= MOD) a -= MOD;
+    return a;
+}
+
+int main() {
+    vector&lt;long long&gt; disjoint_cases = {3, 2};
+    long long ans = 0;
+    for (long long ways : disjoint_cases) {
+        ans = addmod(ans, ways % MOD);
+    }
+    cout &lt;&lt; ans &lt;&lt; '\n'; // 5
+}</code></pre></div><h3>1.6 Pitfall</h3><p>The groups must be disjoint. If an object belongs to two groups, simple addition double-counts it. That is exactly why Inclusion–Exclusion exists later.</p></section>
+<section class="card" id="2-product-rule"><h2>2. Product Rule</h2><h3>2.1 Problem definition</h3><p>Use the <b>product rule</b> when an object is built by a sequence of independent stages.</p><p>Plain English:</p><pre class="noteblock">If step 1 has A choices, and for each of them step 2 has B choices,
+then the total number of ordered outcomes is A * B.</pre><h3>2.2 Numeric example</h3><p>A password has:</p><ul><li>one letter from <code>{A, B, C}</code></li><li>one digit from <code>{0, 1}</code></li></ul><p>List all passwords:</p><pre class="noteblock">A0, A1
+B0, B1
+C0, C1</pre><p>There are:</p><pre class="noteblock">3 letters * 2 digits = 6 passwords</pre><h3>2.3 Derivation / proof</h3><p>Imagine a table.</p><p>Rows are the first choice:</p><pre class="noteblock">A
+B
+C</pre><p>Columns are the second choice:</p><pre class="noteblock">0 1</pre><p>Each cell represents one complete password. A table with 3 rows and 2 columns has <code>3 * 2 = 6</code> cells.</p><p>That is why multiplication is correct.</p><h3>2.4 Algorithmic pattern</h3><div class="codecard"><div class="codelang">C++</div><pre><code>answer = 1;
+for each construction step:
+    answer *= number_of_choices_for_this_step;</code></pre></div><h3>2.5 C++ implementation</h3><div class="codecard"><div class="codelang">C++</div><pre><code>#include &lt;bits/stdc++.h&gt;
+using namespace std;
+
+const long long MOD = 1000000007LL;
+
+long long mulmod(long long a, long long b) {
+    return (__int128)a * b % MOD;
+}
+
+int main() {
+    vector&lt;long long&gt; choices_per_step = {3, 2};
+    long long ans = 1;
+    for (long long choices : choices_per_step) {
+        ans = mulmod(ans, choices % MOD);
+    }
+    cout &lt;&lt; ans &lt;&lt; '\n'; // 6
+}</code></pre></div><h3>2.6 Pitfall</h3><p>If the number of choices in a later step depends on the earlier choices, you can still use multiplication inside cases, but you may need the sum rule outside:</p><pre class="noteblock">case 1 contributes A1 * B1
+case 2 contributes A2 * B2
+answer = A1*B1 + A2*B2</pre></section>
+<section class="card" id="3-factorials"><h2>3. Factorials</h2><h3>3.1 Problem definition</h3><p>A factorial counts the number of ways to order distinct objects.</p><p>For <code>n</code> distinct objects:</p><pre class="noteblock">n! = n * (n-1) * (n-2) * ... * 2 * 1</pre><h3>3.2 Numeric example</h3><p>How many ways to arrange <code>{A, B, C}</code>?</p><p>List them:</p><pre class="noteblock">ABC
+ACB
+BAC
+BCA
+CAB
+CBA</pre><p>There are 6.</p><p>By product rule:</p><ul><li>first position: 3 choices</li><li>second position: 2 remaining choices</li><li>third position: 1 remaining choice</li></ul><p>So:</p><pre class="noteblock">3! = 3 * 2 * 1 = 6</pre><h3>3.3 Derivation / proof</h3><p>We build a permutation position by position.</p><p>For position 1, all <code>n</code> objects are available. After choosing one, only <code>n-1</code> objects remain. After choosing another, only <code>n-2</code> remain. This continues until the last position has exactly 1 choice.</p><p>By the product rule:</p><pre class="noteblock">number of arrangements = n * (n-1) * ... * 1</pre><p>That product is named <code>n!</code>.</p><h3>3.4 C++ implementation: factorials modulo MOD</h3><div class="codecard"><div class="codelang">C++</div><pre><code>#include &lt;bits/stdc++.h&gt;
+using namespace std;
+
+const long long MOD = 1000000007LL;
+
+long long mod_pow(long long a, long long e) {
+    long long r = 1 % MOD;
+    a %= MOD;
+    while (e &gt; 0) {
+        if (e &amp; 1) r = (__int128)r * a % MOD;
+        a = (__int128)a * a % MOD;
+        e &gt;&gt;= 1;
+    }
+    return r;
+}
+
+struct CombPrimeMod {
+    int n;
+    vector&lt;long long&gt; fact, invfact;
+
+    CombPrimeMod(int max_n = 0) { init(max_n); }
+
+    void init(int max_n) {
+        n = max_n;
+        fact.assign(n + 1, 1);
+        invfact.assign(n + 1, 1);
+
+        for (int i = 1; i &lt;= n; i++) {
+            fact[i] = fact[i - 1] * i % MOD;
+        }
+
+        invfact[n] = mod_pow(fact[n], MOD - 2); // Fermat inverse, MOD must be prime
+        for (int i = n; i &gt;= 1; i--) {
+            invfact[i - 1] = invfact[i] * i % MOD;
+        }
+    }
+};</code></pre></div><h3>3.5 What every variable means</h3><ul><li><code>fact[i]</code> stores <code>i! mod MOD</code>.</li><li><code>invfact[i]</code> stores <code>(i!)^{-1} mod MOD</code>.</li><li><code>mod_pow(a, MOD-2)</code> computes the modular inverse when <code>MOD</code> is prime.</li></ul><h3>3.6 Why modular inverse works here</h3><p>When <code>MOD</code> is prime and <code>a</code> is not divisible by <code>MOD</code>, Fermat’s theorem says:</p><pre class="noteblock">a^(MOD-1) ≡ 1 mod MOD</pre><p>Divide both sides by <code>a</code> mentally:</p><pre class="noteblock">a^(MOD-2) ≡ 1/a mod MOD</pre><p>So <code>a^(MOD-2)</code> behaves like the inverse of <code>a</code> modulo <code>MOD</code>.</p><h3>3.7 Stirling approximation</h3><p>Exact factorials grow extremely fast: <code>20!</code> already exceeds <code>2.4 * 10^18</code>, so <code>n!</code> overflows a signed 64-bit integer around <code>n = 21</code>. We simply cannot store <code>n!</code> exactly for large <code>n</code>. But often we do not need the exact value — only its <b>size</b>. For growth analysis, counting digits, logarithmic estimates, and asymptotic comparisons, we estimate <code>n!</code> with <b>Stirling's approximation</b>:</p><pre class="noteblock">n! ≈ sqrt(2πn) * (n/e)^n</pre><h4>Where it comes from (intuition)</h4><p>Take the logarithm to turn the product into a sum:</p><pre class="noteblock">log(n!) = log(1) + log(2) + ... + log(n)</pre><p>This sum is close to the area under the curve <code>log(x)</code>, and the integral of <code>log(x)</code> is <code>x*log(x) - x</code>. Evaluating up to <code>n</code>, the dominant term is:</p><pre class="noteblock">log(n!) ≈ n*log(n) - n</pre><p>The extra factor <code>sqrt(2πn)</code> is a correction term: it comes from a more careful estimate of the gap between the discrete sum and the smooth integral, and it makes the approximation accurate even for small <code>n</code>.</p><h4>Numeric example</h4><pre class="noteblock">5! = 120
+sqrt(2π*5) * (5/e)^5 ≈ 118.02</pre><p>That is already within about 1.6% of 120, and the relative error shrinks as <code>n</code> grows.</p><h4>CP-friendly logarithmic form</h4><p>In contests, Stirling is most useful in <b>log form</b>: it compares magnitudes or counts digits without ever overflowing.</p><div class="codecard"><div class="codelang">C++</div><pre><code>long double stirling_log_factorial(long long n) {
+    if (n &lt;= 1) return 0.0L;
+    const long double PI = acosl(-1.0L);
+    return 0.5L * logl(2.0L * PI * n) + n * (logl((long double)n) - 1.0L);
+}</code></pre></div><p>For instance, the number of decimal digits of <code>n!</code> is <code>floor(stirling_log_factorial(n) / logl(10)) + 1</code>.</p><pre class="noteblock">For an exact modular value of n! or C(n,k), do NOT use Stirling. Use factorial
+precomputation, Lucas' theorem, prime-power methods, or CRT. Stirling is only an
+approximation and is meant for growth/size analysis, never for exact arithmetic.</pre></section>
+<section class="card" id="4-binomial-coefficients"><h2>4. Binomial Coefficients</h2><h3>4.1 Problem definition</h3><p><code>C(n, k)</code> or <code>n choose k</code> means:</p><pre class="noteblock">How many ways are there to choose k objects from n distinct objects,
+when order does not matter?</pre><h3>4.2 Numeric example</h3><p>Choose 2 people from <code>{A, B, C, D}</code>.</p><p>All choices:</p><pre class="noteblock">AB, AC, AD, BC, BD, CD</pre><p>So:</p><pre class="noteblock">C(4, 2) = 6</pre><h3>4.3 Formula</h3><pre class="noteblock">C(n, k) = n! / (k! * (n-k)!)</pre><h3>4.4 Detailed derivation</h3><p>Start by counting ordered selections of length <code>k</code>.</p><p>Example: choose 2 ordered people from 4.</p><p>First chosen person: 4 choices. Second chosen person: 3 choices.</p><p>So ordered selections:</p><pre class="noteblock">4 * 3 = 12</pre><p>For general <code>n, k</code>:</p><pre class="noteblock">n * (n-1) * ... * (n-k+1)</pre><p>This equals:</p><pre class="noteblock">n! / (n-k)!</pre><p>But we do not want order to matter.</p><p>Each unordered group of <code>k</code> people can be ordered in <code>k!</code> ways.</p><p>For example, group <code>{A, B}</code> appears as:</p><pre class="noteblock">AB, BA</pre><p>So every real group was counted <code>k!</code> times. We must divide by <code>k!</code>:</p><pre class="noteblock">C(n, k) = (n! / (n-k)!) / k!
+        = n! / (k! * (n-k)!)</pre><h3>4.5 C++ implementation: nCr modulo prime</h3><div class="codecard"><div class="codelang">C++</div><pre><code>long long nCr(int n, int r, const CombPrimeMod&amp; C) {
+    if (r &lt; 0 || r &gt; n) return 0;
+    return C.fact[n] * C.invfact[r] % MOD * C.invfact[n - r] % MOD;
+}</code></pre></div><h3>4.6 Invariant</h3><p>After preprocessing up to <code>N</code>:</p><pre class="noteblock">fact[i]    = i! mod MOD
+invfact[i] = inverse of i! mod MOD</pre><p>Therefore:</p><pre class="noteblock">fact[n] * invfact[r] * invfact[n-r]</pre><p>is exactly:</p><pre class="noteblock">n! / (r! * (n-r)!) mod MOD</pre></section>
+<section class="card" id="5-pigeonhole-principle"><h2>5. Pigeonhole Principle</h2><h3>5.1 Problem definition</h3><p>If you put more pigeons than holes, at least one hole contains more than one pigeon.</p><p>Formal version:</p><pre class="noteblock">If N objects are placed into K boxes and N &gt; K,
+then some box has at least 2 objects.</pre><h3>5.2 Numeric example</h3><p>There are 13 people and 12 months. Each person has a birth month.</p><p>Because 13 people go into 12 month-boxes, at least one month contains at least two birthdays.</p><h3>5.3 Stronger formula</h3><p>If <code>N</code> objects are placed into <code>K</code> boxes, then some box contains at least:</p><pre class="noteblock">ceil(N / K)</pre><p>objects.</p><h3>5.4 Detailed derivation</h3><p>Suppose every box had at most <code>ceil(N/K)-1</code> objects. Then the total number of objects would be at most:</p><pre class="noteblock">K * (ceil(N/K)-1)</pre><p>But <code>ceil(N/K)</code> is the smallest integer that is at least <code>N/K</code>. So <code>ceil(N/K)-1 &lt; N/K</code>. Multiplying by <code>K</code> gives:</p><pre class="noteblock">K * (ceil(N/K)-1) &lt; N</pre><p>That means the boxes could not hold all <code>N</code> objects, contradiction. So at least one box has at least <code>ceil(N/K)</code> objects.</p><h3>5.5 Algorithmic use</h3><p>Pigeonhole often proves existence; the algorithm may simply check the guaranteed condition.</p><p>Example: if <code>n &gt; 366</code>, some two people share the same birthday day-of-year.</p><div class="codecard"><div class="codelang">C++</div><pre><code>bool must_have_same_birthday(int people) {
+    return people &gt; 366;
+}</code></pre></div></section>
+<section class="card" id="6-inclusion-exclusion-principle-pie"><h2>6. Inclusion–Exclusion Principle (PIE)</h2><h3>6.1 Why PIE exists</h3><p>The sum rule fails when groups overlap.</p><p>Example:</p><p>Numbers from 1 to 10 divisible by 2 or 3.</p><p>Divisible by 2:</p><pre class="noteblock">2, 4, 6, 8, 10  -&gt; 5 numbers</pre><p>Divisible by 3:</p><pre class="noteblock">3, 6, 9         -&gt; 3 numbers</pre><p>If we add:</p><pre class="noteblock">5 + 3 = 8</pre><p>But the real set is:</p><pre class="noteblock">2, 3, 4, 6, 8, 9, 10 -&gt; 7 numbers</pre><p>Why? Because <code>6</code> was counted twice.</p><h3>6.2 Two-set formula</h3><pre class="noteblock">|A ∪ B| = |A| + |B| - |A ∩ B|</pre><h3>6.3 Detailed derivation</h3><p>Take any object.</p><p>Case 1: it belongs only to A.</p><pre class="noteblock">counted once in |A|
+not counted in |B|
+not counted in |A∩B|
+final count = 1</pre><p>Case 2: it belongs only to B.</p><pre class="noteblock">final count = 1</pre><p>Case 3: it belongs to both A and B.</p><pre class="noteblock">counted once in |A|
+counted once in |B|
+counted once in |A∩B| and subtracted
+final count = 1 + 1 - 1 = 1</pre><p>So every valid object is counted exactly once.</p><h3>6.4 General PIE formula</h3><p>For <code>m</code> properties, the number of objects satisfying at least one property is:</p><pre class="noteblock">sum(single properties)
+- sum(pair intersections)
++ sum(triple intersections)
+- sum(4-way intersections)
++ ...</pre><h3>6.5 Detailed derivation of signs</h3><p>Assume an object belongs to exactly <code>t</code> properties.</p><p>How many times does it appear in the PIE sum?</p><p>It appears in:</p><pre class="noteblock">C(t, 1) single terms
+C(t, 2) pair terms
+C(t, 3) triple terms
+...
+C(t, t) t-way term</pre><p>With alternating signs, its total contribution is:</p><pre class="noteblock">C(t,1) - C(t,2) + C(t,3) - ... + (-1)^(t+1) C(t,t)</pre><p>We need this to equal 1.</p><p>Use the binomial identity:</p><pre class="noteblock">(1 - 1)^t = C(t,0) - C(t,1) + C(t,2) - ... + (-1)^t C(t,t) = 0</pre><p>Move <code>C(t,0)=1</code> to the other side:</p><pre class="noteblock">C(t,1) - C(t,2) + C(t,3) - ... + (-1)^(t+1) C(t,t) = 1</pre><p>So each object that belongs to at least one property is counted exactly once.</p><h3>6.6 C++ implementation: count numbers divisible by at least one number</h3><div class="codecard"><div class="codelang">C++</div><pre><code>#include &lt;bits/stdc++.h&gt;
+using namespace std;
+using int64 = long long;
+
+int64 count_divisible_by_any(int64 n, vector&lt;int64&gt; divisors) {
+    int m = (int)divisors.size();
+    int64 ans = 0;
+
+    for (int mask = 1; mask &lt; (1 &lt;&lt; m); mask++) {
+        __int128 l = 1;
+        int bits = 0;
+        bool overflow = false;
+
+        for (int i = 0; i &lt; m; i++) {
+            if (mask &amp; (1 &lt;&lt; i)) {
+                bits++;
+                int64 g = std::gcd((int64)l, divisors[i]);
+                l = l / g * divisors[i];
+                if (l &gt; n) {
+                    overflow = true;
+                    break;
+                }
+            }
+        }
+
+        if (overflow) continue;
+        int64 cnt = n / (int64)l;
+        if (bits % 2 == 1) ans += cnt;
+        else ans -= cnt;
+    }
+    return ans;
+}
+
+int main() {
+    cout &lt;&lt; count_divisible_by_any(10, {2, 3}) &lt;&lt; '\n'; // 7
+}</code></pre></div><h3>6.7 Invariant</h3><p>For each non-empty subset of divisors:</p><pre class="noteblock">l = lcm of chosen divisors
+cnt = how many numbers from 1..n are divisible by all chosen divisors</pre><p>Odd subset sizes are added; even subset sizes are subtracted.</p></section>
+<section class="card" id="7-legendre-s-formula"><h2>7. Legendre’s Formula</h2><h3>7.1 Problem definition</h3><p>Legendre’s formula counts how many times a prime <code>p</code> appears in <code>n!</code>.</p><p>It is written as:</p><pre class="noteblock">vp(n!) = floor(n/p) + floor(n/p^2) + floor(n/p^3) + ...</pre><h3>7.2 Numeric example</h3><p>How many times does 2 divide <code>10!</code>?</p><pre class="noteblock">10! = 1*2*3*4*5*6*7*8*9*10</pre><p>Multiples of 2 contribute at least one factor 2:</p><pre class="noteblock">2, 4, 6, 8, 10 -&gt; 5</pre><p>Multiples of 4 contribute one extra factor 2:</p><pre class="noteblock">4, 8 -&gt; 2</pre><p>Multiples of 8 contribute one more extra factor 2:</p><pre class="noteblock">8 -&gt; 1</pre><p>Total:</p><pre class="noteblock">vp(10!) = 5 + 2 + 1 = 8</pre><h3>7.3 Detailed derivation</h3><p>Every multiple of <code>p</code> contributes at least one <code>p</code>. Every multiple of <code>p^2</code> contributes a second <code>p</code>. Every multiple of <code>p^3</code> contributes a third <code>p</code>.</p><p>So instead of factoring every number, we count layers:</p><pre class="noteblock">first layer:  floor(n/p)
+second layer: floor(n/p^2)
+third layer:  floor(n/p^3)
+...</pre><p>Adding all layers counts every copy of <code>p</code> exactly once.</p><h3>7.4 C++ implementation</h3><div class="codecard"><div class="codelang">C++</div><pre><code>long long count_prime_in_factorial(long long n, long long p) {
+    long long ans = 0;
+    while (n &gt; 0) {
+        n /= p;
+        ans += n;
+    }
+    return ans;
+}</code></pre></div><h3>7.5 Uses</h3><ul><li>trailing zeroes</li><li>checking if <code>C(n,k)</code> is divisible by a prime</li><li>factorial modulo prime powers</li><li><code>nCr mod composite</code></li></ul></section>
+<section class="card" id="8-lucas-theorem"><h2>8. Lucas’ Theorem</h2><h3>8.1 Problem definition</h3><p>Lucas’ theorem computes <code>C(n, k) mod p</code> when <code>p</code> is prime and <code>n, k</code> are very large.</p><p>If:</p><pre class="noteblock">n = n0 + n1*p + n2*p^2 + ...
+k = k0 + k1*p + k2*p^2 + ...</pre><p>then:</p><pre class="noteblock">C(n, k) ≡ C(n0,k0) * C(n1,k1) * C(n2,k2) * ...  (mod p)</pre><h3>8.2 Numeric example</h3><p>Compute <code>C(10, 3) mod 5</code>.</p><p>Write in base 5:</p><pre class="noteblock">10 = 2*5 + 0 -&gt; digits [0,2]
+3  = 0*5 + 3 -&gt; digits [3,0]</pre><p>Lucas says:</p><pre class="noteblock">C(10,3) ≡ C(0,3) * C(2,0) mod 5</pre><p>But <code>C(0,3)=0</code>, so the answer is 0.</p><p>Indeed:</p><pre class="noteblock">C(10,3)=120, and 120 mod 5 = 0</pre><h3>8.3 Why this is true: beginner derivation</h3><p>The rigorous proof uses generating functions, but the idea can be explained step by step.</p><p><code>C(n,k)</code> is the coefficient of <code>x^k</code> in:</p><pre class="noteblock">(1+x)^n</pre><p>Why? Because each of <code>n</code> factors <code>(1+x)</code> gives two choices:</p><ul><li>choose <code>1</code> means this item is not selected</li><li>choose <code>x</code> means this item is selected</li></ul><p>To get <code>x^k</code>, exactly <code>k</code> factors must contribute <code>x</code>, so the coefficient is <code>C(n,k)</code>.</p><p>Now work modulo a prime <code>p</code>. A key fact is:</p><pre class="noteblock">(1+x)^p ≡ 1 + x^p mod p</pre><p>Why? The middle coefficients are <code>C(p,1), C(p,2), ..., C(p,p-1)</code>, and each is divisible by prime <code>p</code>.</p><p>If <code>n = n0 + n1*p + n2*p^2 + ...</code>, then:</p><pre class="noteblock">(1+x)^n
+= (1+x)^(n0) * ((1+x)^p)^(n1) * ((1+x)^(p^2))^(n2) * ...</pre><p>Modulo <code>p</code>, this behaves like:</p><pre class="noteblock">(1+x)^(n0) * (1+x^p)^(n1) * (1+x^(p^2))^(n2) * ...</pre><p>To form <code>x^k</code>, where <code>k</code> has base-p digits <code>k0,k1,k2,...</code>, each digit position is chosen independently. That gives the product:</p><pre class="noteblock">C(n0,k0) * C(n1,k1) * C(n2,k2) * ...</pre><h3>8.4 C++ implementation</h3><div class="codecard"><div class="codelang">C++</div><pre><code>long long small_nCr_mod_prime(long long n, long long r, long long p) {
+    if (r &lt; 0 || r &gt; n) return 0;
+    vector&lt;long long&gt; fact(p, 1), invfact(p, 1);
+
+    auto mod_pow_local = [&amp;](long long a, long long e) {
+        long long res = 1 % p;
+        a %= p;
+        while (e &gt; 0) {
+            if (e &amp; 1) res = (__int128)res * a % p;
+            a = (__int128)a * a % p;
+            e &gt;&gt;= 1;
+        }
+        return res;
+    };
+
+    for (int i = 1; i &lt; p; i++) fact[i] = fact[i - 1] * i % p;
+    invfact[p - 1] = mod_pow_local(fact[p - 1], p - 2);
+    for (int i = (int)p - 1; i &gt;= 1; i--) invfact[i - 1] = invfact[i] * i % p;
+
+    return fact[n] * invfact[r] % p * invfact[n - r] % p;
+}
+
+long long lucas(long long n, long long r, long long p) {
+    long long ans = 1;
+    while (n &gt; 0 || r &gt; 0) {
+        long long ni = n % p;
+        long long ri = r % p;
+        if (ri &gt; ni) return 0;
+        ans = ans * small_nCr_mod_prime(ni, ri, p) % p;
+        n /= p;
+        r /= p;
+    }
+    return ans;
+}</code></pre></div><h3>8.5 Complexity</h3><p>If factorials for <code>0..p-1</code> are rebuilt each query, complexity is <code>O(p log_p n)</code>. For many queries with same <code>p</code>, precompute once to make each query <code>O(log_p n)</code>.</p></section>
+<section class="card" id="9-factorial-modulo-p-without-p-factors"><h2>9. Factorial modulo P without p-factors</h2><h3>9.1 Problem definition</h3><p>Sometimes <code>n! mod p</code> is 0 because <code>n!</code> contains factor <code>p</code>. But we may want the product of all factors after removing every <code>p</code>.</p><p>This is useful for <code>nCr mod p</code> and prime-power versions.</p><h3>9.2 Example</h3><p>Let <code>n = 10</code>, <code>p = 5</code>.</p><pre class="noteblock">10! = 1*2*3*4*5*6*7*8*9*10</pre><p>Remove factors of 5:</p><pre class="noteblock">5  -&gt; remove 5, leaves 1
+10 -&gt; remove 5, leaves 2</pre><p>Remaining product:</p><pre class="noteblock">1*2*3*4*1*6*7*8*9*2</pre><p>This product modulo 5 can be computed in blocks.</p><h3>9.3 Key derivation</h3><p>Numbers modulo prime <code>p</code> repeat in blocks of length <code>p</code>:</p><pre class="noteblock">1, 2, ..., p-1, 0</pre><p>After removing multiples of <code>p</code>, each full block contributes:</p><pre class="noteblock">1 * 2 * ... * (p-1)</pre><p>Wilson’s theorem says:</p><pre class="noteblock">(p-1)! ≡ -1 mod p</pre><p>So each full block contributes either <code>-1</code> or <code>1</code> depending on how many full blocks appear. The remaining tail contributes <code>fact[n % p]</code>. Then we recurse on <code>n / p</code> because multiples of <code>p</code> still have their reduced parts.</p><h3>9.4 C++ implementation</h3><div class="codecard"><div class="codelang">C++</div><pre><code>long long factorial_without_p_mod_p(long long n, long long p) {
+    vector&lt;long long&gt; fact(p, 1);
+    for (int i = 1; i &lt; p; i++) fact[i] = fact[i - 1] * i % p;
+
+    long long res = 1;
+    while (n &gt; 1) {
+        if ((n / p) % 2 == 1) res = res * (p - 1) % p; // multiply by -1 mod p
+        res = res * fact[n % p] % p;
+        n /= p;
+    }
+    return res;
+}</code></pre></div></section>
+<section class="card" id="10-ncr-modulo-any-modulus"><h2>10. nCr modulo any modulus</h2><h3>10.1 Why this is harder</h3><p>If the modulus is prime, we divide using modular inverses. If the modulus is composite, not every number has an inverse.</p><p>Example modulo 8:</p><pre class="noteblock">2 has no inverse mod 8</pre><p>because no integer <code>x</code> satisfies:</p><pre class="noteblock">2*x ≡ 1 mod 8</pre><p>So we must handle prime powers separately and combine answers with CRT.</p><h3>10.2 Algorithm idea</h3><ol><li>Factorize <code>mod</code> into prime powers:</li></ol><pre class="noteblock">mod = p1^a1 * p2^a2 * ...</pre><ol><li>Compute <code>C(n,k) mod p^a</code> for each prime power.</li><li>Combine all remainders using Chinese Remainder Theorem.</li></ol><h3>10.3 C++ implementation</h3><div class="codecard"><div class="codelang">C++</div><pre><code>using i64 = long long;
+using i128 = __int128_t;
+
+i64 mul_mod(i64 a, i64 b, i64 mod) {
+    return (i128)a * b % mod;
+}
+
+i64 pow_mod(i64 a, i64 e, i64 mod) {
+    i64 r = 1 % mod;
+    a %= mod;
+    while (e &gt; 0) {
+        if (e &amp; 1) r = mul_mod(r, a, mod);
+        a = mul_mod(a, a, mod);
+        e &gt;&gt;= 1;
+    }
+    return r;
+}
+
+i64 egcd(i64 a, i64 b, i64&amp; x, i64&amp; y) {
+    if (b == 0) { x = 1; y = 0; return a; }
+    i64 x1, y1;
+    i64 g = egcd(b, a % b, x1, y1);
+    x = y1;
+    y = x1 - y1 * (a / b);
+    return g;
+}
+
+i64 inv_mod(i64 a, i64 mod) {
+    // CP assumption: gcd(a, mod) == 1 (the inverse exists).
+    i64 x, y;
+    egcd(a, mod, x, y);
+    x %= mod;
+    if (x &lt; 0) x += mod;
+    return x;
+}
+
+i64 count_p_fact(i64 n, i64 p) {
+    i64 ans = 0;
+    while (n) {
+        n /= p;
+        ans += n;
+    }
+    return ans;
+}
+
+vector&lt;i64&gt; build_prefix_without_p(i64 p, i64 pk) {
+    vector&lt;i64&gt; pref(pk + 1, 1);
+    for (i64 i = 1; i &lt;= pk; i++) {
+        pref[i] = pref[i - 1];
+        if (i % p != 0) pref[i] = mul_mod(pref[i], i, pk);
+    }
+    return pref;
+}
+
+i64 fact_without_p_mod_pk(i64 n, i64 p, i64 pk, const vector&lt;i64&gt;&amp; pref) {
+    if (n == 0) return 1;
+    i64 full_blocks = n / pk;
+    i64 tail = n % pk;
+
+    i64 res = pow_mod(pref[pk], full_blocks, pk);
+    res = mul_mod(res, pref[tail], pk);
+    res = mul_mod(res, fact_without_p_mod_pk(n / p, p, pk, pref), pk);
+    return res;
+}
+
+i64 nCr_mod_prime_power(i64 n, i64 r, i64 p, int a) {
+    if (r &lt; 0 || r &gt; n) return 0;
+
+    i64 pk = 1;
+    for (int i = 0; i &lt; a; i++) pk *= p;
+
+    i64 e = count_p_fact(n, p) - count_p_fact(r, p) - count_p_fact(n - r, p);
+    if (e &gt;= a) return 0;
+
+    auto pref = build_prefix_without_p(p, pk);
+    i64 A = fact_without_p_mod_pk(n, p, pk, pref);
+    i64 B = fact_without_p_mod_pk(r, p, pk, pref);
+    i64 C = fact_without_p_mod_pk(n - r, p, pk, pref);
+
+    i64 res = A;
+    res = mul_mod(res, inv_mod(B, pk), pk);
+    res = mul_mod(res, inv_mod(C, pk), pk);
+    res = mul_mod(res, pow_mod(p, e, pk), pk);
+    return res;
+}
+
+pair&lt;i64,i64&gt; crt_pair(i64 r1, i64 m1, i64 r2, i64 m2) {
+    i64 x, y;
+    i64 g = egcd(m1, m2, x, y);
+    // CP assumption: the two congruences are compatible. Here the moduli are
+    // pairwise-coprime prime powers from factorize(mod), so this always holds.
+
+    i64 lcm = m1 / g * m2;
+    i64 t = mul_mod(((r2 - r1) / g % (m2 / g) + (m2 / g)) % (m2 / g),
+                    (x % (m2 / g) + (m2 / g)) % (m2 / g),
+                    m2 / g);
+    i64 ans = (r1 + (i128)m1 * t) % lcm;
+    if (ans &lt; 0) ans += lcm;
+    return {ans, lcm};
+}
+
+vector&lt;pair&lt;i64,int&gt;&gt; factorize(i64 m) {
+    vector&lt;pair&lt;i64,int&gt;&gt; f;
+    for (i64 p = 2; p * p &lt;= m; p += (p == 2 ? 1 : 2)) {
+        if (m % p == 0) {
+            int a = 0;
+            while (m % p == 0) m /= p, a++;
+            f.push_back({p, a});
+        }
+    }
+    if (m &gt; 1) f.push_back({m, 1});
+    return f;
+}
+
+i64 nCr_mod_any(i64 n, i64 r, i64 mod) {
+    if (mod == 1) return 0;
+    auto fac = factorize(mod);
+    i64 cur_r = 0, cur_m = 1;
+
+    for (auto [p, a] : fac) {
+        i64 pk = 1;
+        for (int i = 0; i &lt; a; i++) pk *= p;
+        i64 rem = nCr_mod_prime_power(n, r, p, a);
+        tie(cur_r, cur_m) = crt_pair(cur_r, cur_m, rem, pk);
+    }
+    return cur_r % mod;
+}</code></pre></div><h3>10.4 Invariant</h3><p>For each prime power <code>p^a</code>, the algorithm separates:</p><pre class="noteblock">how many p factors exist</pre><p>from:</p><pre class="noteblock">the remaining part that is coprime to p^a</pre><p>Only the coprime part is inverted. This avoids illegal division modulo composite numbers.</p></section>
+<section class="card" id="11-recognition-rules"><h2>11. Recognition rules</h2><p>Use this category when you see:</p><ul><li>choose <code>k</code> from <code>n</code></li><li>arrangements / permutations</li><li>at least one / none / forbidden properties</li><li>divisibility by one of many numbers</li><li>huge <code>n</code>, small prime modulo <code>p</code></li><li>trailing zeroes or prime powers in factorials</li><li>composite modulus in <code>nCr</code></li></ul></section>
+<section class="card" id="12-oj-practice-pack"><h2>12. OJ practice pack</h2><div style="overflow-x:auto;margin:10px 0"><table><thead><tr><th>Topic</th><th>Problems</th></tr></thead><tbody><tr><td>Sum/Product Rule</td><td>Codeforces easy constructive/counting problems, AtCoder ABC combinatorics tasks</td></tr><tr><td>Factorials / nCr</td><td>CSES <code>Binomial Coefficients</code>, SPOJ <code>MARBLES</code>, Codeforces <code>300C - Beautiful Numbers</code></td></tr><tr><td>PIE</td><td>Codeforces <code>451E - Devu and Flowers</code>, SPOJ <code>NGM2</code>, UVA <code>10325 - The Lottery</code></td></tr><tr><td>Pigeonhole</td><td>Codeforces pigeonhole observation problems, AtCoder ABC proof/counting tasks</td></tr><tr><td>Lucas</td><td>LightOJ <code>1067 - Combinations</code>, SPOJ <code>LUCAS</code> style problems</td></tr><tr><td>Legendre</td><td>LightOJ <code>1138 - Trailing Zeroes (III)</code>, SPOJ <code>FCTRL</code> / <code>FCTRL4</code> family</td></tr><tr><td>nCr any mod</td><td>Library Checker <code>Binomial Coefficient Prime Power Mod</code>, advanced VJudge custom sets</td></tr></tbody></table></div><p>Suggested VJudge search pattern:</p><pre class="noteblock"><code>https://vjudge.net/problem/&lt;OJ&gt;-&lt;ID&gt;</code></pre><p>Example:</p><pre class="noteblock"><a href="https://vjudge.net/problem/SPOJ-MARBLES" target="_blank" rel="noopener">https://vjudge.net/problem/SPOJ-MARBLES</a></pre></section>
+<section class="card" id="13-final-summary"><h2>13. Final summary</h2><p>The S category is the foundation. Almost every combinatorics problem eventually reduces to:</p><ol><li>Are cases disjoint? Use sum rule.</li><li>Are choices sequential? Use product rule.</li><li>Are we arranging distinct objects? Use factorial.</li><li>Are we choosing without order? Use binomial coefficients.</li><li>Are we overcounting overlaps? Use inclusion–exclusion.</li><li>Are we proving unavoidable repetition? Use pigeonhole.</li><li>Is <code>n</code> huge and modulus prime? Use Lucas.</li><li>Is modulus composite? Split into prime powers and use CRT.</li></ol></section>
+<section class="contactSection" id="contact">
+<h2>Contact Information</h2>
+<p style="margin:14px 0 10px;font-size:24px;font-weight:800;color:var(--muted)">Have questions or feedback? Reach us at:</p>
+<div class="contactInfo">
+&#128231; <a href="mailto:coach@coach-academy.net">coach@coach-academy.net</a> &mdash; Dr. Mohamed Mahmoud Abd El-Wahab (The Coach)<br/>
+&#128231; <a href="mailto:a.ashraf@coach-academy.net">a.ashraf@coach-academy.net</a> &mdash; Ashraf
+</div>
+<p style="margin-top:16px;font-size:21px;font-weight:750;color:var(--muted)">We are here to help you master combinatorics from first principles.</p>
+</section>
+<div class="page-footer">
+<div class="footer-brand">Coach Academy</div>
+<div class="footer-by">Prepared by The Coach (Dr. Wahab) &amp; Ashraf</div>
+<div style="font-size:15px;font-weight:700;color:var(--muted)">&copy; 2025 All rights reserved. All content is the property of Coach Academy.</div>
+</div>
+</main>
+</div><!-- end .app -->
+<div class="tooltip" id="tooltip"></div>
+<script>
+
+const $ = s => document.querySelector(s);
+const $$ = s => [...document.querySelectorAll(s)];
+const app = $('#app'), sidebar = $('#sidebar'), overlay = $('#sidebarOverlay');
+const toggle = $('#sidebarToggle');
+const themeSwitch = $('#themeSwitch');
+
+(function initTheme() {
+  const saved = localStorage.getItem('ca-theme');
+  let theme = 'light';
+  if (saved === 'dark' || saved === 'light') {
+    theme = saved;
+  } else if (window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches) {
+    theme = 'dark';
+  }
+  document.body.setAttribute('data-theme', theme);
+  themeSwitch.setAttribute('aria-checked', String(theme === 'dark'));
+})();
+
+function toggleTheme() {
+  const isDark = document.body.getAttribute('data-theme') === 'dark';
+  const next = isDark ? 'light' : 'dark';
+  document.body.setAttribute('data-theme', next);
+  themeSwitch.setAttribute('aria-checked', String(next === 'dark'));
+  localStorage.setItem('ca-theme', next);
+}
+themeSwitch.addEventListener('click', toggleTheme);
+themeSwitch.addEventListener('keydown', e => {
+  if (e.key === ' ' || e.key === 'Enter') { e.preventDefault(); toggleTheme(); }
+});
+
+function isNarrow() { return window.innerWidth <= 1400; }
+function syncSidebar(open) {
+  sidebar.classList.toggle('collapsed', !open);
+  toggle.classList.toggle('open', open);
+  toggle.setAttribute('aria-expanded', String(open));
+  if (isNarrow()) {
+    app.classList.add('sidebar-hidden');
+    overlay.classList.toggle('show', open);
+  } else {
+    app.classList.toggle('sidebar-hidden', !open);
+    overlay.classList.remove('show');
+  }
+}
+syncSidebar(!isNarrow());
+window.addEventListener('resize', () => { syncSidebar(!isNarrow()); });
+toggle.addEventListener('click', () => {
+  const opening = sidebar.classList.contains('collapsed');
+  syncSidebar(opening);
+});
+overlay.addEventListener('click', () => { syncSidebar(false); });
+document.addEventListener('keydown', e => {
+  if (e.key === 'Escape' && isNarrow() && !sidebar.classList.contains('collapsed')) {
+    syncSidebar(false);
+  }
+});
+
+const navLinks = $$('.navlink');
+const sections = $$('section[id]');
+const io = new IntersectionObserver(entries => {
+  entries.forEach(e => {
+    if (e.isIntersecting) {
+      navLinks.forEach(a => a.classList.remove('active'));
+      const a = document.querySelector(`.navlink[href="#${e.target.id}"]`);
+      if (a) a.classList.add('active');
+    }
+  });
+}, { rootMargin: '-30% 0px -60% 0px' });
+sections.forEach(s => io.observe(s));
+
+</script>
+</body>
+</html>

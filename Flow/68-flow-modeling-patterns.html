@@ -1,0 +1,388 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8"/>
+<meta content="width=device-width,initial-scale=1" name="viewport"/>
+<title>Coach Academy &mdash; Flow Modeling Patterns</title>
+<style>
+:root{
+  --bg:#f7f8fb; --panel:#ffffff; --panel2:#f1f4ff;
+  --text:#0b1220; --muted:#334155; --border:#d6d9e6;
+  --accent:#1e40af; --accent2:#2563eb;
+  --good:#0f766e; --warn:#b45309; --bad:#b91c1c;
+  --codebg:#0b1220; --codetext:#e5e7eb;
+  --shadow:0 12px 30px rgba(2,6,23,.12);
+  --chip:#e8edff; --link:#1d4ed8;
+  --focus:0 0 0 6px rgba(37,99,235,.22);
+  --fs-base:26px; --fs-sm:22px;
+  --fs-h1:54px; --fs-h2:38px; --fs-h3:30px;
+  --radius:18px;
+  --hl-node:rgba(37,99,235,.30);
+  --hl-edge:rgba(180,83,9,.30);
+  --hl-cell:rgba(15,118,110,.30);
+  --hl-path:rgba(234,179,8,.40);
+  --unvisit:#e2e8f0; --current:#fbbf24; --visited:#34d399; --stale:#f87171;
+}
+[data-theme="dark"]{
+  --bg:#070a12; --panel:#0c1220; --panel2:#0b162f;
+  --text:#f1f5ff; --muted:#cbd5ff; --border:#24304c;
+  --accent:#7aa2ff; --accent2:#4f8cff;
+  --good:#34d399; --warn:#fbbf24; --bad:#fb7185;
+  --codebg:#050812; --codetext:#e5e7eb;
+  --shadow:0 18px 40px rgba(0,0,0,.5);
+  --chip:#0f2347; --link:#93c5fd;
+  --unvisit:#1e293b; --current:#d97706; --visited:#059669; --stale:#dc2626;
+}
+*{box-sizing:border-box} html,body{height:100%}
+body{margin:0;font-family:system-ui,-apple-system,Segoe UI,Roboto,Arial,sans-serif;font-size:var(--fs-base);line-height:1.35;background:var(--bg);color:var(--text);}
+a{color:var(--link);text-decoration:none} a:hover{text-decoration:underline}
+.app{display:grid;grid-template-columns:420px 1fr;height:100vh;}
+.sidebar{background:linear-gradient(180deg,var(--panel2),var(--panel));border-right:3px solid var(--border);padding:22px 18px;overflow:auto;transition:transform .45s cubic-bezier(.4,0,.2,1),opacity .35s ease;z-index:150;}
+.content{overflow:auto;padding:26px 30px 90px;}
+.brand{display:flex;align-items:center;gap:14px;padding:10px 10px 18px;border-bottom:3px solid var(--border);position:sticky;top:0;background:linear-gradient(180deg,var(--panel2),var(--panel));z-index:5;}
+.logoBox{width:72px;height:72px;border-radius:18px;background:linear-gradient(135deg,#0B2D72,#1e40af);box-shadow:var(--shadow);border:2px solid rgba(255,255,255,.18);display:flex;align-items:center;justify-content:center;color:white;font-weight:900;font-size:36px;flex:0 0 auto;user-select:none;}
+.brandTitle{display:flex;flex-direction:column;gap:4px;min-width:0;}
+.brandTitle .t1{font-weight:900;font-size:30px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+.brandTitle .t2{font-size:var(--fs-sm);color:var(--muted);font-weight:700;}
+.by-line{font-size:15px;font-weight:800;color:var(--muted);margin-top:2px;letter-spacing:.03em;}
+.nav{padding:14px 6px 0;}
+.nav .groupTitle{font-weight:900;color:var(--muted);margin:16px 8px 10px;text-transform:uppercase;letter-spacing:.06em;font-size:18px;}
+.nav a{display:block;padding:12px 14px;border-radius:14px;border:2px solid transparent;font-weight:800;color:var(--text);margin:6px 6px;background:rgba(0,0,0,0);}
+.nav a small{display:block;font-weight:700;color:var(--muted);font-size:18px;margin-top:2px;}
+.nav a.active,.nav a:hover{border-color:rgba(37,99,235,.35);background:rgba(37,99,235,.10);box-shadow:0 8px 18px rgba(37,99,235,.12);}
+.sub{margin-left:18px;border-left:3px dashed rgba(37,99,235,.35);padding-left:8px;}
+.sub a{font-weight:800;font-size:22px;padding:10px 12px;}
+.topbar{display:flex;align-items:center;justify-content:space-between;gap:18px;flex-wrap:wrap;margin-bottom:18px;}
+h1{margin:4px 0 0;font-size:var(--fs-h1);letter-spacing:-.02em;line-height:1.05;}
+.subtitle{color:var(--muted);font-weight:750;font-size:24px;margin-top:8px;max-width:1200px;}
+.btnRow{display:flex;align-items:center;gap:12px;flex-wrap:wrap;}
+.btn{border:3px solid var(--border);background:var(--panel);color:var(--text);padding:14px 18px;border-radius:16px;font-weight:900;cursor:pointer;font-size:22px;box-shadow:0 10px 22px rgba(2,6,23,.08);user-select:none;}
+.btn:hover{transform:translateY(-1px)} .btn:active{transform:translateY(0)}
+.btn.primary{background:linear-gradient(180deg,var(--accent2),var(--accent));color:white;border-color:rgba(255,255,255,.18);}
+.pill{display:inline-flex;align-items:center;gap:10px;border:3px solid var(--border);background:var(--panel);padding:10px 14px;border-radius:999px;font-weight:900;font-size:20px;}
+.switch{width:72px;height:40px;border-radius:999px;border:3px solid var(--border);background:var(--panel2);position:relative;cursor:pointer;flex:0 0 auto;}
+.switch::after{content:"";position:absolute;top:4px;left:4px;width:28px;height:28px;border-radius:50%;background:linear-gradient(180deg,var(--accent2),var(--accent));transition:all .2s ease;box-shadow:0 10px 22px rgba(37,99,235,.22);}
+[data-theme="dark"] .switch::after{left:36px;}
+.card{background:var(--panel);border:3px solid var(--border);border-radius:var(--radius);padding:18px 18px 16px;box-shadow:var(--shadow);margin:18px 0;}
+.card h2{margin:0 0 10px;font-size:var(--fs-h2);letter-spacing:-.02em;}
+.card h3{margin:18px 0 10px;font-size:var(--fs-h3);letter-spacing:-.01em;}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:18px;}
+.grid3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:18px;}
+@media(max-width:1400px){.app{grid-template-columns:1fr}.grid2,.grid3{grid-template-columns:1fr}}
+.note{color:var(--muted);font-weight:750;font-size:22px;}
+.chips{display:flex;flex-wrap:wrap;gap:10px;margin:10px 0 0;}
+.chip{background:var(--chip);border:2px solid rgba(37,99,235,.18);padding:8px 12px;border-radius:999px;font-weight:900;font-size:18px;}
+.chip.good{background:rgba(15,118,110,.12);border-color:rgba(15,118,110,.30);color:var(--good);}
+.chip.warn{background:rgba(180,83,9,.12);border-color:rgba(180,83,9,.30);color:var(--warn);}
+.chip.bad{background:rgba(185,28,28,.12);border-color:rgba(185,28,28,.30);color:var(--bad);}
+details{border-radius:var(--radius);border:3px solid var(--border);background:var(--panel);box-shadow:var(--shadow);margin:18px 0;overflow:hidden;}
+summary{list-style:none;cursor:pointer;padding:16px 18px;font-weight:950;font-size:30px;display:flex;align-items:center;justify-content:space-between;gap:16px;background:linear-gradient(180deg,rgba(37,99,235,.10),rgba(37,99,235,.02));}
+summary::-webkit-details-marker{display:none}
+summary .rightHint{font-size:20px;color:var(--muted);font-weight:850;}
+.detailsBody{padding:16px 18px 18px;}
+pre{margin:12px 0 0;background:var(--codebg);color:var(--codetext);border-radius:18px;padding:16px;overflow:auto;border:2px solid rgba(255,255,255,.10);font-size:20px;line-height:1.45;}
+pre.ascii{background:var(--panel2);color:var(--text);border:2px solid var(--border);font-weight:700;}
+.asciidiagram{background:var(--panel2);border:2px solid var(--border);border-radius:14px;padding:10px 12px;margin:12px 0;overflow-x:auto;}
+svg.asciisvg{display:block}
+code{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace}
+.diagramWrap{border-radius:18px;border:3px solid var(--border);background:linear-gradient(180deg,rgba(37,99,235,.06),rgba(0,0,0,0));padding:14px;}
+.diagramHeader{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-bottom:10px;}
+.diagramTitle{font-weight:950;font-size:26px;}
+.diagramTools{display:flex;gap:10px;flex-wrap:wrap;}
+.miniBtn{border:3px solid var(--border);background:var(--panel);color:var(--text);padding:10px 14px;border-radius:14px;font-weight:950;cursor:pointer;font-size:20px;user-select:none;}
+.miniBtn.active{background:linear-gradient(180deg,var(--accent2),var(--accent));color:white;border-color:rgba(255,255,255,.18);}
+svg.graphsvg{width:100%;height:470px;border-radius:16px;background:rgba(0,0,0,0);}
+.dsBox{background:var(--panel2);border:3px solid var(--border);border-radius:16px;padding:18px;font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:20px;font-weight:700;overflow-x:auto;}
+table{width:100%;border-collapse:separate;border-spacing:0;overflow:hidden;border-radius:18px;border:3px solid var(--border);margin-top:10px;font-weight:850;font-size:22px;}
+th,td{padding:12px 12px;border-bottom:2px solid var(--border);vertical-align:top;}
+th{background:rgba(37,99,235,.10);font-weight:950;}
+tr:last-child td{border-bottom:none}
+section{scroll-margin-top:16px}
+.tooltip{position:fixed;pointer-events:none;background:var(--panel);border:3px solid var(--border);border-radius:14px;padding:10px 12px;font-weight:900;font-size:20px;box-shadow:var(--shadow);transform:translate(12px,12px);opacity:0;transition:opacity .08s ease;z-index:50;max-width:520px;}
+.tooltip.show{opacity:1}
+.sidebar-toggle{position:fixed;top:18px;left:18px;z-index:200;width:48px;height:48px;border-radius:12px;border:2.5px solid var(--border);background:var(--panel);color:var(--text);display:flex;align-items:center;justify-content:center;cursor:pointer;box-shadow:0 4px 16px rgba(0,0,0,.12);transition:all .35s cubic-bezier(.4,0,.2,1);user-select:none;padding:0;}
+.sidebar-toggle:hover{background:linear-gradient(135deg,var(--accent2),var(--accent));color:white;border-color:rgba(255,255,255,.2);box-shadow:0 6px 24px rgba(37,99,235,.3);transform:scale(1.06);}
+.burger-icon{width:22px;height:16px;position:relative;display:flex;flex-direction:column;justify-content:space-between;}
+.burger-icon span{display:block;height:2.5px;width:100%;background:currentColor;border-radius:2px;transition:all .35s cubic-bezier(.4,0,.2,1);transform-origin:center;}
+.sidebar-toggle.open .burger-icon span:nth-child(1){transform:translateY(6.75px) rotate(45deg);}
+.sidebar-toggle.open .burger-icon span:nth-child(2){opacity:0;transform:scaleX(0);}
+.sidebar-toggle.open .burger-icon span:nth-child(3){transform:translateY(-6.75px) rotate(-45deg);}
+.sidebar.collapsed{transform:translateX(-100%);opacity:0;pointer-events:none;}
+.sidebar-overlay{position:fixed;inset:0;z-index:140;background:rgba(0,0,0,.35);backdrop-filter:blur(3px);opacity:0;pointer-events:none;transition:opacity .35s ease;}
+.sidebar-overlay.show{opacity:1;pointer-events:auto;}
+.app.sidebar-hidden{grid-template-columns:1fr !important;}
+.app.sidebar-hidden .sidebar{position:fixed;top:0;left:0;bottom:0;width:420px;border-right:3px solid var(--border);}
+.app.sidebar-hidden .sidebar:not(.collapsed){transform:translateX(0);opacity:1;pointer-events:auto;box-shadow:20px 0 60px rgba(0,0,0,.35);}
+.app.sidebar-hidden .content{padding-top:80px;}
+.statusPanel{border:3px solid var(--border);border-radius:16px;padding:14px 16px;background:linear-gradient(180deg,rgba(37,99,235,.06),rgba(0,0,0,0));font-weight:850;}
+.legend{display:flex;gap:14px;flex-wrap:wrap;margin-top:10px;font-weight:900;font-size:20px;color:var(--muted);}
+.legend span{display:inline-flex;align-items:center;gap:8px;background:rgba(2,6,23,.04);padding:8px 12px;border-radius:999px;border:2px solid rgba(2,6,23,.08);}
+.swatch{width:16px;height:16px;border-radius:50%;display:inline-block;border:2px solid rgba(0,0,0,.12);}
+.nodeLabel{font-weight:950;font-size:24px;pointer-events:none;}
+.edgeLabel{font-weight:900;font-size:20px;pointer-events:none;}
+.page-footer{margin-top:40px;padding:24px 20px;border-top:3px solid var(--border);text-align:center;}
+.footer-brand{font-weight:950;font-size:22px;color:var(--accent2);margin-bottom:4px;}
+.footer-by{font-weight:800;font-size:17px;color:var(--muted);margin-bottom:8px;}
+.tag{display:inline-block;background:linear-gradient(135deg,var(--accent2),var(--accent));color:white;border-radius:10px;padding:4px 12px;font-size:18px;font-weight:950;margin-right:10px;}
+.sidebar-footer{margin-top:20px;padding-top:16px;border-top:3px solid var(--border);text-align:center;}
+.sidebar-footer .sf-text{font-size:14px;font-weight:800;color:var(--muted);line-height:1.4;}
+.callout{border-radius:14px;border:3px solid rgba(37,99,235,.25);background:rgba(37,99,235,.05);padding:14px 18px;margin:12px 0;font-size:22px;}
+.callout.good{border-color:rgba(15,118,110,.30);background:rgba(15,118,110,.06);}
+.callout.warn{border-color:rgba(180,83,9,.30);background:rgba(180,83,9,.06);color:var(--warn);font-weight:800;}
+.callout.bad{border-color:rgba(185,28,28,.30);background:rgba(185,28,28,.06);}
+.contactSection{background:linear-gradient(135deg,rgba(37,99,235,.10),rgba(37,99,235,.03));border:3px solid var(--border);border-radius:var(--radius);padding:24px 28px;margin:30px 0;text-align:center;}
+.contactSection h2{margin:0 0 14px;font-size:34px;}
+.contactSection .contactInfo{font-size:22px;font-weight:800;line-height:1.8;color:var(--text);}
+.contactSection .contactInfo a{color:var(--accent2);font-weight:950;}
+</style>
+</head>
+<body>
+<button aria-label="Toggle sidebar" aria-controls="sidebar" aria-expanded="false" class="sidebar-toggle" id="sidebarToggle" title="Toggle Menu">
+<div class="burger-icon"><span></span><span></span><span></span></div>
+</button>
+<div class="sidebar-overlay" id="sidebarOverlay"></div>
+<div class="app" id="app">
+<aside class="sidebar" id="sidebar">
+<div class="brand">
+<div class="logoBox">&#127754;</div>
+<div class="brandTitle">
+<div class="t1">Coach Academy</div>
+<div class="t2">Flow 03 &middot; Modeling Patterns</div>
+<div class="by-line">Prepared by The Coach (Dr. Wahab) &amp; Ashraf</div>
+</div>
+</div>
+<nav class="nav" id="nav">
+<div class="groupTitle">Flow 03 — Modeling Patterns</div><a class="navlink" href="#questions">3.1 Three Questions<small>How to read any flow problem</small></a><a class="navlink" href="#super">3.2 Super-Source / Sink<small>Many producers / consumers</small></a><a class="navlink" href="#split">3.3 Node Splitting<small>Vertex capacity &rarr; edge capacity</small></a><a class="navlink" href="#bipartite">3.4 Bipartite to Flow<small>Compatibility = matching</small></a><a class="navlink" href="#closure">3.5 Project Selection<small>Maximum closure / min cut</small></a><a class="navlink" href="#density">3.6 Max Density Subgraph<small>Binary search a ratio</small></a><a class="navlink" href="#bsflow">3.7 Binary Search + Flow<small>Monotone feasibility</small></a>
+<a class="navlink" href="#contact">Contact<small>Get in touch</small></a>
+</nav>
+<div class="sidebar-footer">
+<div class="sf-text">Coach Academy<br/>Prepared by The Coach (Dr. Wahab) &amp; Ashraf<br/>&copy; 2025 All rights reserved.</div>
+</div>
+</aside>
+<main class="content" id="content">
+<div class="topbar">
+<div>
+<h1>Flow Modeling Patterns</h1>
+<div class="subtitle">The part where flow becomes powerful: the three modeling questions, super-source / super-sink, node splitting for vertex capacities, bipartite reductions, project selection via maximum closure / min cut, maximum density subgraph, and the binary-search-plus-flow pattern.</div>
+</div>
+<div class="btnRow">
+<div class="pill">Theme <div aria-checked="false" class="switch" id="themeSwitch" role="switch" tabindex="0"></div></div>
+</div>
+</div>
+<section class="card" id="questions"><h2>3.1 &mdash; The Three Modeling Questions</h2><p>In modeling problems the hard question is almost never <i>&ldquo;which max-flow algorithm?&rdquo;</i> &mdash; it is <b>how do I build the graph?</b> For every flow problem, ask:</p><pre><code>1. What is one unit of flow?
+2. What limits this unit?
+3. What does a cut mean?</code></pre><div class="grid2"><div class="statusPanel"><h3>Examples</h3><div class="asciidiagram"><svg class="asciisvg" viewBox="0 0 442 80" style="width:100%;max-width:442px;height:auto" xmlns="http://www.w3.org/2000/svg" role="img"><title>matching:        one unit = one matched pair
+road removal:    cut = removed roads
+project choice:  cut = rejected / paid choices</title><line x1="303.0" y1="68.0" x2="310.0" y2="52.0" stroke="var(--muted)" stroke-width="2.0" stroke-linecap="round"/><text x="14.0" y="25.0" font-family="ui-monospace,SFMono-Regular,Consolas,monospace" font-size="15" font-weight="700" fill="var(--text)" xml:space="preserve">matching:</text><text x="167.0" y="25.0" font-family="ui-monospace,SFMono-Regular,Consolas,monospace" font-size="15" font-weight="700" fill="var(--text)" xml:space="preserve">one</text><text x="203.0" y="25.0" font-family="ui-monospace,SFMono-Regular,Consolas,monospace" font-size="15" font-weight="700" fill="var(--text)" xml:space="preserve">unit</text><text x="248.0" y="25.0" font-family="ui-monospace,SFMono-Regular,Consolas,monospace" font-size="15" font-weight="700" fill="var(--text)" xml:space="preserve">=</text><text x="266.0" y="25.0" font-family="ui-monospace,SFMono-Regular,Consolas,monospace" font-size="15" font-weight="700" fill="var(--text)" xml:space="preserve">one</text><text x="302.0" y="25.0" font-family="ui-monospace,SFMono-Regular,Consolas,monospace" font-size="15" font-weight="700" fill="var(--text)" xml:space="preserve">matched</text><text x="374.0" y="25.0" font-family="ui-monospace,SFMono-Regular,Consolas,monospace" font-size="15" font-weight="700" fill="var(--text)" xml:space="preserve">pair</text><text x="14.0" y="45.0" font-family="ui-monospace,SFMono-Regular,Consolas,monospace" font-size="15" font-weight="700" fill="var(--text)" xml:space="preserve">road</text><text x="59.0" y="45.0" font-family="ui-monospace,SFMono-Regular,Consolas,monospace" font-size="15" font-weight="700" fill="var(--text)" xml:space="preserve">removal:</text><text x="167.0" y="45.0" font-family="ui-monospace,SFMono-Regular,Consolas,monospace" font-size="15" font-weight="700" fill="var(--text)" xml:space="preserve">cut</text><text x="203.0" y="45.0" font-family="ui-monospace,SFMono-Regular,Consolas,monospace" font-size="15" font-weight="700" fill="var(--text)" xml:space="preserve">=</text><text x="221.0" y="45.0" font-family="ui-monospace,SFMono-Regular,Consolas,monospace" font-size="15" font-weight="700" fill="var(--text)" xml:space="preserve">removed</text><text x="293.0" y="45.0" font-family="ui-monospace,SFMono-Regular,Consolas,monospace" font-size="15" font-weight="700" fill="var(--text)" xml:space="preserve">roads</text><text x="14.0" y="65.0" font-family="ui-monospace,SFMono-Regular,Consolas,monospace" font-size="15" font-weight="700" fill="var(--text)" xml:space="preserve">project</text><text x="86.0" y="65.0" font-family="ui-monospace,SFMono-Regular,Consolas,monospace" font-size="15" font-weight="700" fill="var(--text)" xml:space="preserve">choice:</text><text x="167.0" y="65.0" font-family="ui-monospace,SFMono-Regular,Consolas,monospace" font-size="15" font-weight="700" fill="var(--text)" xml:space="preserve">cut</text><text x="203.0" y="65.0" font-family="ui-monospace,SFMono-Regular,Consolas,monospace" font-size="15" font-weight="700" fill="var(--text)" xml:space="preserve">=</text><text x="221.0" y="65.0" font-family="ui-monospace,SFMono-Regular,Consolas,monospace" font-size="15" font-weight="700" fill="var(--text)" xml:space="preserve">rejected</text><text x="320.0" y="65.0" font-family="ui-monospace,SFMono-Regular,Consolas,monospace" font-size="15" font-weight="700" fill="var(--text)" xml:space="preserve">paid</text><text x="365.0" y="65.0" font-family="ui-monospace,SFMono-Regular,Consolas,monospace" font-size="15" font-weight="700" fill="var(--text)" xml:space="preserve">choices</text></svg></div></div><div class="statusPanel"><h3>Why this matters</h3><p>Once you can answer these three questions, the construction (super-source, node split, capacities) almost writes itself, and you can pick a generic Dinic / MCMF engine afterwards.</p></div></div></section><section class="card" id="super"><h2>3.2 &mdash; Super-Source and Super-Sink</h2><p>Sometimes there is not a single source. Many factories produce goods; many shops consume them. Instead of running many flows, invent one fake source <code>SS</code> and one fake sink <code>TT</code>.</p><div class="grid2"><div class="asciidiagram"><svg class="asciisvg" viewBox="0 0 190 140" style="width:100%;max-width:190px;height:auto" xmlns="http://www.w3.org/2000/svg" role="img"><title>             5
+SS  ---&gt; factory A
+             3
+SS  ---&gt; factory B
+             7
+SS  ---&gt; factory C</title><line x1="51.1" y1="40.0" x2="84.9" y2="40.0" stroke="var(--muted)" stroke-width="2.0" stroke-linecap="round"/><polygon points="84.9,40.0 76.9,44.5 76.9,35.5" fill="var(--muted)"/><line x1="51.1" y1="80.0" x2="84.9" y2="80.0" stroke="var(--muted)" stroke-width="2.0" stroke-linecap="round"/><polygon points="84.9,80.0 76.9,84.5 76.9,75.5" fill="var(--muted)"/><line x1="51.1" y1="120.0" x2="84.9" y2="120.0" stroke="var(--muted)" stroke-width="2.0" stroke-linecap="round"/><polygon points="84.9,120.0 76.9,124.5 76.9,115.5" fill="var(--muted)"/><text x="131.0" y="25.0" font-family="ui-monospace,SFMono-Regular,Consolas,monospace" font-size="15" font-weight="700" fill="var(--text)" xml:space="preserve">5</text><text x="14.0" y="45.0" font-family="ui-monospace,SFMono-Regular,Consolas,monospace" font-size="15" font-weight="700" fill="var(--text)" xml:space="preserve">SS</text><text x="95.0" y="45.0" font-family="ui-monospace,SFMono-Regular,Consolas,monospace" font-size="15" font-weight="700" fill="var(--text)" xml:space="preserve">factory</text><text x="167.0" y="45.0" font-family="ui-monospace,SFMono-Regular,Consolas,monospace" font-size="15" font-weight="700" fill="var(--text)" xml:space="preserve">A</text><text x="131.0" y="65.0" font-family="ui-monospace,SFMono-Regular,Consolas,monospace" font-size="15" font-weight="700" fill="var(--text)" xml:space="preserve">3</text><text x="14.0" y="85.0" font-family="ui-monospace,SFMono-Regular,Consolas,monospace" font-size="15" font-weight="700" fill="var(--text)" xml:space="preserve">SS</text><text x="95.0" y="85.0" font-family="ui-monospace,SFMono-Regular,Consolas,monospace" font-size="15" font-weight="700" fill="var(--text)" xml:space="preserve">factory</text><text x="167.0" y="85.0" font-family="ui-monospace,SFMono-Regular,Consolas,monospace" font-size="15" font-weight="700" fill="var(--text)" xml:space="preserve">B</text><text x="131.0" y="105.0" font-family="ui-monospace,SFMono-Regular,Consolas,monospace" font-size="15" font-weight="700" fill="var(--text)" xml:space="preserve">7</text><text x="14.0" y="125.0" font-family="ui-monospace,SFMono-Regular,Consolas,monospace" font-size="15" font-weight="700" fill="var(--text)" xml:space="preserve">SS</text><text x="95.0" y="125.0" font-family="ui-monospace,SFMono-Regular,Consolas,monospace" font-size="15" font-weight="700" fill="var(--text)" xml:space="preserve">factory</text><text x="167.0" y="125.0" font-family="ui-monospace,SFMono-Regular,Consolas,monospace" font-size="15" font-weight="700" fill="var(--text)" xml:space="preserve">C</text></svg></div><div class="asciidiagram"><svg class="asciisvg" viewBox="0 0 433 120" style="width:100%;max-width:433px;height:auto" xmlns="http://www.w3.org/2000/svg" role="img"><title>shop X ----&gt; TT
+shop Y ----&gt; TT
+shop Z ----&gt; TT
+
+SS -&gt; producers -&gt; network -&gt; consumers -&gt; TT</title><line x1="78.1" y1="20.0" x2="120.9" y2="20.0" stroke="var(--muted)" stroke-width="2.0" stroke-linecap="round"/><polygon points="120.9,20.0 112.9,24.5 112.9,15.5" fill="var(--muted)"/><line x1="78.1" y1="40.0" x2="120.9" y2="40.0" stroke="var(--muted)" stroke-width="2.0" stroke-linecap="round"/><polygon points="120.9,40.0 112.9,44.5 112.9,35.5" fill="var(--muted)"/><line x1="78.1" y1="60.0" x2="120.9" y2="60.0" stroke="var(--muted)" stroke-width="2.0" stroke-linecap="round"/><polygon points="120.9,60.0 112.9,64.5 112.9,55.5" fill="var(--muted)"/><line x1="42.1" y1="100.0" x2="57.9" y2="100.0" stroke="var(--muted)" stroke-width="2.0" stroke-linecap="round"/><polygon points="57.9,100.0 49.9,104.5 49.9,95.5" fill="var(--muted)"/><line x1="159.1" y1="100.0" x2="174.9" y2="100.0" stroke="var(--muted)" stroke-width="2.0" stroke-linecap="round"/><polygon points="174.9,100.0 166.9,104.5 166.9,95.5" fill="var(--muted)"/><line x1="258.1" y1="100.0" x2="273.9" y2="100.0" stroke="var(--muted)" stroke-width="2.0" stroke-linecap="round"/><polygon points="273.9,100.0 265.9,104.5 265.9,95.5" fill="var(--muted)"/><line x1="375.1" y1="100.0" x2="390.9" y2="100.0" stroke="var(--muted)" stroke-width="2.0" stroke-linecap="round"/><polygon points="390.9,100.0 382.9,104.5 382.9,95.5" fill="var(--muted)"/><text x="14.0" y="25.0" font-family="ui-monospace,SFMono-Regular,Consolas,monospace" font-size="15" font-weight="700" fill="var(--text)" xml:space="preserve">shop</text><text x="59.0" y="25.0" font-family="ui-monospace,SFMono-Regular,Consolas,monospace" font-size="15" font-weight="700" fill="var(--text)" xml:space="preserve">X</text><text x="131.0" y="25.0" font-family="ui-monospace,SFMono-Regular,Consolas,monospace" font-size="15" font-weight="700" fill="var(--text)" xml:space="preserve">TT</text><text x="14.0" y="45.0" font-family="ui-monospace,SFMono-Regular,Consolas,monospace" font-size="15" font-weight="700" fill="var(--text)" xml:space="preserve">shop</text><text x="59.0" y="45.0" font-family="ui-monospace,SFMono-Regular,Consolas,monospace" font-size="15" font-weight="700" fill="var(--text)" xml:space="preserve">Y</text><text x="131.0" y="45.0" font-family="ui-monospace,SFMono-Regular,Consolas,monospace" font-size="15" font-weight="700" fill="var(--text)" xml:space="preserve">TT</text><text x="14.0" y="65.0" font-family="ui-monospace,SFMono-Regular,Consolas,monospace" font-size="15" font-weight="700" fill="var(--text)" xml:space="preserve">shop</text><text x="59.0" y="65.0" font-family="ui-monospace,SFMono-Regular,Consolas,monospace" font-size="15" font-weight="700" fill="var(--text)" xml:space="preserve">Z</text><text x="131.0" y="65.0" font-family="ui-monospace,SFMono-Regular,Consolas,monospace" font-size="15" font-weight="700" fill="var(--text)" xml:space="preserve">TT</text><text x="14.0" y="105.0" font-family="ui-monospace,SFMono-Regular,Consolas,monospace" font-size="15" font-weight="700" fill="var(--text)" xml:space="preserve">SS</text><text x="68.0" y="105.0" font-family="ui-monospace,SFMono-Regular,Consolas,monospace" font-size="15" font-weight="700" fill="var(--text)" xml:space="preserve">producers</text><text x="185.0" y="105.0" font-family="ui-monospace,SFMono-Regular,Consolas,monospace" font-size="15" font-weight="700" fill="var(--text)" xml:space="preserve">network</text><text x="284.0" y="105.0" font-family="ui-monospace,SFMono-Regular,Consolas,monospace" font-size="15" font-weight="700" fill="var(--text)" xml:space="preserve">consumers</text><text x="401.0" y="105.0" font-family="ui-monospace,SFMono-Regular,Consolas,monospace" font-size="15" font-weight="700" fill="var(--text)" xml:space="preserve">TT</text></svg></div></div><p>The super-source edge capacities cap how much each producer can inject; the super-sink edge capacities cap how much each consumer can receive. Now the problem has one source and one sink again.</p><p class="note">&#9888; <b>Snippet only; requires the Dinic template above</b> (reuse the one from File 65). It shows just the super-source / super-sink wiring:</p><pre><code>int source = n, sink = n + 1;
+Dinic dinic(n + 2);
+for (auto [producer, supply] : producers) dinic.addEdge(source, producer, supply);
+for (auto [consumer, demand] : consumers) dinic.addEdge(consumer, sink, demand);</code></pre><div class="asciidiagram"><svg class="asciisvg" viewBox="0 0 325 80" style="width:100%;max-width:325px;height:auto" xmlns="http://www.w3.org/2000/svg" role="img"><title>V_new = V + 2
+E_new = E + producers + consumers
+Dinic: O(V_new^2 * E_new)</title><line x1="108.5" y1="20.0" x2="108.5" y2="30.0" stroke="var(--muted)" stroke-width="2.0" stroke-linecap="round"/><circle cx="108.5" cy="20.0" r="2.2" fill="var(--muted)"/><line x1="108.5" y1="30.0" x2="108.5" y2="40.0" stroke="var(--muted)" stroke-width="2.0" stroke-linecap="round"/><circle cx="108.5" cy="40.0" r="2.2" fill="var(--muted)"/><text x="14.0" y="25.0" font-family="ui-monospace,SFMono-Regular,Consolas,monospace" font-size="15" font-weight="700" fill="var(--text)" xml:space="preserve">V_new</text><text x="68.0" y="25.0" font-family="ui-monospace,SFMono-Regular,Consolas,monospace" font-size="15" font-weight="700" fill="var(--text)" xml:space="preserve">=</text><text x="86.0" y="25.0" font-family="ui-monospace,SFMono-Regular,Consolas,monospace" font-size="15" font-weight="700" fill="var(--text)" xml:space="preserve">V</text><text x="122.0" y="25.0" font-family="ui-monospace,SFMono-Regular,Consolas,monospace" font-size="15" font-weight="700" fill="var(--text)" xml:space="preserve">2</text><text x="14.0" y="45.0" font-family="ui-monospace,SFMono-Regular,Consolas,monospace" font-size="15" font-weight="700" fill="var(--text)" xml:space="preserve">E_new</text><text x="68.0" y="45.0" font-family="ui-monospace,SFMono-Regular,Consolas,monospace" font-size="15" font-weight="700" fill="var(--text)" xml:space="preserve">=</text><text x="86.0" y="45.0" font-family="ui-monospace,SFMono-Regular,Consolas,monospace" font-size="15" font-weight="700" fill="var(--text)" xml:space="preserve">E</text><text x="122.0" y="45.0" font-family="ui-monospace,SFMono-Regular,Consolas,monospace" font-size="15" font-weight="700" fill="var(--text)" xml:space="preserve">producers</text><text x="212.0" y="45.0" font-family="ui-monospace,SFMono-Regular,Consolas,monospace" font-size="15" font-weight="700" fill="var(--text)" xml:space="preserve">+</text><text x="230.0" y="45.0" font-family="ui-monospace,SFMono-Regular,Consolas,monospace" font-size="15" font-weight="700" fill="var(--text)" xml:space="preserve">consumers</text><text x="14.0" y="65.0" font-family="ui-monospace,SFMono-Regular,Consolas,monospace" font-size="15" font-weight="700" fill="var(--text)" xml:space="preserve">Dinic:</text><text x="77.0" y="65.0" font-family="ui-monospace,SFMono-Regular,Consolas,monospace" font-size="15" font-weight="700" fill="var(--text)" xml:space="preserve">O(V_new^2</text><text x="167.0" y="65.0" font-family="ui-monospace,SFMono-Regular,Consolas,monospace" font-size="15" font-weight="700" fill="var(--text)" xml:space="preserve">*</text><text x="185.0" y="65.0" font-family="ui-monospace,SFMono-Regular,Consolas,monospace" font-size="15" font-weight="700" fill="var(--text)" xml:space="preserve">E_new)</text></svg></div></section><section class="card" id="split"><h2>3.3 &mdash; Node Splitting &amp; Vertex Capacity</h2><p>Max flow naturally limits <b>edges</b>. But a statement may say <i>&ldquo;at most one path may pass through this city.&rdquo;</i> That is a <b>vertex</b> limit. Convert it into an edge limit by splitting the vertex.</p><div class="grid2"><div class="asciidiagram"><svg class="asciisvg" viewBox="0 0 127 160" style="width:100%;max-width:127px;height:auto" xmlns="http://www.w3.org/2000/svg" role="img"><title>   incoming
+      |
+      v
+     [v]
+      |
+      v
+   outgoing</title><line x1="72.5" y1="32.0" x2="72.5" y2="128.0" stroke="var(--muted)" stroke-width="2.0" stroke-linecap="round"/><polygon points="72.5,128.0 68.0,120.0 77.0,120.0" fill="var(--muted)"/><text x="41.0" y="25.0" font-family="ui-monospace,SFMono-Regular,Consolas,monospace" font-size="15" font-weight="700" fill="var(--text)" xml:space="preserve">incoming</text><text x="59.0" y="85.0" font-family="ui-monospace,SFMono-Regular,Consolas,monospace" font-size="15" font-weight="700" fill="var(--text)" xml:space="preserve">[</text><text x="77.0" y="85.0" font-family="ui-monospace,SFMono-Regular,Consolas,monospace" font-size="15" font-weight="700" fill="var(--text)" xml:space="preserve">]</text><text x="41.0" y="145.0" font-family="ui-monospace,SFMono-Regular,Consolas,monospace" font-size="15" font-weight="700" fill="var(--text)" xml:space="preserve">outgoing</text></svg></div><div class="asciidiagram"><svg class="asciisvg" viewBox="0 0 433 80" style="width:100%;max-width:433px;height:auto" xmlns="http://www.w3.org/2000/svg" role="img"><title>incoming --&gt; v_in --cap--&gt; v_out --&gt; outgoing
+
+every path through v must cross v_in -&gt; v_out</title><line x1="96.1" y1="20.0" x2="120.9" y2="20.0" stroke="var(--muted)" stroke-width="2.0" stroke-linecap="round"/><polygon points="120.9,20.0 112.9,24.5 112.9,15.5" fill="var(--muted)"/><line x1="177.1" y1="20.0" x2="192.9" y2="20.0" stroke="var(--muted)" stroke-width="2.0" stroke-linecap="round"/><line x1="222.1" y1="20.0" x2="246.9" y2="20.0" stroke="var(--muted)" stroke-width="2.0" stroke-linecap="round"/><polygon points="246.9,20.0 238.9,24.5 238.9,15.5" fill="var(--muted)"/><line x1="312.1" y1="20.0" x2="336.9" y2="20.0" stroke="var(--muted)" stroke-width="2.0" stroke-linecap="round"/><polygon points="336.9,20.0 328.9,24.5 328.9,15.5" fill="var(--muted)"/><line x1="348.1" y1="60.0" x2="363.9" y2="60.0" stroke="var(--muted)" stroke-width="2.0" stroke-linecap="round"/><polygon points="363.9,60.0 355.9,64.5 355.9,55.5" fill="var(--muted)"/><text x="14.0" y="25.0" font-family="ui-monospace,SFMono-Regular,Consolas,monospace" font-size="15" font-weight="700" fill="var(--text)" xml:space="preserve">incoming</text><text x="131.0" y="25.0" font-family="ui-monospace,SFMono-Regular,Consolas,monospace" font-size="15" font-weight="700" fill="var(--text)" xml:space="preserve">v_in</text><text x="194.0" y="25.0" font-family="ui-monospace,SFMono-Regular,Consolas,monospace" font-size="15" font-weight="700" fill="var(--text)" xml:space="preserve">cap</text><text x="257.0" y="25.0" font-family="ui-monospace,SFMono-Regular,Consolas,monospace" font-size="15" font-weight="700" fill="var(--text)" xml:space="preserve">v_out</text><text x="347.0" y="25.0" font-family="ui-monospace,SFMono-Regular,Consolas,monospace" font-size="15" font-weight="700" fill="var(--text)" xml:space="preserve">outgoing</text><text x="14.0" y="65.0" font-family="ui-monospace,SFMono-Regular,Consolas,monospace" font-size="15" font-weight="700" fill="var(--text)" xml:space="preserve">every</text><text x="68.0" y="65.0" font-family="ui-monospace,SFMono-Regular,Consolas,monospace" font-size="15" font-weight="700" fill="var(--text)" xml:space="preserve">path</text><text x="113.0" y="65.0" font-family="ui-monospace,SFMono-Regular,Consolas,monospace" font-size="15" font-weight="700" fill="var(--text)" xml:space="preserve">through</text><text x="185.0" y="65.0" font-family="ui-monospace,SFMono-Regular,Consolas,monospace" font-size="15" font-weight="700" fill="var(--text)" xml:space="preserve">v</text><text x="203.0" y="65.0" font-family="ui-monospace,SFMono-Regular,Consolas,monospace" font-size="15" font-weight="700" fill="var(--text)" xml:space="preserve">must</text><text x="248.0" y="65.0" font-family="ui-monospace,SFMono-Regular,Consolas,monospace" font-size="15" font-weight="700" fill="var(--text)" xml:space="preserve">cross</text><text x="302.0" y="65.0" font-family="ui-monospace,SFMono-Regular,Consolas,monospace" font-size="15" font-weight="700" fill="var(--text)" xml:space="preserve">v_in</text><text x="374.0" y="65.0" font-family="ui-monospace,SFMono-Regular,Consolas,monospace" font-size="15" font-weight="700" fill="var(--text)" xml:space="preserve">v_out</text></svg></div></div><p class="note">&#9888; <b>Snippet only; requires the Dinic template above</b> (reuse the one from File 65). It shows just the split-node indexing and edge translation:</p><pre><code>int vin(int v)  { return 2 * v; }
+int vout(int v) { return 2 * v + 1; }
+
+Dinic dinic(2 * n);
+for (int v = 0; v &lt; n; ++v)
+    dinic.addEdge(vin(v), vout(v), vertexCapacity[v]);
+for (auto [u, v, c] : edges)
+    dinic.addEdge(vout(u), vin(v), c);</code></pre><div class="grid2"><div class="statusPanel"><h3>Proof</h3><p>Any path using vertex <code>v</code> enters at <code>v_in</code> and leaves at <code>v_out</code>; the only link between them is <code>v_in &rarr; v_out</code>, so limiting that edge limits usage of <code>v</code>.</p></div><div class="statusPanel"><h3>Sizes</h3><div class="asciidiagram"><svg class="asciisvg" viewBox="0 0 253 80" style="width:100%;max-width:253px;height:auto" xmlns="http://www.w3.org/2000/svg" role="img"><title>V_new = 2V
+E_new = E + V
+Dinic: O(V_new^2 * E_new)</title><text x="14.0" y="25.0" font-family="ui-monospace,SFMono-Regular,Consolas,monospace" font-size="15" font-weight="700" fill="var(--text)" xml:space="preserve">V_new</text><text x="68.0" y="25.0" font-family="ui-monospace,SFMono-Regular,Consolas,monospace" font-size="15" font-weight="700" fill="var(--text)" xml:space="preserve">=</text><text x="86.0" y="25.0" font-family="ui-monospace,SFMono-Regular,Consolas,monospace" font-size="15" font-weight="700" fill="var(--text)" xml:space="preserve">2V</text><text x="14.0" y="45.0" font-family="ui-monospace,SFMono-Regular,Consolas,monospace" font-size="15" font-weight="700" fill="var(--text)" xml:space="preserve">E_new</text><text x="68.0" y="45.0" font-family="ui-monospace,SFMono-Regular,Consolas,monospace" font-size="15" font-weight="700" fill="var(--text)" xml:space="preserve">=</text><text x="86.0" y="45.0" font-family="ui-monospace,SFMono-Regular,Consolas,monospace" font-size="15" font-weight="700" fill="var(--text)" xml:space="preserve">E</text><text x="104.0" y="45.0" font-family="ui-monospace,SFMono-Regular,Consolas,monospace" font-size="15" font-weight="700" fill="var(--text)" xml:space="preserve">+</text><text x="122.0" y="45.0" font-family="ui-monospace,SFMono-Regular,Consolas,monospace" font-size="15" font-weight="700" fill="var(--text)" xml:space="preserve">V</text><text x="14.0" y="65.0" font-family="ui-monospace,SFMono-Regular,Consolas,monospace" font-size="15" font-weight="700" fill="var(--text)" xml:space="preserve">Dinic:</text><text x="77.0" y="65.0" font-family="ui-monospace,SFMono-Regular,Consolas,monospace" font-size="15" font-weight="700" fill="var(--text)" xml:space="preserve">O(V_new^2</text><text x="167.0" y="65.0" font-family="ui-monospace,SFMono-Regular,Consolas,monospace" font-size="15" font-weight="700" fill="var(--text)" xml:space="preserve">*</text><text x="185.0" y="65.0" font-family="ui-monospace,SFMono-Regular,Consolas,monospace" font-size="15" font-weight="700" fill="var(--text)" xml:space="preserve">E_new)</text></svg></div></div></div><div class="callout warn">Source and sink usually need <b>infinite</b> vertex capacity when you split them &mdash; do not accidentally throttle them to 1.</div></section><section class="card" id="bipartite"><h2>3.4 &mdash; Bipartite to Flow</h2><p>Boys want to dance with girls; each can be in at most one pair; some pairs are allowed. That is bipartite matching, and it becomes a flow with all capacities 1.</p><div class="asciidiagram"><svg class="asciisvg" viewBox="0 0 478 140" style="width:100%;max-width:478px;height:auto" xmlns="http://www.w3.org/2000/svg" role="img"><title>        cap 1          cap 1          cap 1
+S ------------&gt; Boy ----------&gt; Girl ----------&gt; T
+
+S -&gt; each boy   : cap 1   (each boy used once)
+boy -&gt; girl     : cap 1   (allowed pair)
+girl -&gt; T       : cap 1   (each girl used once)</title><line x1="33.1" y1="40.0" x2="147.9" y2="40.0" stroke="var(--muted)" stroke-width="2.0" stroke-linecap="round"/><polygon points="147.9,40.0 139.9,44.5 139.9,35.5" fill="var(--muted)"/><line x1="195.1" y1="40.0" x2="291.9" y2="40.0" stroke="var(--muted)" stroke-width="2.0" stroke-linecap="round"/><polygon points="291.9,40.0 283.9,44.5 283.9,35.5" fill="var(--muted)"/><line x1="348.1" y1="40.0" x2="444.9" y2="40.0" stroke="var(--muted)" stroke-width="2.0" stroke-linecap="round"/><polygon points="444.9,40.0 436.9,44.5 436.9,35.5" fill="var(--muted)"/><line x1="33.1" y1="80.0" x2="48.9" y2="80.0" stroke="var(--muted)" stroke-width="2.0" stroke-linecap="round"/><polygon points="48.9,80.0 40.9,84.5 40.9,75.5" fill="var(--muted)"/><line x1="51.1" y1="100.0" x2="66.9" y2="100.0" stroke="var(--muted)" stroke-width="2.0" stroke-linecap="round"/><polygon points="66.9,100.0 58.9,104.5 58.9,95.5" fill="var(--muted)"/><line x1="60.1" y1="120.0" x2="75.9" y2="120.0" stroke="var(--muted)" stroke-width="2.0" stroke-linecap="round"/><polygon points="75.9,120.0 67.9,124.5 67.9,115.5" fill="var(--muted)"/><text x="86.0" y="25.0" font-family="ui-monospace,SFMono-Regular,Consolas,monospace" font-size="15" font-weight="700" fill="var(--text)" xml:space="preserve">cap</text><text x="122.0" y="25.0" font-family="ui-monospace,SFMono-Regular,Consolas,monospace" font-size="15" font-weight="700" fill="var(--text)" xml:space="preserve">1</text><text x="221.0" y="25.0" font-family="ui-monospace,SFMono-Regular,Consolas,monospace" font-size="15" font-weight="700" fill="var(--text)" xml:space="preserve">cap</text><text x="257.0" y="25.0" font-family="ui-monospace,SFMono-Regular,Consolas,monospace" font-size="15" font-weight="700" fill="var(--text)" xml:space="preserve">1</text><text x="356.0" y="25.0" font-family="ui-monospace,SFMono-Regular,Consolas,monospace" font-size="15" font-weight="700" fill="var(--text)" xml:space="preserve">cap</text><text x="392.0" y="25.0" font-family="ui-monospace,SFMono-Regular,Consolas,monospace" font-size="15" font-weight="700" fill="var(--text)" xml:space="preserve">1</text><text x="14.0" y="45.0" font-family="ui-monospace,SFMono-Regular,Consolas,monospace" font-size="15" font-weight="700" fill="var(--text)" xml:space="preserve">S</text><text x="158.0" y="45.0" font-family="ui-monospace,SFMono-Regular,Consolas,monospace" font-size="15" font-weight="700" fill="var(--text)" xml:space="preserve">Boy</text><text x="302.0" y="45.0" font-family="ui-monospace,SFMono-Regular,Consolas,monospace" font-size="15" font-weight="700" fill="var(--text)" xml:space="preserve">Girl</text><text x="455.0" y="45.0" font-family="ui-monospace,SFMono-Regular,Consolas,monospace" font-size="15" font-weight="700" fill="var(--text)" xml:space="preserve">T</text><text x="14.0" y="85.0" font-family="ui-monospace,SFMono-Regular,Consolas,monospace" font-size="15" font-weight="700" fill="var(--text)" xml:space="preserve">S</text><text x="59.0" y="85.0" font-family="ui-monospace,SFMono-Regular,Consolas,monospace" font-size="15" font-weight="700" fill="var(--text)" xml:space="preserve">each</text><text x="104.0" y="85.0" font-family="ui-monospace,SFMono-Regular,Consolas,monospace" font-size="15" font-weight="700" fill="var(--text)" xml:space="preserve">boy</text><text x="158.0" y="85.0" font-family="ui-monospace,SFMono-Regular,Consolas,monospace" font-size="15" font-weight="700" fill="var(--text)" xml:space="preserve">:</text><text x="176.0" y="85.0" font-family="ui-monospace,SFMono-Regular,Consolas,monospace" font-size="15" font-weight="700" fill="var(--text)" xml:space="preserve">cap</text><text x="212.0" y="85.0" font-family="ui-monospace,SFMono-Regular,Consolas,monospace" font-size="15" font-weight="700" fill="var(--text)" xml:space="preserve">1</text><text x="248.0" y="85.0" font-family="ui-monospace,SFMono-Regular,Consolas,monospace" font-size="15" font-weight="700" fill="var(--text)" xml:space="preserve">(each</text><text x="302.0" y="85.0" font-family="ui-monospace,SFMono-Regular,Consolas,monospace" font-size="15" font-weight="700" fill="var(--text)" xml:space="preserve">boy</text><text x="338.0" y="85.0" font-family="ui-monospace,SFMono-Regular,Consolas,monospace" font-size="15" font-weight="700" fill="var(--text)" xml:space="preserve">used</text><text x="383.0" y="85.0" font-family="ui-monospace,SFMono-Regular,Consolas,monospace" font-size="15" font-weight="700" fill="var(--text)" xml:space="preserve">once)</text><text x="14.0" y="105.0" font-family="ui-monospace,SFMono-Regular,Consolas,monospace" font-size="15" font-weight="700" fill="var(--text)" xml:space="preserve">boy</text><text x="77.0" y="105.0" font-family="ui-monospace,SFMono-Regular,Consolas,monospace" font-size="15" font-weight="700" fill="var(--text)" xml:space="preserve">girl</text><text x="158.0" y="105.0" font-family="ui-monospace,SFMono-Regular,Consolas,monospace" font-size="15" font-weight="700" fill="var(--text)" xml:space="preserve">:</text><text x="176.0" y="105.0" font-family="ui-monospace,SFMono-Regular,Consolas,monospace" font-size="15" font-weight="700" fill="var(--text)" xml:space="preserve">cap</text><text x="212.0" y="105.0" font-family="ui-monospace,SFMono-Regular,Consolas,monospace" font-size="15" font-weight="700" fill="var(--text)" xml:space="preserve">1</text><text x="248.0" y="105.0" font-family="ui-monospace,SFMono-Regular,Consolas,monospace" font-size="15" font-weight="700" fill="var(--text)" xml:space="preserve">(allowed</text><text x="329.0" y="105.0" font-family="ui-monospace,SFMono-Regular,Consolas,monospace" font-size="15" font-weight="700" fill="var(--text)" xml:space="preserve">pair)</text><text x="14.0" y="125.0" font-family="ui-monospace,SFMono-Regular,Consolas,monospace" font-size="15" font-weight="700" fill="var(--text)" xml:space="preserve">girl</text><text x="86.0" y="125.0" font-family="ui-monospace,SFMono-Regular,Consolas,monospace" font-size="15" font-weight="700" fill="var(--text)" xml:space="preserve">T</text><text x="158.0" y="125.0" font-family="ui-monospace,SFMono-Regular,Consolas,monospace" font-size="15" font-weight="700" fill="var(--text)" xml:space="preserve">:</text><text x="176.0" y="125.0" font-family="ui-monospace,SFMono-Regular,Consolas,monospace" font-size="15" font-weight="700" fill="var(--text)" xml:space="preserve">cap</text><text x="212.0" y="125.0" font-family="ui-monospace,SFMono-Regular,Consolas,monospace" font-size="15" font-weight="700" fill="var(--text)" xml:space="preserve">1</text><text x="248.0" y="125.0" font-family="ui-monospace,SFMono-Regular,Consolas,monospace" font-size="15" font-weight="700" fill="var(--text)" xml:space="preserve">(each</text><text x="302.0" y="125.0" font-family="ui-monospace,SFMono-Regular,Consolas,monospace" font-size="15" font-weight="700" fill="var(--text)" xml:space="preserve">girl</text><text x="347.0" y="125.0" font-family="ui-monospace,SFMono-Regular,Consolas,monospace" font-size="15" font-weight="700" fill="var(--text)" xml:space="preserve">used</text><text x="392.0" y="125.0" font-family="ui-monospace,SFMono-Regular,Consolas,monospace" font-size="15" font-weight="700" fill="var(--text)" xml:space="preserve">once)</text></svg></div><p>Each unit of flow picks one allowed pair, so <b>max flow = maximum matching</b>. (File 05 covers matching in depth.)</p></section><section class="card" id="closure"><h2>3.5 &mdash; Project Selection &amp; Maximum Closure</h2><p>You have projects. Some give profit (<code>A: +10</code>), some cost money (<code>B: &minus;4</code>), and some depend on others (<i>choosing A forces choosing C</i>). Maximize total profit.</p><div class="grid2"><div class="statusPanel"><h3>Construction</h3><div class="asciidiagram"><svg class="asciisvg" viewBox="0 0 397 80" style="width:100%;max-width:397px;height:auto" xmlns="http://www.w3.org/2000/svg" role="img"><title>positive profit:  S ---profit---&gt; project
+negative / cost:  project ---cost---&gt; T
+dependency:       A ---INF---&gt; C</title><line x1="195.1" y1="20.0" x2="219.9" y2="20.0" stroke="var(--muted)" stroke-width="2.0" stroke-linecap="round"/><line x1="276.1" y1="20.0" x2="309.9" y2="20.0" stroke="var(--muted)" stroke-width="2.0" stroke-linecap="round"/><polygon points="309.9,20.0 301.9,24.5 301.9,15.5" fill="var(--muted)"/><line x1="249.1" y1="40.0" x2="273.9" y2="40.0" stroke="var(--muted)" stroke-width="2.0" stroke-linecap="round"/><line x1="312.1" y1="40.0" x2="345.9" y2="40.0" stroke="var(--muted)" stroke-width="2.0" stroke-linecap="round"/><polygon points="345.9,40.0 337.9,44.5 337.9,35.5" fill="var(--muted)"/><line x1="195.1" y1="60.0" x2="219.9" y2="60.0" stroke="var(--muted)" stroke-width="2.0" stroke-linecap="round"/><line x1="249.1" y1="60.0" x2="282.9" y2="60.0" stroke="var(--muted)" stroke-width="2.0" stroke-linecap="round"/><polygon points="282.9,60.0 274.9,64.5 274.9,55.5" fill="var(--muted)"/><line x1="72.5" y1="12.0" x2="72.5" y2="48.0" stroke="var(--muted)" stroke-width="2.0" stroke-linecap="round"/><polygon points="72.5,48.0 68.0,40.0 77.0,40.0" fill="var(--muted)"/><line x1="96.0" y1="48.0" x2="103.0" y2="32.0" stroke="var(--muted)" stroke-width="2.0" stroke-linecap="round"/><text x="14.0" y="25.0" font-family="ui-monospace,SFMono-Regular,Consolas,monospace" font-size="15" font-weight="700" fill="var(--text)" xml:space="preserve">positi</text><text x="77.0" y="25.0" font-family="ui-monospace,SFMono-Regular,Consolas,monospace" font-size="15" font-weight="700" fill="var(--text)" xml:space="preserve">e</text><text x="95.0" y="25.0" font-family="ui-monospace,SFMono-Regular,Consolas,monospace" font-size="15" font-weight="700" fill="var(--text)" xml:space="preserve">profit:</text><text x="176.0" y="25.0" font-family="ui-monospace,SFMono-Regular,Consolas,monospace" font-size="15" font-weight="700" fill="var(--text)" xml:space="preserve">S</text><text x="221.0" y="25.0" font-family="ui-monospace,SFMono-Regular,Consolas,monospace" font-size="15" font-weight="700" fill="var(--text)" xml:space="preserve">profit</text><text x="320.0" y="25.0" font-family="ui-monospace,SFMono-Regular,Consolas,monospace" font-size="15" font-weight="700" fill="var(--text)" xml:space="preserve">project</text><text x="14.0" y="45.0" font-family="ui-monospace,SFMono-Regular,Consolas,monospace" font-size="15" font-weight="700" fill="var(--text)" xml:space="preserve">negati</text><text x="77.0" y="45.0" font-family="ui-monospace,SFMono-Regular,Consolas,monospace" font-size="15" font-weight="700" fill="var(--text)" xml:space="preserve">e</text><text x="113.0" y="45.0" font-family="ui-monospace,SFMono-Regular,Consolas,monospace" font-size="15" font-weight="700" fill="var(--text)" xml:space="preserve">cost:</text><text x="176.0" y="45.0" font-family="ui-monospace,SFMono-Regular,Consolas,monospace" font-size="15" font-weight="700" fill="var(--text)" xml:space="preserve">project</text><text x="275.0" y="45.0" font-family="ui-monospace,SFMono-Regular,Consolas,monospace" font-size="15" font-weight="700" fill="var(--text)" xml:space="preserve">cost</text><text x="356.0" y="45.0" font-family="ui-monospace,SFMono-Regular,Consolas,monospace" font-size="15" font-weight="700" fill="var(--text)" xml:space="preserve">T</text><text x="14.0" y="65.0" font-family="ui-monospace,SFMono-Regular,Consolas,monospace" font-size="15" font-weight="700" fill="var(--text)" xml:space="preserve">dependency:</text><text x="176.0" y="65.0" font-family="ui-monospace,SFMono-Regular,Consolas,monospace" font-size="15" font-weight="700" fill="var(--text)" xml:space="preserve">A</text><text x="221.0" y="65.0" font-family="ui-monospace,SFMono-Regular,Consolas,monospace" font-size="15" font-weight="700" fill="var(--text)" xml:space="preserve">INF</text><text x="293.0" y="65.0" font-family="ui-monospace,SFMono-Regular,Consolas,monospace" font-size="15" font-weight="700" fill="var(--text)" xml:space="preserve">C</text></svg></div></div><div class="statusPanel"><h3>Cut interpretation</h3><div class="asciidiagram"><svg class="asciisvg" viewBox="0 0 307 60" style="width:100%;max-width:307px;height:auto" xmlns="http://www.w3.org/2000/svg" role="img"><title>source side = selected projects
+sink side   = rejected projects</title><text x="14.0" y="25.0" font-family="ui-monospace,SFMono-Regular,Consolas,monospace" font-size="15" font-weight="700" fill="var(--text)" xml:space="preserve">source</text><text x="77.0" y="25.0" font-family="ui-monospace,SFMono-Regular,Consolas,monospace" font-size="15" font-weight="700" fill="var(--text)" xml:space="preserve">side</text><text x="122.0" y="25.0" font-family="ui-monospace,SFMono-Regular,Consolas,monospace" font-size="15" font-weight="700" fill="var(--text)" xml:space="preserve">=</text><text x="140.0" y="25.0" font-family="ui-monospace,SFMono-Regular,Consolas,monospace" font-size="15" font-weight="700" fill="var(--text)" xml:space="preserve">selected</text><text x="221.0" y="25.0" font-family="ui-monospace,SFMono-Regular,Consolas,monospace" font-size="15" font-weight="700" fill="var(--text)" xml:space="preserve">projects</text><text x="14.0" y="45.0" font-family="ui-monospace,SFMono-Regular,Consolas,monospace" font-size="15" font-weight="700" fill="var(--text)" xml:space="preserve">sink</text><text x="59.0" y="45.0" font-family="ui-monospace,SFMono-Regular,Consolas,monospace" font-size="15" font-weight="700" fill="var(--text)" xml:space="preserve">side</text><text x="122.0" y="45.0" font-family="ui-monospace,SFMono-Regular,Consolas,monospace" font-size="15" font-weight="700" fill="var(--text)" xml:space="preserve">=</text><text x="140.0" y="45.0" font-family="ui-monospace,SFMono-Regular,Consolas,monospace" font-size="15" font-weight="700" fill="var(--text)" xml:space="preserve">rejected</text><text x="221.0" y="45.0" font-family="ui-monospace,SFMono-Regular,Consolas,monospace" font-size="15" font-weight="700" fill="var(--text)" xml:space="preserve">projects</text></svg></div><p>Cutting a profit edge = lost profit; cutting a cost edge = paid cost; an INF dependency edge can never be cut, so it forbids illegal selections.</p></div></div><div class="callout good"><b>answer = (sum of all positive profits) &minus; (min cut)</b></div><details><summary><span>Why min cut solves it</span> <span class="rightHint">Finite cut = valid selection</span></summary><div class="detailsBody"><p>Every finite cut corresponds to a valid selection (INF dependency edges cannot be cut). The cut cost equals <code>profit we failed to take + cost we chose to pay</code>. Minimizing that loss is exactly maximizing final profit, so subtracting the min cut from the total positive profit gives the optimum.</p></div></details><details open><summary><span>Complete C++ &mdash; Project Selection (maximum closure)</span> <span class="rightHint">full Dinic + min cut, compile-ready</span></summary><div class="detailsBody"><pre><code>#include &lt;bits/stdc++.h&gt;
+using namespace std;
+
+// Maximum-weight closure / project selection via min cut.
+//   profit[i] &gt; 0 : source -&gt; i with capacity profit[i]
+//   profit[i] &lt; 0 : i -&gt; sink with capacity -profit[i]   (a cost)
+//   "i requires j": i -&gt; j with capacity INF (never cut)
+//   answer = (sum of positive profits) - minCut
+struct Dinic {
+    int n, edgeCount;
+    vector&lt;int&gt; head, to, nxt, level, work;
+    vector&lt;long long&gt; cap;
+    Dinic(int n) : n(n), edgeCount(0), head(n, -1), level(n), work(n) {}
+    void addDirectedEdge(int u, int v, long long c) {
+        to.push_back(v); cap.push_back(c);
+        nxt.push_back(head[u]); head[u] = edgeCount++;
+    }
+    void addEdge(int u, int v, long long c) { addDirectedEdge(u, v, c); addDirectedEdge(v, u, 0); }
+    bool bfs(int s, int t) {
+        fill(level.begin(), level.end(), -1);
+        queue&lt;int&gt; q; level[s] = 0; q.push(s);
+        while (!q.empty()) {
+            int u = q.front(); q.pop();
+            for (int e = head[u]; e != -1; e = nxt[e]) {
+                int v = to[e];
+                if (cap[e] &gt; 0 &amp;&amp; level[v] == -1) { level[v] = level[u] + 1; q.push(v); }
+            }
+        }
+        return level[t] != -1;
+    }
+    long long dfs(int u, int t, long long pushed) {
+        if (u == t || pushed == 0) return pushed;
+        for (int&amp; e = work[u]; e != -1; e = nxt[e]) {
+            int v = to[e];
+            if (cap[e] &lt;= 0 || level[v] != level[u] + 1) continue;
+            long long f = dfs(v, t, min(pushed, cap[e]));
+            if (!f) continue;
+            cap[e] -= f; cap[e ^ 1] += f; return f;
+        }
+        return 0;
+    }
+    long long maxFlow(int s, int t) {
+        long long flow = 0; const long long INF = (1LL &lt;&lt; 60);
+        while (bfs(s, t)) { work = head; while (long long p = dfs(s, t, INF)) flow += p; }
+        return flow;
+    }
+};
+
+int main() {
+    // Reads: P  then P profits ; D  then D lines "a b" meaning project a requires b (1-indexed).
+    int P;
+    if (!(cin &gt;&gt; P)) return 0;
+    const long long INF = (1LL &lt;&lt; 60);
+    int S = P, T = P + 1;
+    Dinic g(P + 2);
+    long long sumPositive = 0;
+    for (int i = 0; i &lt; P; ++i) {
+        long long profit; cin &gt;&gt; profit;
+        if (profit &gt; 0) { sumPositive += profit; g.addEdge(S, i, profit); }
+        else if (profit &lt; 0) { g.addEdge(i, T, -profit); }
+    }
+    int D; cin &gt;&gt; D;
+    for (int i = 0; i &lt; D; ++i) {
+        int a, b; cin &gt;&gt; a &gt;&gt; b; --a; --b;
+        g.addEdge(a, b, INF);                  // choosing a forces choosing b
+    }
+    cout &lt;&lt; sumPositive - g.maxFlow(S, T) &lt;&lt; "\n";
+    return 0;
+}</code></pre></div></details></section><section class="card" id="density"><h2>3.6 &mdash; Maximum Density Subgraph</h2><p>Sometimes the objective is a <b>ratio</b> like <code>edges selected / vertices selected</code>. Ratios are hard to optimize directly, so guess the density and turn it into a yes/no question.</p><div class="asciidiagram"><svg class="asciisvg" viewBox="0 0 406 160" style="width:100%;max-width:406px;height:auto" xmlns="http://www.w3.org/2000/svg" role="img"><title>candidate density g
+        |
+        v
+build a graph that depends on g
+        |
+        v
+min cut answers: is density &gt;= g possible?</title><line x1="90.5" y1="32.0" x2="90.5" y2="68.0" stroke="var(--muted)" stroke-width="2.0" stroke-linecap="round"/><polygon points="90.5,68.0 86.0,60.0 95.0,60.0" fill="var(--muted)"/><line x1="90.5" y1="92.0" x2="90.5" y2="128.0" stroke="var(--muted)" stroke-width="2.0" stroke-linecap="round"/><polygon points="90.5,128.0 86.0,120.0 95.0,120.0" fill="var(--muted)"/><text x="14.0" y="25.0" font-family="ui-monospace,SFMono-Regular,Consolas,monospace" font-size="15" font-weight="700" fill="var(--text)" xml:space="preserve">candidate</text><text x="104.0" y="25.0" font-family="ui-monospace,SFMono-Regular,Consolas,monospace" font-size="15" font-weight="700" fill="var(--text)" xml:space="preserve">density</text><text x="176.0" y="25.0" font-family="ui-monospace,SFMono-Regular,Consolas,monospace" font-size="15" font-weight="700" fill="var(--text)" xml:space="preserve">g</text><text x="14.0" y="85.0" font-family="ui-monospace,SFMono-Regular,Consolas,monospace" font-size="15" font-weight="700" fill="var(--text)" xml:space="preserve">build</text><text x="68.0" y="85.0" font-family="ui-monospace,SFMono-Regular,Consolas,monospace" font-size="15" font-weight="700" fill="var(--text)" xml:space="preserve">a</text><text x="86.0" y="85.0" font-family="ui-monospace,SFMono-Regular,Consolas,monospace" font-size="15" font-weight="700" fill="var(--text)" xml:space="preserve">graph</text><text x="140.0" y="85.0" font-family="ui-monospace,SFMono-Regular,Consolas,monospace" font-size="15" font-weight="700" fill="var(--text)" xml:space="preserve">that</text><text x="185.0" y="85.0" font-family="ui-monospace,SFMono-Regular,Consolas,monospace" font-size="15" font-weight="700" fill="var(--text)" xml:space="preserve">depends</text><text x="257.0" y="85.0" font-family="ui-monospace,SFMono-Regular,Consolas,monospace" font-size="15" font-weight="700" fill="var(--text)" xml:space="preserve">on</text><text x="284.0" y="85.0" font-family="ui-monospace,SFMono-Regular,Consolas,monospace" font-size="15" font-weight="700" fill="var(--text)" xml:space="preserve">g</text><text x="14.0" y="145.0" font-family="ui-monospace,SFMono-Regular,Consolas,monospace" font-size="15" font-weight="700" fill="var(--text)" xml:space="preserve">min</text><text x="50.0" y="145.0" font-family="ui-monospace,SFMono-Regular,Consolas,monospace" font-size="15" font-weight="700" fill="var(--text)" xml:space="preserve">cut</text><text x="86.0" y="145.0" font-family="ui-monospace,SFMono-Regular,Consolas,monospace" font-size="15" font-weight="700" fill="var(--text)" xml:space="preserve">answers:</text><text x="167.0" y="145.0" font-family="ui-monospace,SFMono-Regular,Consolas,monospace" font-size="15" font-weight="700" fill="var(--text)" xml:space="preserve">is</text><text x="194.0" y="145.0" font-family="ui-monospace,SFMono-Regular,Consolas,monospace" font-size="15" font-weight="700" fill="var(--text)" xml:space="preserve">density</text><text x="266.0" y="145.0" font-family="ui-monospace,SFMono-Regular,Consolas,monospace" font-size="15" font-weight="700" fill="var(--text)" xml:space="preserve">&gt;=</text><text x="293.0" y="145.0" font-family="ui-monospace,SFMono-Regular,Consolas,monospace" font-size="15" font-weight="700" fill="var(--text)" xml:space="preserve">g</text><text x="311.0" y="145.0" font-family="ui-monospace,SFMono-Regular,Consolas,monospace" font-size="15" font-weight="700" fill="var(--text)" xml:space="preserve">possible?</text></svg></div><p>Binary-search <code>g</code>; each step is one min-cut feasibility check.</p><div class="asciidiagram"><svg class="asciisvg" viewBox="0 0 523 60" style="width:100%;max-width:523px;height:auto" xmlns="http://www.w3.org/2000/svg" role="img"><title>Time = O(I * FlowCost)
+for a floating answer, I is typically 50..70 iterations</title><text x="14.0" y="25.0" font-family="ui-monospace,SFMono-Regular,Consolas,monospace" font-size="15" font-weight="700" fill="var(--text)" xml:space="preserve">Time</text><text x="59.0" y="25.0" font-family="ui-monospace,SFMono-Regular,Consolas,monospace" font-size="15" font-weight="700" fill="var(--text)" xml:space="preserve">=</text><text x="77.0" y="25.0" font-family="ui-monospace,SFMono-Regular,Consolas,monospace" font-size="15" font-weight="700" fill="var(--text)" xml:space="preserve">O(I</text><text x="113.0" y="25.0" font-family="ui-monospace,SFMono-Regular,Consolas,monospace" font-size="15" font-weight="700" fill="var(--text)" xml:space="preserve">*</text><text x="131.0" y="25.0" font-family="ui-monospace,SFMono-Regular,Consolas,monospace" font-size="15" font-weight="700" fill="var(--text)" xml:space="preserve">FlowCost)</text><text x="14.0" y="45.0" font-family="ui-monospace,SFMono-Regular,Consolas,monospace" font-size="15" font-weight="700" fill="var(--text)" xml:space="preserve">for</text><text x="50.0" y="45.0" font-family="ui-monospace,SFMono-Regular,Consolas,monospace" font-size="15" font-weight="700" fill="var(--text)" xml:space="preserve">a</text><text x="68.0" y="45.0" font-family="ui-monospace,SFMono-Regular,Consolas,monospace" font-size="15" font-weight="700" fill="var(--text)" xml:space="preserve">floating</text><text x="149.0" y="45.0" font-family="ui-monospace,SFMono-Regular,Consolas,monospace" font-size="15" font-weight="700" fill="var(--text)" xml:space="preserve">answer,</text><text x="221.0" y="45.0" font-family="ui-monospace,SFMono-Regular,Consolas,monospace" font-size="15" font-weight="700" fill="var(--text)" xml:space="preserve">I</text><text x="239.0" y="45.0" font-family="ui-monospace,SFMono-Regular,Consolas,monospace" font-size="15" font-weight="700" fill="var(--text)" xml:space="preserve">is</text><text x="266.0" y="45.0" font-family="ui-monospace,SFMono-Regular,Consolas,monospace" font-size="15" font-weight="700" fill="var(--text)" xml:space="preserve">typically</text><text x="356.0" y="45.0" font-family="ui-monospace,SFMono-Regular,Consolas,monospace" font-size="15" font-weight="700" fill="var(--text)" xml:space="preserve">50..70</text><text x="419.0" y="45.0" font-family="ui-monospace,SFMono-Regular,Consolas,monospace" font-size="15" font-weight="700" fill="var(--text)" xml:space="preserve">iterations</text></svg></div></section><section class="card" id="bsflow"><h2>3.7 &mdash; Binary Search + Flow</h2><p>A general and powerful pattern. Use it when the answer is numeric, feasibility is <b>monotone</b>, and feasibility can be checked by building and solving a flow network.</p><pre><code>low  = a definitely-feasible (or infeasible) bound
+high = the opposite bound
+while not precise enough:
+    mid = (low + high) / 2
+    build the flow graph for mid
+    if feasible(mid): move one side
+    else:             move the other side</code></pre><div class="chips"><div class="chip">answer is numeric</div><div class="chip good">feasibility is monotone</div><div class="chip">feasibility = a flow check</div></div></section>
+<section class="contactSection" id="contact">
+<h2>Contact Information</h2>
+<p style="margin:14px 0 10px;font-size:24px;font-weight:800;color:var(--muted)">Have questions or feedback? Reach us at:</p>
+<div class="contactInfo">
+&#128231; <a href="mailto:coach@coach-academy.net">coach@coach-academy.net</a> &mdash; Dr. Mohamed Mahmoud Abd El-Wahab (The Coach)<br/>
+&#128231; <a href="mailto:a.ashraf@coach-academy.net">a.ashraf@coach-academy.net</a> &mdash; Ashraf
+</div>
+<p style="margin-top:16px;font-size:21px;font-weight:750;color:var(--muted)">We are here to help you master network flow from absolute zero.</p>
+</section>
+<div class="page-footer">
+<div class="footer-brand">Coach Academy</div>
+<div class="footer-by">Prepared by The Coach (Dr. Wahab) &amp; Ashraf</div>
+<div style="font-size:15px;font-weight:700;color:var(--muted)">&copy; 2025 All rights reserved. All content is the property of Coach Academy.</div>
+</div>
+</main>
+</div><!-- end .app -->
+<div class="tooltip" id="tooltip"></div>
+<script>
+
+const $ = s => document.querySelector(s);
+const $$ = s => [...document.querySelectorAll(s)];
+const app = $('#app'), sidebar = $('#sidebar'), overlay = $('#sidebarOverlay');
+const toggle = $('#sidebarToggle');
+const themeSwitch = $('#themeSwitch');
+
+(function initTheme() {
+  const saved = localStorage.getItem('ca-theme');
+  let theme = 'light';
+  if (saved === 'dark' || saved === 'light') {
+    theme = saved;
+  } else if (window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches) {
+    theme = 'dark';
+  }
+  document.body.setAttribute('data-theme', theme);
+  themeSwitch.setAttribute('aria-checked', String(theme === 'dark'));
+})();
+
+function toggleTheme() {
+  const isDark = document.body.getAttribute('data-theme') === 'dark';
+  const next = isDark ? 'light' : 'dark';
+  document.body.setAttribute('data-theme', next);
+  themeSwitch.setAttribute('aria-checked', String(next === 'dark'));
+  localStorage.setItem('ca-theme', next);
+}
+themeSwitch.addEventListener('click', toggleTheme);
+themeSwitch.addEventListener('keydown', e => {
+  if (e.key === ' ' || e.key === 'Enter') { e.preventDefault(); toggleTheme(); }
+});
+
+function isNarrow() { return window.innerWidth <= 1400; }
+function syncSidebar(open) {
+  sidebar.classList.toggle('collapsed', !open);
+  toggle.classList.toggle('open', open);
+  toggle.setAttribute('aria-expanded', String(open));
+  if (isNarrow()) {
+    app.classList.add('sidebar-hidden');
+    overlay.classList.toggle('show', open);
+  } else {
+    app.classList.toggle('sidebar-hidden', !open);
+    overlay.classList.remove('show');
+  }
+}
+syncSidebar(!isNarrow());
+window.addEventListener('resize', () => { syncSidebar(!isNarrow()); });
+toggle.addEventListener('click', () => {
+  const opening = sidebar.classList.contains('collapsed');
+  syncSidebar(opening);
+});
+overlay.addEventListener('click', () => { syncSidebar(false); });
+document.addEventListener('keydown', e => {
+  if (e.key === 'Escape' && isNarrow() && !sidebar.classList.contains('collapsed')) {
+    syncSidebar(false);
+  }
+});
+
+const navLinks = $$('.navlink');
+const sections = $$('section[id]');
+const io = new IntersectionObserver(entries => {
+  entries.forEach(e => {
+    if (e.isIntersecting) {
+      navLinks.forEach(a => a.classList.remove('active'));
+      const a = document.querySelector(`.navlink[href="#${e.target.id}"]`);
+      if (a) a.classList.add('active');
+    }
+  });
+}, { rootMargin: '-30% 0px -60% 0px' });
+sections.forEach(s => io.observe(s));
+
+
+</script>
+</body>
+</html>

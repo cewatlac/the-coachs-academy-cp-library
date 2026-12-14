@@ -1,0 +1,788 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1"/>
+<title>Coach Academy — Math 01 · Core Linear Algebra</title>
+<style>
+  :root{
+    --bg:#f7f8fb; --panel:#ffffff; --panel2:#f1f4ff;
+    --text:#0b1220; --muted:#334155; --border:#d6d9e6;
+    --accent:#1e40af; --accent2:#2563eb;
+    --good:#0f766e; --warn:#b45309; --bad:#b91c1c;
+    --codebg:#0b1220; --codetext:#e5e7eb;
+    --shadow:0 12px 30px rgba(2,6,23,.12);
+    --chip:#e8edff; --link:#1d4ed8;
+    --focus:0 0 0 6px rgba(37,99,235,.22);
+    --fs-base:26px; --fs-sm:22px;
+    --fs-h1:54px; --fs-h2:38px; --fs-h3:30px;
+    --radius:18px;
+    --hl-node: rgba(37,99,235,.30);
+    --hl-edge: rgba(180,83,9,.30);
+    --hl-cell: rgba(15,118,110,.30);
+  }
+  [data-theme="dark"]{
+    --bg:#070a12; --panel:#0c1220; --panel2:#0b162f;
+    --text:#f1f5ff; --muted:#cbd5ff; --border:#24304c;
+    --accent:#7aa2ff; --accent2:#4f8cff;
+    --good:#34d399; --warn:#fbbf24; --bad:#fb7185;
+    --codebg:#050812; --codetext:#e5e7eb;
+    --shadow:0 18px 40px rgba(0,0,0,.5);
+    --chip:#0f2347; --link:#93c5fd;
+    --focus:0 0 0 6px rgba(99,102,241,.28);
+    --hl-node: rgba(79,140,255,.25);
+    --hl-edge: rgba(251,191,36,.25);
+    --hl-cell: rgba(52,211,153,.20);
+  }
+  *{box-sizing:border-box} html,body{height:100%}
+  body{margin:0;font-family:system-ui,-apple-system,Segoe UI,Roboto,Arial,sans-serif;font-size:var(--fs-base);line-height:1.35;background:var(--bg);color:var(--text);}
+  a{color:var(--link);text-decoration:none} a:hover{text-decoration:underline}
+  .app{display:grid;grid-template-columns:420px 1fr;height:100vh;}
+  .sidebar{background:linear-gradient(180deg,var(--panel2),var(--panel));border-right:3px solid var(--border);padding:22px 18px;overflow:auto;transition:transform .45s cubic-bezier(.4,0,.2,1), opacity .35s ease;z-index:150;}
+  .content{overflow:auto;padding:26px 30px 90px;}
+  .brand{display:flex;align-items:center;gap:14px;padding:10px 10px 18px;border-bottom:3px solid var(--border);position:sticky;top:0;background:linear-gradient(180deg,var(--panel2),var(--panel));z-index:5;}
+  .logoBox{width:72px;height:72px;border-radius:18px;background:#0B2D72;box-shadow:var(--shadow);border:2px solid rgba(255,255,255,.18);display:flex;align-items:center;justify-content:center;color:white;font-weight:900;font-size:28px;flex:0 0 auto;user-select:none;overflow:hidden;padding:0;}
+  .brandTitle{display:flex;flex-direction:column;gap:4px;min-width:0;}
+  .brandTitle .t1{font-weight:900;font-size:30px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+  .brandTitle .t2{font-size:var(--fs-sm);color:var(--muted);font-weight:700;}
+  .by-line{font-size:15px; font-weight:800; color:var(--muted);margin-top:2px; letter-spacing:.03em;}
+  .nav{padding:14px 6px 0;}
+  .nav .groupTitle{font-weight:900;color:var(--muted);margin:16px 8px 10px;text-transform:uppercase;letter-spacing:.06em;font-size:18px;}
+  .nav a{display:block;padding:12px 14px;border-radius:14px;border:2px solid transparent;font-weight:800;color:var(--text);margin:6px 6px;background:rgba(0,0,0,0);}
+  .nav a small{display:block;font-weight:700;color:var(--muted);font-size:18px;margin-top:2px;}
+  .nav a.active{border-color:rgba(37,99,235,.35);background:rgba(37,99,235,.10);box-shadow:0 8px 18px rgba(37,99,235,.12);}
+  .sub{margin-left:18px;border-left:3px dashed rgba(37,99,235,.35);padding-left:8px;}
+  .sub a{font-weight:800;font-size:22px;padding:10px 12px;}
+  .topbar{display:flex;align-items:center;justify-content:space-between;gap:18px;flex-wrap:wrap;margin-bottom:18px;}
+  h1{margin:4px 0 0;font-size:var(--fs-h1);letter-spacing:-.02em;line-height:1.05;}
+  .subtitle{color:var(--muted);font-weight:750;font-size:24px;margin-top:8px;max-width:1200px;}
+  .btnRow{display:flex;align-items:center;gap:12px;flex-wrap:wrap;}
+  .btn{border:3px solid var(--border);background:var(--panel);color:var(--text);padding:14px 18px;border-radius:16px;font-weight:900;cursor:pointer;font-size:22px;box-shadow:0 10px 22px rgba(2,6,23,.08);user-select:none;}
+  .pill{display:inline-flex;align-items:center;gap:10px;border:3px solid var(--border);background:var(--panel);padding:10px 14px;border-radius:999px;font-weight:900;font-size:20px;}
+  .switch{width:72px;height:40px;border-radius:999px;border:3px solid var(--border);background:var(--panel2);position:relative;cursor:pointer;flex:0 0 auto;outline:none;}
+  .switch:focus-visible{box-shadow:var(--focus);}
+  .switch::after{content:"";position:absolute;top:4px;left:4px;width:28px;height:28px;border-radius:50%;background:linear-gradient(180deg,var(--accent2),var(--accent));transition:all .2s ease;box-shadow:0 10px 22px rgba(37,99,235,.22);}
+  [data-theme="dark"] .switch::after{left:36px;}
+  .card{background:var(--panel);border:3px solid var(--border);border-radius:var(--radius);padding:18px 18px 16px;box-shadow:var(--shadow);margin:18px 0;}
+  .card h2{margin:0 0 10px;font-size:var(--fs-h2);letter-spacing:-.02em;}
+  .card h3{margin:18px 0 10px;font-size:var(--fs-h3);letter-spacing:-.01em;}
+  .grid2{display:grid;grid-template-columns:1fr 1fr;gap:18px;}
+  .grid3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:18px;}
+  @media(max-width:1400px){.app{grid-template-columns:1fr}.grid2,.grid3{grid-template-columns:1fr}}
+  .note{color:var(--muted);font-weight:750;font-size:22px;}
+  .chips{display:flex;flex-wrap:wrap;gap:10px;margin:10px 0 0;}
+  .chip{background:var(--chip);border:2px solid rgba(37,99,235,.18);padding:8px 12px;border-radius:999px;font-weight:900;font-size:18px;}
+  .chip.good{background:rgba(15,118,110,.12);border-color:rgba(15,118,110,.30);color:var(--good);}
+  .chip.warn{background:rgba(180,83,9,.12);border-color:rgba(180,83,9,.30);color:var(--warn);}
+  .chip.bad{background:rgba(185,28,28,.12);border-color:rgba(185,28,28,.30);color:var(--bad);}
+  details{border-radius:var(--radius);border:3px solid var(--border);background:var(--panel);box-shadow:var(--shadow);margin:18px 0;overflow:hidden;}
+  summary{list-style:none;cursor:pointer;padding:16px 18px;font-weight:950;font-size:28px;display:flex;align-items:center;justify-content:space-between;gap:16px;background:linear-gradient(180deg,rgba(37,99,235,.10),rgba(37,99,235,.02));}
+  summary::-webkit-details-marker{display:none}
+  summary .rightHint{font-size:20px;color:var(--muted);font-weight:850;}
+  .detailsBody{padding:16px 18px 18px;}
+  pre{margin:12px 0 0;background:var(--codebg);color:var(--codetext);border-radius:18px;padding:16px;overflow:auto;border:2px solid rgba(255,255,255,.10);font-size:19px;line-height:1.5;}
+  code{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace}
+  .inlineCode{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;background:var(--panel2);border:2px solid var(--border);border-radius:8px;padding:2px 8px;font-size:22px;font-weight:900;}
+  .diagramWrap{border-radius:18px;border:3px solid var(--border);background:linear-gradient(180deg,rgba(37,99,235,.06),rgba(0,0,0,0));padding:14px;}
+  .diagramHeader{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-bottom:10px;}
+  .diagramTitle{font-weight:950;font-size:24px;}
+  svg.graphsvg{width:100%;height:440px;border-radius:16px;background:rgba(0,0,0,0);color:var(--accent2);}
+  table{width:100%;border-collapse:separate;border-spacing:0;overflow:hidden;border-radius:18px;border:3px solid var(--border);margin-top:10px;font-weight:850;font-size:20px;}
+  th,td{padding:11px 12px;border-bottom:2px solid var(--border);vertical-align:top;}
+  th{background:rgba(37,99,235,.10);font-weight:950;}
+  tr:last-child td{border-bottom:none}
+  section{scroll-margin-top:16px}
+  .sidebar-toggle{position:fixed; top:18px; left:18px; z-index:200; width:48px; height:48px; border-radius:12px; border:2.5px solid var(--border); background:var(--panel); color:var(--text); display:flex; align-items:center; justify-content:center; cursor:pointer; box-shadow:0 4px 16px rgba(0,0,0,.12); transition:all .35s cubic-bezier(.4,0,.2,1); user-select:none; padding:0;}
+  .sidebar-toggle:hover{background:linear-gradient(135deg,var(--accent2),var(--accent));color:white;border-color:rgba(255,255,255,.2);box-shadow:0 6px 24px rgba(37,99,235,.3);transform:scale(1.06);}
+  .burger-icon{width:22px; height:16px; position:relative;display:flex; flex-direction:column; justify-content:space-between;}
+  .burger-icon span{display:block; height:2.5px; width:100%; background:currentColor; border-radius:2px; transition:all .35s cubic-bezier(.4,0,.2,1); transform-origin:center;}
+  .sidebar-toggle.open .burger-icon span:nth-child(1){transform:translateY(6.75px) rotate(45deg);}
+  .sidebar-toggle.open .burger-icon span:nth-child(2){opacity:0; transform:scaleX(0);}
+  .sidebar-toggle.open .burger-icon span:nth-child(3){transform:translateY(-6.75px) rotate(-45deg);}
+  .sidebar.collapsed{transform:translateX(-100%);opacity:0;pointer-events:none;}
+  .sidebar-overlay{position:fixed; inset:0; z-index:140;background:rgba(0,0,0,.35);backdrop-filter:blur(3px);opacity:0; pointer-events:none;transition:opacity .35s ease;}
+  .sidebar-overlay.show{opacity:1; pointer-events:auto;}
+  .app.sidebar-hidden{grid-template-columns:1fr !important;}
+  .app.sidebar-hidden .sidebar{position:fixed; top:0; left:0; bottom:0; width:420px;border-right:3px solid var(--border);}
+  .app.sidebar-hidden .sidebar:not(.collapsed){transform:translateX(0); opacity:1; pointer-events:auto;box-shadow:20px 0 60px rgba(0,0,0,.35);}
+  .app.sidebar-hidden .content{padding-top:80px;}
+  .sidebar-footer{margin-top:20px;padding-top:16px;border-top:3px solid var(--border);text-align:center;}
+  .sidebar-footer .sf-text{font-size:14px;font-weight:800;color:var(--muted);line-height:1.4;}
+  .statusPanel{border:3px solid var(--border);border-radius:16px;padding:14px 16px;background:linear-gradient(180deg,rgba(37,99,235,.06),rgba(0,0,0,0));font-weight:850;}
+  .callout{border-left:6px solid var(--accent2);background:rgba(37,99,235,.06);padding:12px 16px;border-radius:0 12px 12px 0;margin:14px 0;font-weight:800;}
+  .callout.good{border-left-color:var(--good);background:rgba(15,118,110,.07);}
+  .callout.warn{border-left-color:var(--warn);background:rgba(180,83,9,.07);}
+  .callout.bad{border-left-color:var(--bad);background:rgba(185,28,28,.07);}
+  .twoCol{display:grid;grid-template-columns:1.1fr 1fr;gap:18px;}
+  @media(max-width:1400px){.twoCol{grid-template-columns:1fr;}}
+  ul.checklist{list-style:none;padding:0;margin:0;}
+  ul.checklist li{padding:10px 12px;border-radius:12px;margin:6px 0;background:var(--panel2);border:2px solid var(--border);font-weight:800;}
+  ul.checklist li::before{content:"✓ ";color:var(--good);font-weight:950;margin-right:4px;}
+  .lineExp{display:grid;grid-template-columns:60px 1.4fr 2fr;gap:0;border:3px solid var(--border);border-radius:16px;overflow:hidden;margin-top:12px;font-size:18px;}
+  .lineExp > div{padding:10px 12px;border-bottom:2px solid var(--border);}
+  .lineExp .lh{background:rgba(37,99,235,.10);font-weight:950;}
+  .lineExp .lineNo{background:var(--codebg);color:var(--codetext);font-family:ui-monospace,monospace;font-weight:900;text-align:center;}
+  .lineExp .lineCode{background:var(--panel2);font-family:ui-monospace,monospace;font-weight:850;}
+  .lineExp .lineExpl{background:var(--panel);font-weight:750;}
+  .lineExp > div:last-child, .lineExp > div:nth-last-child(2), .lineExp > div:nth-last-child(3){border-bottom:none;}
+  .miniBtn{border:3px solid var(--border);background:var(--panel);color:var(--text);padding:8px 14px;border-radius:12px;font-weight:950;cursor:pointer;font-size:18px;user-select:none;}
+  .miniBtn.active{background:linear-gradient(180deg,var(--accent2),var(--accent));color:white;border-color:rgba(255,255,255,.18);}
+  .contactBlock{margin-top:24px;padding:22px 20px;border-top:3px solid var(--border);text-align:center;}
+  .contactBlock .cb-brand{font-weight:950;font-size:24px;color:var(--accent2);margin-bottom:6px;}
+  .contactBlock .cb-by{font-weight:850;font-size:19px;color:var(--muted);margin-bottom:10px;}
+  .contactBlock .cb-mail{font-size:18px;font-weight:850;margin:4px 0;}
+  .contactBlock .cb-note{font-size:16px;font-weight:750;color:var(--muted);margin-top:8px;}
+</style>
+<style>
+.mathfig{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;white-space:pre;overflow-x:auto;
+  background:var(--panel2);border:2px solid var(--border);border-left:6px solid var(--accent2);
+  border-radius:0 12px 12px 0;padding:12px 16px;margin:14px 0;font-size:18px;line-height:1.5;color:var(--text);}
+.figcap{font-size:15px;font-weight:800;color:var(--muted);margin:-6px 0 14px 2px;}
+.ix{border:3px solid var(--border);border-radius:16px;background:linear-gradient(180deg,rgba(37,99,235,.06),rgba(0,0,0,0));padding:16px;margin:16px 0;}
+.ix h4{margin:0 0 10px;font-size:22px;font-weight:950;color:var(--accent);}
+.ix .row{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin:8px 0;}
+.ix button{font:inherit;font-weight:800;cursor:pointer;border:2px solid var(--border);border-radius:10px;
+  background:var(--panel);color:var(--text);padding:8px 14px;transition:all .15s;}
+.ix button:hover{background:linear-gradient(135deg,var(--accent2),var(--accent));color:#fff;border-color:transparent;}
+.ix input[type=number],.ix input[type=text]{font:inherit;width:88px;padding:6px 8px;border:2px solid var(--border);
+  border-radius:8px;background:var(--panel);color:var(--text);}
+.ix .out{font-family:ui-monospace,Consolas,monospace;font-size:18px;font-weight:800;background:var(--panel2);
+  border:2px solid var(--border);border-radius:10px;padding:10px 14px;margin-top:8px;white-space:pre-wrap;}
+.ix .hint{font-size:15px;color:var(--muted);font-weight:700;}
+</style>
+</head>
+<body data-theme="light">
+
+<svg width="0" height="0" style="position:absolute;left:-9999px;top:-9999px;overflow:hidden" aria-hidden="true" focusable="false">
+  <defs><marker id="arrow1" markerWidth="14" markerHeight="14" refX="10" refY="5" orient="auto" markerUnits="strokeWidth">
+    <path d="M0,0 L10,5 L0,10 z" fill="currentColor"></path></marker></defs>
+</svg>
+
+<button aria-label="Toggle sidebar" aria-controls="sidebar" aria-expanded="true" class="sidebar-toggle" id="sidebarToggle" title="Toggle Menu">
+  <div class="burger-icon"><span></span><span></span><span></span></div>
+</button>
+<div class="sidebar-overlay" id="sidebarOverlay"></div>
+<div class="app" id="app">
+<aside class="sidebar" id="sidebar">
+  <div class="brand">
+    <div class="logoBox">🧮</div>
+    <div class="brandTitle">
+      <div class="t1">Coach Academy</div>
+      <div class="t2">Math 01 · Core Linear Algebra</div>
+      <div class="by-line">Prepared by The Coach (Dr. Wahab) &amp; Ashraf</div>
+    </div>
+  </div>
+<nav class="nav">
+<div class="groupTitle">Foundations</div>
+<a href="#overview" id="nav-overview">Overview</a>
+<a href="#problem-definition" id="nav-problem-definition">Problem definition</a>
+<a href="#intuition-from-zero" id="nav-intuition-from-zero">Intuition from zero</a>
+<a href="#visual-mental-model" id="nav-visual-mental-model">Visual mental model</a>
+<a href="#allowed-row-operations" id="nav-allowed-row-operations">Allowed row operations</a>
+<a href="#abstraction" id="nav-abstraction">Abstraction</a>
+<div class="groupTitle">Method &amp; Proof</div>
+<a href="#key-observations" id="nav-key-observations">Key observations</a>
+<a href="#state-invariants" id="nav-state-invariants">State invariants</a>
+<a href="#master-template-real-valued-gaussian-eliminati" id="nav-master-template-real-valued-gaussian-eliminati">Master template — real-valued Gaussian elimination using `valarray`</a>
+<a href="#master-template-modular-gaussian-elimination" id="nav-master-template-modular-gaussian-elimination">Master template — modular Gaussian elimination</a>
+<a href="#determinant-template-modulo-prime" id="nav-determinant-template-modulo-prime">Determinant template modulo prime</a>
+<a href="#floating-determinant-and-matrix-inverse" id="nav-floating-determinant-and-matrix-inverse">Floating determinant and matrix inverse</a>
+<a href="#proof-of-correctness" id="nav-proof-of-correctness">Proof of correctness</a>
+<div class="groupTitle">Implementation</div>
+<a href="#complexity-derivation" id="nav-complexity-derivation">Complexity derivation</a>
+<a href="#when-not-to-use-gaussian-elimination" id="nav-when-not-to-use-gaussian-elimination">When NOT to use Gaussian elimination</a>
+<a href="#edge-case-audit" id="nav-edge-case-audit">Edge-case audit</a>
+<a href="#recognition-rules" id="nav-recognition-rules">Recognition rules</a>
+<a href="#comparison" id="nav-comparison">Comparison</a>
+<a href="#worked-problem-determinant-modulo-prime" id="nav-worked-problem-determinant-modulo-prime">Worked problem — determinant modulo prime</a>
+<div class="groupTitle">Practice &amp; Reference</div>
+<a href="#worked-problem-expectation-equations" id="nav-worked-problem-expectation-equations">Worked problem — expectation equations</a>
+<a href="#missing-ideas-and-extensions" id="nav-missing-ideas-and-extensions">Missing ideas and extensions</a>
+<a href="#practice-problems" id="nav-practice-problems">Practice problems</a>
+<a href="#final-summary" id="nav-final-summary">Final summary</a>
+<a href="#decision-recognition-guide" id="nav-decision-recognition-guide">Decision &amp; Recognition Guide</a>
+<a href="#final-summary-2" id="nav-final-summary-2">Final Summary</a>
+<a href="#contact" id="nav-contact">Footer / Contact</a>
+</nav>
+  <div class="sidebar-footer">
+    <div style="width:44px;height:44px;border-radius:12px;margin:0 auto 8px;background:#0B2D72;border:2px solid rgba(255,255,255,.18);display:flex;align-items:center;justify-content:center;font-size:24px;">🧮</div>
+    <div class="sf-text">Coach Academy · Math 01 · Core Linear Algebra<br/>Prepared by The Coach (Dr. Wahab) &amp; Ashraf</div>
+    <div style="margin-top:8px;display:flex;flex-direction:column;gap:4px;">
+      <a href="mailto:coach@coach-academy.net" style="color:var(--accent2);font-weight:800;font-size:13px;text-decoration:none;display:block;">coach@coach-academy.net</a>
+      <a href="mailto:a.ashraf@coach-academy.net" style="color:var(--accent2);font-weight:800;font-size:13px;text-decoration:none;display:block;">a.ashraf@coach-academy.net</a>
+    </div>
+  </div>
+</aside>
+
+<main class="content">
+  <div class="topbar">
+    <div style="display:flex;align-items:center;gap:18px;">
+      <div style="width:64px;height:64px;border-radius:16px;background:#0B2D72;box-shadow:var(--shadow);border:2px solid rgba(255,255,255,.18);display:flex;align-items:center;justify-content:center;flex:0 0 auto;">
+        <span style="font-size:34px;line-height:1;">🧮</span>
+      </div>
+      <div>
+        <div style="font-size:15px;font-weight:900;color:var(--muted);text-transform:uppercase;letter-spacing:.07em;margin-bottom:2px;">Coach Academy · Math Miscellaneous · Linear Algebra</div>
+        <h1>Math 01 — Core Linear Algebra</h1>
+        <div class="subtitle">Solving many equations at once: Gaussian elimination, rank, determinant, and Gauss-Jordan — built slowly from what an equation even means.</div>
+      </div>
+    </div>
+    <div class="btnRow">
+      <label class="pill"><span style="font-size:20px">🌙</span>
+        <div class="switch" id="themeSwitch" role="switch" aria-checked="false" aria-label="Toggle dark mode" tabindex="0" title="Toggle dark mode"></div>
+      </label>
+    </div>
+  </div>
+
+<section class="card" id="overview"><h2>Overview</h2><div class="callout"><b>No math background needed.</b> An &ldquo;equation&rdquo; is just a balance: the left side equals the right side. A &ldquo;system&rdquo; is several balances that must all hold together. This whole lesson is one idea &mdash; rewrite the balances into a simpler shape without changing their answers.</div><p>Topics covered:</p><ul><li><b>Gaussian Elimination</b> — S tier</li><li><b>Determinant of a Matrix</b> — A tier</li></ul><p>This tutorial is about one idea: when a problem gives many linear constraints, we do not try all variables. We transform the equations until the answer becomes visible.</p><p>This tutorial uses a clean competitive-programming implementation family for Gaussian elimination and determinant:</p><ul><li>real-valued Gaussian elimination,</li><li>modular Gaussian elimination under a prime modulus,</li><li>determinant by elimination under a prime modulus.</li></ul><p>The worked examples are included inline as cleaned code when they are needed.</p></section>
+<section class="card" id="problem-definition"><h2>Problem definition</h2><p>A linear equation has variables with power exactly one:</p><pre class="mathfig">2x + 3y - z = 7</pre><p>A linear system is many such equations:</p><pre class="mathfig">2x + 3y - z = 7
+x - y + 4z = 3
+5x + y + z = 10</pre><p>Competitive programming usually asks one of these:</p><ol><li>Find the solution.</li><li>Decide if a solution exists.</li><li>Count whether the solution is unique or has free variables.</li><li>Compute the determinant of a square matrix.</li><li>Solve probability / expectation equations.</li><li>Solve equations modulo a prime.</li></ol></section>
+<section class="card" id="intuition-from-zero"><h2>Intuition from zero</h2><p>Think of each equation as a rule that all valid answers must obey. If we replace one rule by a combination of existing rules, we do not change the set of valid answers.</p><p>Example:</p><pre class="mathfig">Equation 1: x + y = 5
+Equation 2: x - y = 1</pre><p>If we replace Equation 2 by <span class="inlineCode">Equation 2 - Equation 1</span>, we get:</p><pre class="mathfig">x + y = 5
+-2y = -4</pre><p>Now <span class="inlineCode">y = 2</span>, then <span class="inlineCode">x = 3</span>.</p><p>Nothing magical happened. We only made the system easier.</p><p>Gaussian elimination repeats this idea until every important variable has a leading equation called a <b>pivot</b>.</p></section>
+<section class="card" id="visual-mental-model"><h2>Visual mental model</h2><p>Imagine the augmented matrix as a board:</p><pre class="mathfig">[ a11 a12 a13 | b1 ]
+[ a21 a22 a23 | b2 ]
+[ a31 a32 a33 | b3 ]</pre><p>A row is one equation. A column is one variable. The last column is the right-hand side.</p><p>The algorithm walks from left to right:</p><pre class="mathfig">column 0 -&gt; choose a row with nonzero coefficient -&gt; make it pivot
+column 1 -&gt; choose next pivot row
+column 2 -&gt; choose next pivot row</pre><p>When column <span class="inlineCode">col</span> has pivot row <span class="inlineCode">row</span>, the pivot says:</p><pre class="mathfig">variable col can be controlled by this row</pre><p>Then we erase this variable from other rows. After enough erasing, each pivot variable can be read directly.</p><div class="diagramWrap"><div class="diagramHeader"><div class="diagramTitle">Diagram &middot; The staircase shape elimination aims for</div></div>
+<svg class="graphsvg" viewBox="0 0 760 420" preserveAspectRatio="xMidYMid meet">
+<text x="120" y="70" font-size="17" font-weight="900" fill="var(--muted)">Goal shape: "staircase" (row echelon form)</text>
+<g font-family="ui-monospace,Consolas,monospace" font-size="34" font-weight="900">
+<text x="150" y="150" fill="var(--accent2)">*</text><text x="220" y="150" fill="var(--text)">*</text><text x="290" y="150" fill="var(--text)">*</text><text x="360" y="150" fill="var(--muted)">|</text><text x="410" y="150" fill="var(--text)">*</text>
+<text x="150" y="210" fill="var(--bad)">0</text><text x="220" y="210" fill="var(--accent2)">*</text><text x="290" y="210" fill="var(--text)">*</text><text x="360" y="210" fill="var(--muted)">|</text><text x="410" y="210" fill="var(--text)">*</text>
+<text x="150" y="270" fill="var(--bad)">0</text><text x="220" y="270" fill="var(--bad)">0</text><text x="290" y="270" fill="var(--accent2)">*</text><text x="360" y="270" fill="var(--muted)">|</text><text x="410" y="270" fill="var(--text)">*</text>
+</g>
+<text x="150" y="330" font-size="16" font-weight="800" fill="var(--accent2)">blue * = pivots (each controls one variable)</text>
+<text x="150" y="360" font-size="16" font-weight="800" fill="var(--bad)">red 0 = forced zeros below each pivot</text>
+</svg></div></section>
+<section class="card" id="allowed-row-operations"><h2>Allowed row operations</h2><p>These operations preserve the solution set:</p><ol><li>Swap two equations.</li><li>Multiply an equation by a nonzero constant.</li><li>Add a multiple of one equation to another equation.</li></ol><p>Why safe?</p><p>If a vector of variables satisfies the original equations, it also satisfies every linear combination of them. Also, every operation is reversible when the multiplier is nonzero, so we did not lose or invent solutions.</p></section>
+<section class="card" id="abstraction"><h2>Abstraction</h2><p>Input:</p><pre class="mathfig">n equations
+m variables
+augmented matrix a[n][m + 1]</pre><p>Output:</p><pre class="mathfig">- no solution
+- unique solution
+- infinitely many solutions</pre><p>For determinant:</p><pre class="mathfig">input: square matrix A[n][n]
+output: det(A)</pre></section>
+<section class="card" id="key-observations"><h2>Key observations</h2><h3>Observation 1 — a pivot variable is not free</h3><p>If column <span class="inlineCode">c</span> has a pivot row, then variable <span class="inlineCode">x_c</span> is determined by that row after elimination.</p><h3>Observation 2 — a non-pivot variable is free</h3><p>If no row uses column <span class="inlineCode">c</span> as a pivot, then the system does not force <span class="inlineCode">x_c</span> uniquely. We may set it to a convenient value, often zero.</p><h3>Observation 3 — contradiction row means no solution</h3><p>After elimination, a row like this means impossible:</p><pre class="mathfig">0x + 0y + 0z = 5</pre><p>The left side is always zero, so it can never equal five.</p><h3>Observation 4 — determinant changes predictably</h3><p>For square matrices:</p><ul><li>Swapping rows changes the sign of determinant.</li><li>Adding a multiple of one row to another does not change determinant.</li><li>If a pivot is zero and no replacement exists, determinant is zero.</li><li>The determinant becomes the product of pivots, with row-swap sign corrections.</li></ul></section>
+<section class="card" id="state-invariants"><h2>State invariants</h2><p>During elimination, maintain:</p><ol><li>Rows before <span class="inlineCode">row</span> already have chosen pivots.</li><li><span class="inlineCode">pos[col]</span> is the pivot row for variable <span class="inlineCode">col</span>, or <span class="inlineCode">-1</span> if not chosen.</li><li>The transformed matrix has the same solution set as the original matrix.</li><li>Every pivot selected so far is nonzero.</li></ol><p>Transition invariant:</p><p>When we process a column, either:</p><ul><li>we find a pivot and eliminate that variable from other rows, or</li><li>the column is free / dependent and we move on.</li></ul><p>Termination invariant:</p><p>After all columns are processed, the matrix is equivalent to the original system and all pivot relationships are known.</p></section>
+<section class="card" id="master-template-real-valued-gaussian-eliminati"><h2>Master template — real-valued Gaussian elimination using `valarray`</h2><p>Use this when coefficients are real numbers and numerical error is acceptable. Typical CP uses include geometry, expectation equations, Markov chains, and small/medium systems.</p><p>This is the main template because it uses <span class="inlineCode">std::valarray</span> for row operations:</p><pre><code>a[r] -= factor * a[pivot_row];</code></pre><p>That line means: subtract a multiple of one whole row from another row. It matches the math directly.</p><h3>Complete code</h3><pre><code>#include &lt;bits/stdc++.h&gt;
+using namespace std;
+
+const double EPS = 1e-9;
+using Row = valarray&lt;double&gt;;
+using Matrix = vector&lt;Row&gt;;
+
+struct LinearSystemResult {
+    int status;              // 0 = no solution, 1 = unique, 2 = infinite
+    int rank;
+    vector&lt;int&gt; where;       // where[col] = pivot row of variable col, or -1
+    vector&lt;double&gt; x;        // one solution if it exists
+};
+
+bool is_zero(double x) {
+    return fabs(x) &lt;= EPS;
+}
+
+int choose_pivot(const Matrix&amp; a, int first_row, int col) {
+    int n = (int)a.size();
+    int best = -1;
+
+    for (int r = first_row; r &lt; n; r++) {
+        if (!is_zero(a[r][col])) {
+            if (best == -1 || fabs(a[r][col]) &gt; fabs(a[best][col])) {
+                best = r;
+            }
+        }
+    }
+
+    return best;
+}
+
+LinearSystemResult gaussian_elimination(Matrix a, int variables) {
+    int n = (int)a.size();
+    int m = variables;
+
+    LinearSystemResult res;
+    res.status = 0;
+    res.rank = 0;
+    res.where.assign(m, -1);
+    res.x.assign(m, 0.0);
+
+    int row = 0;
+
+    // Forward elimination: create an upper-triangular / row-echelon shape.
+    for (int col = 0; col &lt; m &amp;&amp; row &lt; n; col++) {
+        int pivot = choose_pivot(a, row, col);
+        if (pivot == -1) continue;
+
+        swap(a[pivot], a[row]);
+        res.where[col] = row;
+
+        for (int r = row + 1; r &lt; n; r++) {
+            if (is_zero(a[r][col])) continue;
+
+            double factor = a[r][col] / a[row][col];
+
+            // The valarray line that replaces an inner loop over columns.
+            a[r] -= factor * a[row];
+            a[r][col] = 0.0;
+        }
+
+        row++;
+    }
+
+    res.rank = row;
+
+    // Detect contradiction rows: 0x + 0y + ... = nonzero.
+    for (int r = 0; r &lt; n; r++) {
+        bool all_zero = true;
+        for (int c = 0; c &lt; m; c++) {
+            if (!is_zero(a[r][c])) {
+                all_zero = false;
+                break;
+            }
+        }
+
+        if (all_zero &amp;&amp; !is_zero(a[r][m])) {
+            res.status = 0;
+            return res;
+        }
+    }
+
+    // Back substitution. Free variables stay 0, producing one valid solution.
+    for (int col = m - 1; col &gt;= 0; col--) {
+        int r = res.where[col];
+        if (r == -1) continue;
+
+        double value = a[r][m];
+        for (int c = col + 1; c &lt; m; c++) {
+            value -= a[r][c] * res.x[c];
+        }
+        res.x[col] = value / a[r][col];
+    }
+
+    res.status = (res.rank == m ? 1 : 2);
+    return res;
+}
+
+int main() {
+    int equations, variables;
+    cin &gt;&gt; equations &gt;&gt; variables;
+
+    Matrix a(equations, Row(0.0, variables + 1));
+
+    for (int i = 0; i &lt; equations; i++) {
+        for (int j = 0; j &lt;= variables; j++) {
+            cin &gt;&gt; a[i][j];
+        }
+    }
+
+    auto res = gaussian_elimination(a, variables);
+
+    if (res.status == 0) {
+        cout &lt;&lt; "No solution\n";
+    } else if (res.status == 1) {
+        cout &lt;&lt; "Unique solution\n";
+        cout &lt;&lt; fixed &lt;&lt; setprecision(10);
+        for (double v : res.x) cout &lt;&lt; v &lt;&lt; ' ';
+        cout &lt;&lt; '\n';
+    } else {
+        cout &lt;&lt; "Infinitely many solutions\n";
+        cout &lt;&lt; "One solution with free variables set to 0:\n";
+        cout &lt;&lt; fixed &lt;&lt; setprecision(10);
+        for (double v : res.x) cout &lt;&lt; v &lt;&lt; ' ';
+        cout &lt;&lt; '\n';
+    }
+
+    return 0;
+}</code></pre><h3>Line-by-line explanation</h3><pre><code>using Row = valarray&lt;double&gt;;
+using Matrix = vector&lt;Row&gt;;</code></pre><p>A row is a mathematical vector. The matrix is a vector of rows.</p><pre><code>a[r] -= factor * a[row];</code></pre><p>This is the row operation:</p><pre class="mathfig">row_r = row_r - factor * pivot_row</pre><p>Without <span class="inlineCode">valarray</span>, we would need:</p><pre><code>for (int c = col; c &lt;= m; c++) a[r][c] -= factor * a[row][c];</code></pre><p><span class="inlineCode">valarray</span> makes the code shorter and closer to the math.</p><pre><code>choose_pivot(a, row, col)</code></pre><p>We choose the largest absolute coefficient in the current column. This reduces floating-point error.</p><pre><code>res.where[col] = row;</code></pre><p>This records that variable <span class="inlineCode">col</span> is controlled by this pivot row. If a column never gets a pivot, it is a free variable.</p><pre><code>for (int r = row + 1; r &lt; n; r++)</code></pre><p>This is <b>Gaussian elimination</b>, not full Gauss-Jordan. We eliminate below the pivot first, then use back substitution. This is faster than eliminating above and below immediately.</p><h3>Correctness of the template</h3><p>Each row operation subtracts a multiple of one equation from another equation. If an assignment satisfies the old equations, it also satisfies the new equation, because the new equation is only a linear combination of old equations. The reverse is also true because the operation can be undone. Therefore the solution set is preserved.</p><p>After forward elimination, each pivot row has a leading variable that does not appear below it. Back substitution computes pivot variables from bottom to top. Free variables are not forced by pivots; setting them to zero gives one valid solution when solutions exist.</p><h3>Complexity</h3><p>There are at most <span class="inlineCode">min(n,m)</span> pivots. For each pivot, we may update up to <span class="inlineCode">n</span> rows, and each row update touches <span class="inlineCode">m+1</span> entries through the <span class="inlineCode">valarray</span> operation. Therefore:</p><pre class="mathfig">O(n * m * min(n,m))</pre><p>For a square <span class="inlineCode">n x n</span> system this is:</p><pre class="mathfig">O(n^3)</pre><h3>Gaussian vs Gauss-Jordan</h3><p>Gaussian elimination is usually the default for solving one system because it only eliminates below pivots and then back-substitutes. Gauss-Jordan eliminates both below and above every pivot, so it does more work.</p><p>Use Gaussian elimination for:</p><ul><li>solving one system;</li><li>rank;</li><li>determinant;</li><li>detecting no/infinite solutions.</li></ul><p>Use Gauss-Jordan for:</p><ul><li>matrix inverse;</li><li>reduced row echelon form;</li><li>expectation systems when direct extraction of all variables is convenient;</li><li>canonical GF(2) bases.</li></ul></section>
+<section class="card" id="master-template-modular-gaussian-elimination"><h2>Master template — modular Gaussian elimination</h2><p>Use this when all operations are modulo a prime <span class="inlineCode">mod</span>. Division becomes multiplication by modular inverse.</p><pre><code>#include&lt;bits/stdc++.h&gt;
+using namespace std;
+
+const int N = 105, mod = 1e9 + 7;
+
+int power(long long n, long long k) {
+  int ans = 1 % mod; n %= mod; if (n &lt; 0) n += mod;
+  while (k) {
+    if (k &amp; 1) ans = (long long) ans * n % mod;
+    n = (long long) n * n % mod;
+    k &gt;&gt;= 1;
+  }
+  return ans;
+}
+int Gauss(vector&lt;vector&lt;int&gt;&gt; a, vector&lt;int&gt; &amp;ans){
+  // Assumes mod is PRIME: every nonzero pivot must have a modular inverse (Fermat).
+  // Over a COMPOSITE modulus a nonzero pivot can be a zero divisor with no inverse,
+  // so plain modular elimination is invalid there (use CRT over prime-power factors).
+  // Returns -1 = no solution, 0 = unique, k&gt;0 = infinitely many (k free variables).
+  int n = a.size(), m = (int)a[0].size() - 1;
+  vector &lt;int&gt; pos(m, -1);
+  int free_var = 0;
+  const long long MODSQ = (long long)mod * mod;
+  int det = 1, rank = 0;
+  for (int col = 0, row = 0; col &lt; m &amp;&amp; row &lt; n; col++) {
+    int mx = row;
+    for (int k = row; k &lt; n; k++) if (a[k][col] &gt; a[mx][col]) mx = k;
+    if (a[mx][col] == 0) {det = 0; continue;}
+    for (int j = col; j &lt;= m; j++) swap(a[mx][j], a[row][j]);
+    if (row != mx) det = det == 0 ? 0 : mod - det;
+    det = 1LL * det * a[row][col] % mod;
+    pos[col] = row;
+    int inv = power(a[row][col], mod - 2);
+    for (int i = 0; i &lt; n &amp;&amp; inv; i++){
+      if (i != row &amp;&amp; a[i][col]) {
+        int x = ((long long)a[i][col] * inv) % mod;
+        for (int j = col; j &lt;= m &amp;&amp; x; j++){
+          if (a[row][j]) a[i][j] = (MODSQ + a[i][j] - ((long long)a[row][j] * x)) % mod;
+        }
+      }
+    }
+    row++; ++rank;
+  }
+  ans.assign(m, 0);
+  for (int i = 0; i &lt; m; i++){
+    if (pos[i] == -1) free_var++;
+    else ans[i] = ((long long)a[pos[i]][m] * power(a[pos[i]][i], mod - 2)) % mod;
+  }
+  for (int i = 0; i &lt; n; i++) {
+    long long val = 0;
+    for (int j = 0; j &lt; m; j++) val = (val + ((long long)ans[j] * a[i][j])) % mod;
+    if (val != a[i][m]) return -1; //no solution
+  }
+  return free_var; //has solution
+}
+
+int32_t main() {
+  int n, m; cin &gt;&gt; n &gt;&gt; m;
+  vector&lt;vector&lt;int&gt;&gt; a(n, vector&lt;int&gt;(m + 1));
+  for(int i = 0; i &lt; n; i++) for(int j = 0; j &lt;= m; j++) cin &gt;&gt; a[i][j];
+  vector&lt;int&gt; ans;
+  int k = Gauss(a, ans);
+  if (k == -1) cout &lt;&lt; "no solution\n";
+  else if (k == 0) {
+    cout &lt;&lt; "unique solution\n";
+    for (auto x : ans) cout &lt;&lt; x &lt;&lt; ' ';
+    cout &lt;&lt; '\n';
+  } else {
+    cout &lt;&lt; "infinitely many solutions\n";
+    cout &lt;&lt; "one valid solution (free variables = 0):\n";
+    for (auto x : ans) cout &lt;&lt; x &lt;&lt; ' ';
+    cout &lt;&lt; '\n';
+  }
+  return 0;
+}</code></pre><h3>Important assumptions</h3><p>This template assumes <span class="inlineCode">mod</span> is prime because:</p><pre><code>power(a[row][col], mod - 2)</code></pre><p>uses Fermat's little theorem to compute inverse.</p><p>If <span class="inlineCode">mod</span> is composite, a nonzero pivot may not have inverse. Then ordinary modular Gaussian elimination is not enough; you need special handling with gcd / CRT / Smith normal form depending on the problem.</p></section>
+<section class="card" id="determinant-template-modulo-prime"><h2>Determinant template modulo prime</h2><pre><code>#include&lt;bits/stdc++.h&gt;
+using namespace std;
+
+const int N = 105, mod = 998244353;
+
+int power(long long n, long long k) {
+  int ans = 1 % mod; n %= mod; if (n &lt; 0) n += mod;
+  while (k) {
+    if (k &amp; 1) ans = (long long) ans * n % mod;
+    n = (long long) n * n % mod;
+    k &gt;&gt;= 1;
+  }
+  return ans;
+}
+int Gauss(vector&lt;vector&lt;int&gt;&gt; a) {
+  int n = a.size(), m = (int)a[0].size();
+  int free_var = 0;
+  const long long MODSQ = (long long)mod * mod;
+  int det = 1, rank = 0;
+  for (int col = 0, row = 0; col &lt; m &amp;&amp; row &lt; n; col++) {
+    int mx = row;
+    for (int k = row; k &lt; n; k++) if (a[k][col] &gt; a[mx][col]) mx = k;
+    if (a[mx][col] == 0) {det = 0; continue;}
+    for (int j = col; j &lt; m; j++) swap(a[mx][j], a[row][j]);
+    if (row != mx) det = det == 0 ? 0 : mod - det;
+    det = 1LL * det * a[row][col] % mod;
+    int inv = power(a[row][col], mod - 2);
+    for (int i = 0; i &lt; n &amp;&amp; inv; i++){
+      if (i != row &amp;&amp; a[i][col]) {
+        int x = ((long long)a[i][col] * inv) % mod;
+        for (int j = col; j &lt; m &amp;&amp; x; j++){
+          if (a[row][j]) a[i][j] = (MODSQ + a[i][j] - ((long long)a[row][j] * x)) % mod;
+        }
+      }
+    }
+    row++; ++rank;
+  }
+  return det;
+}
+
+int32_t main() {
+  int n; cin &gt;&gt; n;
+  vector&lt;vector&lt;int&gt;&gt; a(n, vector&lt;int&gt;(n));
+  for(int i = 0; i &lt; n; i++) for(int j = 0; j &lt; n; j++) cin &gt;&gt; a[i][j];
+  cout &lt;&lt; Gauss(a) &lt;&lt; '\n';
+  return 0;
+}</code></pre><h3>Why determinant appears from elimination</h3><p>For a square matrix, elimination tries to transform it into an upper triangular matrix:</p><pre class="mathfig">p1 * * *
+0  p2 * *
+0  0  p3 *
+0  0  0  p4</pre><p>The determinant of triangular matrix is:</p><pre class="mathfig">det = p1 * p2 * p3 * p4</pre><p>If we swapped rows an odd number of times, multiply by <span class="inlineCode">-1</span>.</p><p>Modulo <span class="inlineCode">mod</span>, <span class="inlineCode">-det</span> is stored as <span class="inlineCode">mod - det</span>.</p><div class="diagramWrap"><div class="diagramHeader"><div class="diagramTitle">Diagram &middot; Determinant = how the matrix scales area</div></div>
+<svg class="graphsvg" viewBox="0 0 760 420" preserveAspectRatio="xMidYMid meet">
+<rect x="90" y="230" width="120" height="120" fill="rgba(37,99,235,.10)" stroke="var(--accent2)" stroke-width="2.5"/>
+<text x="100" y="300" font-size="15" font-weight="800" fill="var(--accent2)">unit square, area 1</text>
+<polygon points="430,350 610,350 690,210 510,210" fill="rgba(15,118,110,.16)" stroke="var(--good)" stroke-width="3"/>
+<text x="470" y="300" font-size="18" font-weight="900" fill="var(--good)">area = |det|</text>
+<line x1="250" y1="290" x2="410" y2="290" stroke="var(--muted)" stroke-width="2.5" marker-end="url(#arrow1)"/>
+<text x="250" y="275" font-size="15" font-weight="800" fill="var(--muted)">matrix maps the square &rarr; parallelogram</text>
+<text x="430" y="385" font-size="14" font-weight="800" fill="var(--muted)">det = 0 means the parallelogram is flattened to a line (no unique solution)</text>
+</svg></div><div class="ix"><h4>Try it: 2&times;2 determinant = signed area</h4><div class="row">[ <input id="dA" type="number" value="2"> <input id="dB" type="number" value="1"> ]&nbsp;&nbsp;[ <input id="dC" type="number" value="4"> <input id="dD" type="number" value="5"> ]<button onclick="detGo()">compute</button></div><div class="out" id="detOut">det = ad - bc = ?</div><div class="hint">det &gt; 0: keeps orientation &middot; det &lt; 0: flips it &middot; det = 0: squashed flat &rArr; no unique solution.</div></div></section>
+<section class="card" id="floating-determinant-and-matrix-inverse"><h2>Floating determinant and matrix inverse</h2><p>Two more square-matrix tools to keep nearby; both reuse the same elimination.</p><p>The <b>determinant</b> is the product of the pivots times the sign of the row swaps, and it is zero exactly when the matrix is singular.</p><pre><code>#include &lt;bits/stdc++.h&gt;
+using namespace std;
+double determinant(vector&lt;vector&lt;double&gt;&gt; a) {   // O(n^3). Assumes a square matrix.
+    int n = (int)a.size();
+    double det = 1.0;
+    for (int c = 0; c &lt; n; c++) {
+        int p = c;
+        for (int r = c; r &lt; n; r++) if (fabs(a[r][c]) &gt; fabs(a[p][c])) p = r;
+        if (fabs(a[p][c]) &lt; 1e-12) return 0.0;            // singular
+        if (p != c) { swap(a[p], a[c]); det = -det; }     // a swap flips the sign
+        det *= a[c][c];
+        for (int r = c + 1; r &lt; n; r++) {
+            double f = a[r][c] / a[c][c];
+            for (int j = c; j &lt; n; j++) a[r][j] -= f * a[c][j];
+        }
+    }
+    return det;                                           // product of pivots * swap sign
+}</code></pre><p>The <b>inverse</b> augments <span class="inlineCode">[A | I]</span> and runs Gauss-Jordan until the left half is the identity; the right half is then <span class="inlineCode">A^{-1}</span>.</p><pre><code>#include &lt;bits/stdc++.h&gt;
+using namespace std;
+// Matrix inverse via Gauss-Jordan on [A | I] -&gt; [I | A^{-1}].  O(n^3).
+// Assumes a square matrix; returns nullopt when A is singular.
+optional&lt;vector&lt;vector&lt;double&gt;&gt;&gt; inverse_matrix(vector&lt;vector&lt;double&gt;&gt; a) {
+    int n = (int)a.size();
+    vector&lt;vector&lt;double&gt;&gt; g(n, vector&lt;double&gt;(2 * n, 0.0));
+    for (int i = 0; i &lt; n; i++) { for (int j = 0; j &lt; n; j++) g[i][j] = a[i][j]; g[i][n + i] = 1.0; }
+    for (int c = 0; c &lt; n; c++) {
+        int p = c;
+        for (int r = c; r &lt; n; r++) if (fabs(g[r][c]) &gt; fabs(g[p][c])) p = r;
+        if (fabs(g[p][c]) &lt; 1e-12) return nullopt;        // singular -&gt; no inverse
+        swap(g[p], g[c]);
+        double d = g[c][c];
+        for (int j = 0; j &lt; 2 * n; j++) g[c][j] /= d;
+        for (int r = 0; r &lt; n; r++) if (r != c) {
+            double f = g[r][c];
+            for (int j = 0; j &lt; 2 * n; j++) g[r][j] -= f * g[c][j];
+        }
+    }
+    vector&lt;vector&lt;double&gt;&gt; inv(n, vector&lt;double&gt;(n));
+    for (int i = 0; i &lt; n; i++) for (int j = 0; j &lt; n; j++) inv[i][j] = g[i][n + j];
+    return inv;
+}</code></pre></section>
+<section class="card" id="proof-of-correctness"><h2>Proof of correctness</h2><h3>Lemma 1 — row operations preserve solution set</h3><p>Every row operation used by Gaussian elimination is reversible:</p><ul><li>swap back,</li><li>multiply by inverse of nonzero number,</li><li>subtract the added multiple.</li></ul><p>Therefore the transformed system has exactly the same solutions as the original system.</p><h3>Lemma 2 — each pivot identifies one dependent variable</h3><p>When column <span class="inlineCode">col</span> receives pivot row <span class="inlineCode">row</span>, the pivot coefficient is nonzero. After eliminating that column from other rows, that row is the only equation that determines variable <span class="inlineCode">col</span> directly relative to later/free variables. Thus <span class="inlineCode">col</span> is not free.</p><h3>Lemma 3 — non-pivot columns are free</h3><p>If a column never receives a pivot, then no independent equation forces that variable as a leading variable. Assigning it a value can produce different solutions if the system is consistent. Therefore the solution is not unique.</p><h3>Lemma 4 — contradiction row detects impossibility</h3><p>If after elimination a row has all zero coefficients and nonzero RHS, it means <span class="inlineCode">0 = c</span>, where <span class="inlineCode">c != 0</span>. No assignment satisfies it.</p><h3>Theorem — Gaussian elimination classification is correct</h3><p>By Lemma 1, the final system is equivalent to the original one. By Lemma 4, contradiction rows exactly identify no-solution cases. If no contradiction exists, Lemmas 2 and 3 distinguish unique solution from infinitely many solutions. Therefore the algorithm returns the correct classification.</p></section>
+<section class="card" id="complexity-derivation"><h2>Complexity derivation</h2><p>For each pivot column, we may eliminate from all <span class="inlineCode">n</span> rows, and each elimination updates up to <span class="inlineCode">m</span> entries.</p><pre class="mathfig">O(number_of_pivots * n * m) &lt;= O(min(n,m) * n * m)</pre><p>For square <span class="inlineCode">n x n</span> systems:</p><pre class="mathfig">O(n^3)</pre><p>Memory:</p><pre class="mathfig">O(nm)</pre></section>
+<section class="card" id="when-not-to-use-gaussian-elimination"><h2>When NOT to use Gaussian elimination</h2><p>Do not use it when:</p><table><thead><tr><th>Situation</th><th>Better approach</th></tr></thead><tbody><tr><td>Matrix is sparse and huge</td><td>iterative methods / graph-specific model / black-box linear algebra</td></tr><tr><td>System is over integers and exact integer solution structure matters</td><td>integer Gaussian, gcd, Smith normal form</td></tr><tr><td>Modulus is composite</td><td>CRT / special modular elimination</td></tr><tr><td>Equations are not linear</td><td>DP, nonlinear solving, graph algorithms</td></tr><tr><td>Number of variables is too large for <span class="inlineCode">O(n^3)</span></td><td>exploit structure</td></tr></tbody></table></section>
+<section class="card" id="edge-case-audit"><h2>Edge-case audit</h2><p>Check these before submitting:</p><ul><li>all-zero row with zero RHS: harmless;</li><li>all-zero row with nonzero RHS: no solution;</li><li>duplicate equations: rank does not increase;</li><li>more variables than equations: likely free variables;</li><li>more equations than variables: may still be consistent;</li><li>floating precision: choose <span class="inlineCode">eps</span> according to input scale;</li><li>modular negative values: normalize to <span class="inlineCode">[0, mod)</span>;</li><li>determinant with row swap: flip sign;</li><li>determinant with missing pivot: zero.</li></ul></section>
+<section class="card" id="recognition-rules"><h2>Recognition rules</h2><p>Use Gaussian elimination when statements contain:</p><ul><li>“system of equations”;</li><li>“expected number of steps” with equations between states;</li><li>“probability of reaching state” with linear equations;</li><li>“rank of matrix”;</li><li>“determinant”;</li><li>“number of solutions”;</li><li>XOR equations, but then use GF(2) version from Tutorial 02.</li></ul></section>
+<section class="card" id="comparison"><h2>Comparison</h2><table><thead><tr><th>Tool</th><th>Field</th><th>Main use</th><th>Complexity</th></tr></thead><tbody><tr><td>Real Gaussian</td><td>doubles</td><td>geometry / expectation</td><td><span class="inlineCode">O(n^3)</span></td></tr><tr><td>Modular Gaussian</td><td>prime mod</td><td>equations mod p</td><td><span class="inlineCode">O(n^3)</span></td></tr><tr><td>GF(2) Gaussian</td><td>bits</td><td>XOR equations</td><td>about <span class="inlineCode">O(nm^2 / word)</span> with bitset</td></tr><tr><td>Determinant elimination</td><td>prime mod / real</td><td>determinant</td><td><span class="inlineCode">O(n^3)</span></td></tr><tr><td>Matrix exponentiation</td><td>semiring/ring</td><td>recurrence, walks</td><td><span class="inlineCode">O(n^3 log k)</span></td></tr></tbody></table></section>
+<section class="card" id="worked-problem-determinant-modulo-prime"><h2>Worked problem — determinant modulo prime</h2><p>Problem story: given an <span class="inlineCode">n x n</span> matrix modulo <span class="inlineCode">1e9+7</span>, compute its determinant.</p><p>VJudge link idea: Library Checker — Determinant of Matrix</p><h3>Abstraction</h3><p>A determinant can be computed by transforming the matrix to triangular form using row operations.</p><h3>Full code</h3><pre><code>#include &lt;bits/stdc++.h&gt;
+using namespace std;
+
+const int MOD = 998244353;
+
+long long mod_pow(long long a, long long e) {
+    long long r = 1;
+    while (e) {
+        if (e &amp; 1) r = r * a % MOD;
+        a = a * a % MOD;
+        e &gt;&gt;= 1;
+    }
+    return r;
+}
+
+int det_mod(vector&lt;vector&lt;int&gt;&gt; a) {
+    int n = (int)a.size();
+    long long det = 1;
+    for (int col = 0; col &lt; n; col++) {
+        int pivot = -1;
+        for (int row = col; row &lt; n; row++) {
+            if (a[row][col] != 0) {
+                pivot = row;
+                break;
+            }
+        }
+        if (pivot == -1) return 0;
+        if (pivot != col) {
+            swap(a[pivot], a[col]);
+            det = (MOD - det) % MOD;
+        }
+        det = det * a[col][col] % MOD;
+        long long inv = mod_pow(a[col][col], MOD - 2);
+        for (int row = col + 1; row &lt; n; row++) {
+            if (a[row][col] == 0) continue;
+            long long factor = a[row][col] * inv % MOD;
+            for (int j = col; j &lt; n; j++) {
+                a[row][j] = (a[row][j] - factor * a[col][j]) % MOD;
+                if (a[row][j] &lt; 0) a[row][j] += MOD;
+            }
+        }
+    }
+    return (int)det;
+}
+
+int main() {
+    ios::sync_with_stdio(false);
+    cin.tie(nullptr);
+
+    int n;
+    cin &gt;&gt; n;
+    vector&lt;vector&lt;int&gt;&gt; a(n, vector&lt;int&gt;(n));
+    for (int i = 0; i &lt; n; i++) {
+        for (int j = 0; j &lt; n; j++) {
+            cin &gt;&gt; a[i][j];
+            a[i][j] %= MOD;
+            if (a[i][j] &lt; 0) a[i][j] += MOD;
+        }
+    }
+    cout &lt;&lt; det_mod(a) &lt;&lt; '\n';
+    return 0;
+}</code></pre><h3>Complexity</h3><p><span class="inlineCode">O(n^3)</span> time and <span class="inlineCode">O(n^2)</span> memory.</p></section>
+<section class="card" id="worked-problem-expectation-equations"><h2>Worked problem — expectation equations</h2><p>Problem story: a random process has states. From each state, it moves to several states with known probabilities. Find expected steps to absorption.</p><h3>Model construction</h3><p>For each non-terminal state <span class="inlineCode">u</span>:</p><pre class="mathfig">E[u] = 1 + sum(prob(u -&gt; v) * E[v])</pre><p>Move all unknowns to the left:</p><pre class="mathfig">E[u] - sum(prob * E[v]) = 1</pre><p>Now solve a linear system.</p><h3>Pitfall</h3><p>Do not simulate if expected time is required exactly or with high precision. Build equations.</p></section>
+<section class="card" id="missing-ideas-and-extensions"><h2>Missing ideas and extensions</h2><p>Important extensions to learn after this tutorial:</p><ol><li>Gaussian elimination over GF(2) using bitsets.</li><li>Sparse determinant and black-box linear algebra.</li><li>Matrix inverse by Gauss-Jordan.</li><li>Smith normal form for integer systems.</li><li>Determinant under composite modulo.</li><li>Cramer’s rule only for theory or very small systems, not general CP implementation.</li></ol></section>
+<section class="card" id="practice-problems"><h2>Practice problems</h2><p>Each links to its exact Virtual Judge page.</p><ul><li><a href="https://vjudge.net/problem/Yosupo-system_of_linear_equations" target="_blank" rel="noopener">Library Checker — System of Linear Equations</a></li><li><a href="https://vjudge.net/problem/Yosupo-matrix_det" target="_blank" rel="noopener">Library Checker — Determinant of Matrix</a></li><li><a href="https://vjudge.net/problem/SPOJ-DETER3" target="_blank" rel="noopener">SPOJ — DETER3</a></li><li><a href="https://vjudge.net/problem/TopCoder-10005" target="_blank" rel="noopener">TopCoder 10005 — MazeWandering</a></li></ul></section>
+<section class="card" id="final-summary"><h2>Final summary</h2><p>Gaussian elimination is controlled equation simplification. The invariant is that row operations preserve the solution set. Pivot columns are determined variables; non-pivot columns are free. Determinant is a specialization where we multiply pivots and account for row swaps. In CP, this is one of the central tools for linear systems, rank, determinant, and expectation equations.</p></section>
+<section class="card" id="decision-recognition-guide"><h2>Decision &amp; Recognition Guide</h2><table><thead><tr><th>If you see&hellip;</th><th>Reach for</th><th>Why</th></tr></thead><tbody><tr><td>a single linear system</td><td><span class="inlineCode">gaussian_solve</span></td><td>one pass + back-substitution, smallest constant</td></tr><tr><td>&ldquo;does a unique solution exist?&rdquo;</td><td>determinant / rank</td><td>det=0 or rank&lt;m &rArr; not unique</td></tr><tr><td>need the inverse, or many right-hand sides</td><td>Gauss-Jordan</td><td><span class="inlineCode">[A|I] &rarr; [I|A^-1]</span></td></tr><tr><td>counts / exact answers mod p</td><td>modular determinant</td><td>use modular inverse, no floating error</td></tr></tbody></table><div class="callout"><b>Reflex rules.</b><ul><li>Real numbers &rArr; always compare with <span class="inlineCode">EPS</span>, never <span class="inlineCode">==</span>.</li><li>Pick the largest-magnitude pivot to stay numerically safe.</li><li>det = 0 means &ldquo;no <i>unique</i> solution&rdquo; &mdash; there may be none or infinitely many.</li></ul></div><div class="callout warn"><b>Common confusion.</b> Determinant zero is <b>not</b> the same as &ldquo;no solution&rdquo;. It only kills <i>uniqueness</i>.</div></section>
+<section class="card" id="final-summary-2"><h2>Final Summary</h2><ul class="checklist"><li>&#10003; Row operations never change the solution set &mdash; that is why elimination is allowed.</li><li>&#10003; Pivots define rank; rank decides none / one / infinitely-many.</li><li>&#10003; Triangular determinant = product of the diagonal, times the swap sign.</li><li>&#10003; Gaussian for one system / det / rank; Gauss-Jordan for inverse and many RHS.</li><li>&#10003; Use the modular version when the problem says &ldquo;mod p&rdquo;.</li></ul></section>
+<section class="card" id="contact"><h2>Footer / Contact</h2><h3>You finished this lesson</h3><p>You have worked through this topic end to end &mdash; the intuition, the proofs, the templates, the pitfalls, and the practice links. Re-derive the small example by hand before you trust a template in a contest.</p><h3 id="checklist">Runtime / submission checklist</h3><ul class="checklist"><li>&#10003; Did I define the object/state clearly?</li><li>&#10003; Did I prove the update keeps the invariant?</li><li>&#10003; Did I handle impossible / degenerate cases?</li><li>&#10003; Did I derive the complexity from the loops, not guess it?</li><li>&#10003; Did I test the tiny example by hand?</li></ul><div class="callout"><b>Coach Academy</b> &middot; Prepared by The Coach (Dr. Wahab) &amp; Ashraf &middot; <a href="mailto:coach@coach-academy.net">coach@coach-academy.net</a> &middot; <a href="mailto:a.ashraf@coach-academy.net">a.ashraf@coach-academy.net</a></div></section>
+</main>
+</div>
+<script>
+"use strict";
+const $  = (s, r=document) => r.querySelector(s);
+const $$ = (s, r=document) => [...r.querySelectorAll(s)];
+
+// -------------- THEME ---------------------------------------------
+(function themeModule(){
+  const themeKey = 'coach_math_theme';
+  const sw = $('#themeSwitch');
+
+  function applyTheme(theme){
+    document.body.setAttribute('data-theme', theme);
+    if (sw) sw.setAttribute('aria-checked', theme === 'dark' ? 'true' : 'false');
+  }
+
+  const saved = localStorage.getItem(themeKey);
+  if (saved === 'dark' || saved === 'light') {
+    applyTheme(saved);
+  } else if (window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches) {
+    applyTheme('dark');
+  } else {
+    applyTheme('light');
+  }
+
+  function toggleTheme(){
+    const next = document.body.getAttribute('data-theme') === 'dark' ? 'light' : 'dark';
+    applyTheme(next);
+    localStorage.setItem(themeKey, next);
+  }
+
+  if (sw) {
+    sw.addEventListener('click', toggleTheme);
+    sw.addEventListener('keydown', (e) => {
+      if (e.key === ' ' || e.key === 'Enter') {
+        e.preventDefault();
+        toggleTheme();
+      }
+    });
+  }
+})();
+
+// -------------- SIDEBAR + HAMBURGER -------------------------------
+(function sidebarModule(){
+  const sb  = $('#sidebar');
+  const tog = $('#sidebarToggle');
+  const ovl = $('#sidebarOverlay');
+  const app = $('#app');
+  if (!sb || !tog || !app) return;
+
+  let open = window.innerWidth > 1400;
+
+  function isNarrow(){
+    return window.innerWidth <= 1400;
+  }
+
+  function setSidebar(nextOpen){
+    open = nextOpen;
+
+    tog.setAttribute('aria-expanded', open ? 'true' : 'false');
+    tog.classList.toggle('open', open);
+
+    if (open) {
+      sb.classList.remove('collapsed');
+
+      if (isNarrow()) {
+        app.classList.add('sidebar-hidden');
+        if (ovl) ovl.classList.add('show');
+      } else {
+        app.classList.remove('sidebar-hidden');
+        if (ovl) ovl.classList.remove('show');
+      }
+    } else {
+      sb.classList.add('collapsed');
+      app.classList.add('sidebar-hidden');
+      if (ovl) ovl.classList.remove('show');
+    }
+  }
+
+  tog.addEventListener('click', () => {
+    setSidebar(!open);
+  });
+
+  if (ovl) {
+    ovl.addEventListener('click', () => {
+      setSidebar(false);
+    });
+  }
+
+  document.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape' && open && isNarrow()) {
+      setSidebar(false);
+    }
+  });
+
+  document.querySelectorAll('.nav a[href^="#"]').forEach(a => {
+    a.addEventListener('click', () => {
+      if (isNarrow()) setSidebar(false);
+    });
+  });
+
+  let resizeTimer = null;
+  window.addEventListener('resize', () => {
+    clearTimeout(resizeTimer);
+    resizeTimer = setTimeout(() => {
+      if (isNarrow()) setSidebar(false);
+      else setSidebar(true);
+    }, 120);
+  });
+
+  setSidebar(open);
+})();
+
+// -------------- SCROLL-SPY ----------------------------------------
+(function scrollSpyModule(){
+  const sections = $$('section[id]');
+  const navLinks = $$('.nav a[href^="#"]');
+  const contentEl = $('.content');
+  if (!contentEl) return;
+
+  function updateNav() {
+    let cur = '';
+    for (const s of sections) {
+      if (s.getBoundingClientRect().top < 180) cur = s.id;
+    }
+    for (const a of navLinks) {
+      a.classList.toggle('active', a.getAttribute('href') === '#' + cur);
+    }
+  }
+  contentEl.addEventListener('scroll', updateNav);
+  window.addEventListener('load', updateNav);
+  updateNav();
+})();
+</script>
+<script>
+function detGo(){var a=+document.getElementById('dA').value,b=+document.getElementById('dB').value,c=+document.getElementById('dC').value,d=+document.getElementById('dD').value;var det=a*d-b*c;document.getElementById('detOut').textContent='det = ('+a+')('+d+') - ('+b+')('+c+') = '+det+'   |area of the parallelogram| = '+Math.abs(det);}if(document.getElementById('dA'))detGo();
+</script>
+</body>
+</html>

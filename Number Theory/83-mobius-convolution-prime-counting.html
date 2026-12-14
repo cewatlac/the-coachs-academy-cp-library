@@ -1,0 +1,428 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8"/>
+<meta content="width=device-width,initial-scale=1" name="viewport"/>
+<title>Coach Academy — 11 — Mobius, Dirichlet Convolution, and Prime Counting</title>
+<style>
+:root{
+  --bg:#f7f8fb; --panel:#ffffff; --panel2:#f1f4ff;
+  --text:#0b1220; --muted:#334155; --border:#d6d9e6;
+  --accent:#1e40af; --accent2:#2563eb;
+  --good:#0f766e; --warn:#b45309; --bad:#b91c1c;
+  --codebg:#0b1220; --codetext:#e5e7eb;
+  --shadow:0 12px 30px rgba(2,6,23,.12);
+  --chip:#e8edff; --link:#1d4ed8;
+  --focus:0 0 0 6px rgba(37,99,235,.22);
+  --fs-base:26px; --fs-sm:22px;
+  --fs-h1:54px; --fs-h2:38px; --fs-h3:30px;
+  --radius:18px;
+  --hl-node:rgba(37,99,235,.30);
+  --hl-edge:rgba(180,83,9,.30);
+  --hl-cell:rgba(15,118,110,.30);
+  --hl-path:rgba(234,179,8,.40);
+  --unvisit:#e2e8f0; --current:#fbbf24; --visited:#34d399; --stale:#f87171;
+}
+[data-theme="dark"]{
+  --bg:#070a12; --panel:#0c1220; --panel2:#0b162f;
+  --text:#f1f5ff; --muted:#cbd5ff; --border:#24304c;
+  --accent:#7aa2ff; --accent2:#4f8cff;
+  --good:#34d399; --warn:#fbbf24; --bad:#fb7185;
+  --codebg:#050812; --codetext:#e5e7eb;
+  --shadow:0 18px 40px rgba(0,0,0,.5);
+  --chip:#0f2347; --link:#93c5fd;
+  --unvisit:#1e293b; --current:#d97706; --visited:#059669; --stale:#dc2626;
+}
+*{box-sizing:border-box} html,body{height:100%}
+body{margin:0;font-family:system-ui,-apple-system,Segoe UI,Roboto,Arial,sans-serif;font-size:var(--fs-base);line-height:1.35;background:var(--bg);color:var(--text);}
+a{color:var(--link);text-decoration:none} a:hover{text-decoration:underline}
+.app{display:grid;grid-template-columns:420px 1fr;height:100vh;}
+.sidebar{background:linear-gradient(180deg,var(--panel2),var(--panel));border-right:3px solid var(--border);padding:22px 18px;overflow:auto;transition:transform .45s cubic-bezier(.4,0,.2,1),opacity .35s ease;z-index:150;}
+.content{overflow:auto;padding:26px 30px 90px;}
+.brand{display:flex;align-items:center;gap:14px;padding:10px 10px 18px;border-bottom:3px solid var(--border);position:sticky;top:0;background:linear-gradient(180deg,var(--panel2),var(--panel));z-index:5;}
+.logoBox{width:72px;height:72px;border-radius:18px;background:linear-gradient(135deg,#0B2D72,#1e40af);box-shadow:var(--shadow);border:2px solid rgba(255,255,255,.18);display:flex;align-items:center;justify-content:center;color:white;font-weight:900;font-size:36px;flex:0 0 auto;user-select:none;}
+.brandTitle{display:flex;flex-direction:column;gap:4px;min-width:0;}
+.brandTitle .t1{font-weight:900;font-size:30px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+.brandTitle .t2{font-size:var(--fs-sm);color:var(--muted);font-weight:700;}
+.by-line{font-size:15px;font-weight:800;color:var(--muted);margin-top:2px;letter-spacing:.03em;}
+.nav{padding:14px 6px 0;}
+.nav .groupTitle{font-weight:900;color:var(--muted);margin:16px 8px 10px;text-transform:uppercase;letter-spacing:.06em;font-size:18px;}
+.nav a{display:block;padding:12px 14px;border-radius:14px;border:2px solid transparent;font-weight:800;color:var(--text);margin:6px 6px;background:rgba(0,0,0,0);}
+.nav a small{display:block;font-weight:700;color:var(--muted);font-size:18px;margin-top:2px;}
+.nav a.active,.nav a:hover{border-color:rgba(37,99,235,.35);background:rgba(37,99,235,.10);box-shadow:0 8px 18px rgba(37,99,235,.12);}
+.sub{margin-left:18px;border-left:3px dashed rgba(37,99,235,.35);padding-left:8px;}
+.sub a{font-weight:800;font-size:22px;padding:10px 12px;}
+.topbar{display:flex;align-items:center;justify-content:space-between;gap:18px;flex-wrap:wrap;margin-bottom:18px;}
+h1{margin:4px 0 0;font-size:var(--fs-h1);letter-spacing:-.02em;line-height:1.05;}
+.subtitle{color:var(--muted);font-weight:750;font-size:24px;margin-top:8px;max-width:1200px;}
+.btnRow{display:flex;align-items:center;gap:12px;flex-wrap:wrap;}
+.btn{border:3px solid var(--border);background:var(--panel);color:var(--text);padding:14px 18px;border-radius:16px;font-weight:900;cursor:pointer;font-size:22px;box-shadow:0 10px 22px rgba(2,6,23,.08);user-select:none;}
+.btn:hover{transform:translateY(-1px)} .btn:active{transform:translateY(0)}
+.btn.primary{background:linear-gradient(180deg,var(--accent2),var(--accent));color:white;border-color:rgba(255,255,255,.18);}
+.pill{display:inline-flex;align-items:center;gap:10px;border:3px solid var(--border);background:var(--panel);padding:10px 14px;border-radius:999px;font-weight:900;font-size:20px;}
+.switch{width:72px;height:40px;border-radius:999px;border:3px solid var(--border);background:var(--panel2);position:relative;cursor:pointer;flex:0 0 auto;}
+.switch::after{content:"";position:absolute;top:4px;left:4px;width:28px;height:28px;border-radius:50%;background:linear-gradient(180deg,var(--accent2),var(--accent));transition:all .2s ease;box-shadow:0 10px 22px rgba(37,99,235,.22);}
+[data-theme="dark"] .switch::after{left:36px;}
+.card{background:var(--panel);border:3px solid var(--border);border-radius:var(--radius);padding:18px 18px 16px;box-shadow:var(--shadow);margin:18px 0;}
+.card h2{margin:0 0 10px;font-size:var(--fs-h2);letter-spacing:-.02em;}
+.card h3{margin:18px 0 10px;font-size:var(--fs-h3);letter-spacing:-.01em;}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:18px;}
+.grid3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:18px;}
+@media(max-width:1400px){.app{grid-template-columns:1fr}.grid2,.grid3{grid-template-columns:1fr}}
+.note{color:var(--muted);font-weight:750;font-size:22px;}
+.chips{display:flex;flex-wrap:wrap;gap:10px;margin:10px 0 0;}
+.chip{background:var(--chip);border:2px solid rgba(37,99,235,.18);padding:8px 12px;border-radius:999px;font-weight:900;font-size:18px;}
+.chip.good{background:rgba(15,118,110,.12);border-color:rgba(15,118,110,.30);color:var(--good);}
+.chip.warn{background:rgba(180,83,9,.12);border-color:rgba(180,83,9,.30);color:var(--warn);}
+.chip.bad{background:rgba(185,28,28,.12);border-color:rgba(185,28,28,.30);color:var(--bad);}
+details{border-radius:var(--radius);border:3px solid var(--border);background:var(--panel);box-shadow:var(--shadow);margin:18px 0;overflow:hidden;}
+summary{list-style:none;cursor:pointer;padding:16px 18px;font-weight:950;font-size:30px;display:flex;align-items:center;justify-content:space-between;gap:16px;background:linear-gradient(180deg,rgba(37,99,235,.10),rgba(37,99,235,.02));}
+summary::-webkit-details-marker{display:none}
+summary .rightHint{font-size:20px;color:var(--muted);font-weight:850;}
+.detailsBody{padding:16px 18px 18px;}
+pre{margin:12px 0 0;background:var(--codebg);color:var(--codetext);border-radius:18px;padding:16px;overflow:auto;border:2px solid rgba(255,255,255,.10);font-size:20px;line-height:1.45;}
+pre.ascii{background:var(--panel2);color:var(--text);border:2px solid var(--border);font-weight:700;}
+.asciidiagram{background:var(--panel2);border:2px solid var(--border);border-radius:14px;padding:10px 12px;margin:12px 0;overflow-x:auto;}
+svg.asciisvg{display:block}
+code{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace}
+.diagramWrap{border-radius:18px;border:3px solid var(--border);background:linear-gradient(180deg,rgba(37,99,235,.06),rgba(0,0,0,0));padding:14px;}
+.diagramHeader{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-bottom:10px;}
+.diagramTitle{font-weight:950;font-size:26px;}
+.diagramTools{display:flex;gap:10px;flex-wrap:wrap;}
+.miniBtn{border:3px solid var(--border);background:var(--panel);color:var(--text);padding:10px 14px;border-radius:14px;font-weight:950;cursor:pointer;font-size:20px;user-select:none;}
+.miniBtn.active{background:linear-gradient(180deg,var(--accent2),var(--accent));color:white;border-color:rgba(255,255,255,.18);}
+svg.graphsvg{width:100%;height:470px;border-radius:16px;background:rgba(0,0,0,0);}
+.dsBox{background:var(--panel2);border:3px solid var(--border);border-radius:16px;padding:18px;font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:20px;font-weight:700;overflow-x:auto;}
+table{width:100%;border-collapse:separate;border-spacing:0;overflow:hidden;border-radius:18px;border:3px solid var(--border);margin-top:10px;font-weight:850;font-size:22px;}
+th,td{padding:12px 12px;border-bottom:2px solid var(--border);vertical-align:top;}
+th{background:rgba(37,99,235,.10);font-weight:950;}
+tr:last-child td{border-bottom:none}
+section{scroll-margin-top:16px}
+.tooltip{position:fixed;pointer-events:none;background:var(--panel);border:3px solid var(--border);border-radius:14px;padding:10px 12px;font-weight:900;font-size:20px;box-shadow:var(--shadow);transform:translate(12px,12px);opacity:0;transition:opacity .08s ease;z-index:50;max-width:520px;}
+.tooltip.show{opacity:1}
+.sidebar-toggle{position:fixed;top:18px;left:18px;z-index:200;width:48px;height:48px;border-radius:12px;border:2.5px solid var(--border);background:var(--panel);color:var(--text);display:flex;align-items:center;justify-content:center;cursor:pointer;box-shadow:0 4px 16px rgba(0,0,0,.12);transition:all .35s cubic-bezier(.4,0,.2,1);user-select:none;padding:0;}
+.sidebar-toggle:hover{background:linear-gradient(135deg,var(--accent2),var(--accent));color:white;border-color:rgba(255,255,255,.2);box-shadow:0 6px 24px rgba(37,99,235,.3);transform:scale(1.06);}
+.burger-icon{width:22px;height:16px;position:relative;display:flex;flex-direction:column;justify-content:space-between;}
+.burger-icon span{display:block;height:2.5px;width:100%;background:currentColor;border-radius:2px;transition:all .35s cubic-bezier(.4,0,.2,1);transform-origin:center;}
+.sidebar-toggle.open .burger-icon span:nth-child(1){transform:translateY(6.75px) rotate(45deg);}
+.sidebar-toggle.open .burger-icon span:nth-child(2){opacity:0;transform:scaleX(0);}
+.sidebar-toggle.open .burger-icon span:nth-child(3){transform:translateY(-6.75px) rotate(-45deg);}
+.sidebar.collapsed{transform:translateX(-100%);opacity:0;pointer-events:none;}
+.sidebar-overlay{position:fixed;inset:0;z-index:140;background:rgba(0,0,0,.35);backdrop-filter:blur(3px);opacity:0;pointer-events:none;transition:opacity .35s ease;}
+.sidebar-overlay.show{opacity:1;pointer-events:auto;}
+.app.sidebar-hidden{grid-template-columns:1fr !important;}
+.app.sidebar-hidden .sidebar{position:fixed;top:0;left:0;bottom:0;width:420px;border-right:3px solid var(--border);}
+.app.sidebar-hidden .sidebar:not(.collapsed){transform:translateX(0);opacity:1;pointer-events:auto;box-shadow:20px 0 60px rgba(0,0,0,.35);}
+.app.sidebar-hidden .content{padding-top:80px;}
+.statusPanel{border:3px solid var(--border);border-radius:16px;padding:14px 16px;background:linear-gradient(180deg,rgba(37,99,235,.06),rgba(0,0,0,0));font-weight:850;}
+.legend{display:flex;gap:14px;flex-wrap:wrap;margin-top:10px;font-weight:900;font-size:20px;color:var(--muted);}
+.legend span{display:inline-flex;align-items:center;gap:8px;background:rgba(2,6,23,.04);padding:8px 12px;border-radius:999px;border:2px solid rgba(2,6,23,.08);}
+.swatch{width:16px;height:16px;border-radius:50%;display:inline-block;border:2px solid rgba(0,0,0,.12);}
+.nodeLabel{font-weight:950;font-size:24px;pointer-events:none;}
+.edgeLabel{font-weight:900;font-size:20px;pointer-events:none;}
+.page-footer{margin-top:40px;padding:24px 20px;border-top:3px solid var(--border);text-align:center;}
+.footer-brand{font-weight:950;font-size:22px;color:var(--accent2);margin-bottom:4px;}
+.footer-by{font-weight:800;font-size:17px;color:var(--muted);margin-bottom:8px;}
+.tag{display:inline-block;background:linear-gradient(135deg,var(--accent2),var(--accent));color:white;border-radius:10px;padding:4px 12px;font-size:18px;font-weight:950;margin-right:10px;}
+.sidebar-footer{margin-top:20px;padding-top:16px;border-top:3px solid var(--border);text-align:center;}
+.sidebar-footer .sf-text{font-size:14px;font-weight:800;color:var(--muted);line-height:1.4;}
+.callout{border-radius:14px;border:3px solid rgba(37,99,235,.25);background:rgba(37,99,235,.05);padding:14px 18px;margin:12px 0;font-size:22px;}
+.callout.good{border-color:rgba(15,118,110,.30);background:rgba(15,118,110,.06);}
+.callout.warn{border-color:rgba(180,83,9,.30);background:rgba(180,83,9,.06);color:var(--warn);font-weight:800;}
+.callout.bad{border-color:rgba(185,28,28,.30);background:rgba(185,28,28,.06);}
+.contactSection{background:linear-gradient(135deg,rgba(37,99,235,.10),rgba(37,99,235,.03));border:3px solid var(--border);border-radius:var(--radius);padding:24px 28px;margin:30px 0;text-align:center;}
+.contactSection h2{margin:0 0 14px;font-size:34px;}
+.contactSection .contactInfo{font-size:22px;font-weight:800;line-height:1.8;color:var(--text);}
+.contactSection .contactInfo a{color:var(--accent2);font-weight:950;}
+
+.math{font-family:"Latin Modern Math","STIX Two Math","Cambria Math",Georgia,serif;}
+.math i,.mathblock i{font-family:inherit;font-style:italic;}
+.mathblock{font-family:"Latin Modern Math","STIX Two Math","Cambria Math",Georgia,serif;
+  text-align:center;font-size:24px;line-height:1.8;margin:14px 0;padding:8px 10px;color:var(--text);overflow-x:auto;}
+.mathrm{font-style:normal;}
+.frac{display:inline-flex;flex-direction:column;vertical-align:-0.55em;text-align:center;margin:0 .18em;}
+.frac .fnum{display:block;padding:0 .35em;border-bottom:1.6px solid currentColor;line-height:1.3;}
+.frac .fden{display:block;padding:0 .35em;line-height:1.3;}
+.sqrt{display:inline-flex;align-items:flex-start;}
+.sqrt .sqsign{font-size:1.05em;}
+.sqrt .sqbody{border-top:1.6px solid currentColor;padding:0 .18em;margin-top:.12em;}
+.mboxed{display:inline-block;border:2px solid var(--accent2);border-radius:8px;padding:2px 10px;margin:0 .15em;}
+.moverline{border-top:1.5px solid currentColor;}
+.binom{display:inline-flex;align-items:center;}
+.binom .binp{font-size:1.9em;line-height:0.9;}
+.binom .binstack{display:inline-flex;flex-direction:column;text-align:center;padding:0 .15em;}
+.cases{display:inline-flex;align-items:center;vertical-align:middle;}
+.cases .casesbrace{font-size:2.2em;line-height:0.9;margin-right:.15em;}
+.cases .casesrows{display:inline-flex;flex-direction:column;gap:2px;}
+.cases .casesrow{display:flex;gap:1.2em;text-align:left;}
+.mnot{position:relative;display:inline-block;}
+.mnot::after{content:"\2215";position:absolute;left:0;right:0;text-align:center;}
+.math sub,.math sup,.mathblock sub,.mathblock sup{font-size:0.72em;line-height:0;}
+.noteblock{background:var(--panel2);color:var(--text);border:2px dashed var(--border);font-weight:600;}
+.codecard{margin:12px 0;}
+.codecard .codelang{display:inline-block;font-weight:900;font-size:15px;letter-spacing:.05em;color:var(--muted);
+  background:var(--chip);border:2px solid rgba(37,99,235,.18);border-bottom:none;border-radius:10px 10px 0 0;
+  padding:5px 14px;margin:0;text-transform:uppercase;}
+.codecard pre{margin-top:0;border-top-left-radius:0;}
+.card ul,.card ol{font-size:21px;line-height:1.7;margin:10px 0 10px 1.2em;}
+.card li{margin:4px 0;}
+</style>
+</head>
+<body>
+<button aria-label="Toggle sidebar" aria-controls="sidebar" aria-expanded="false" class="sidebar-toggle" id="sidebarToggle" title="Toggle Menu">
+<div class="burger-icon"><span></span><span></span><span></span></div>
+</button>
+<div class="sidebar-overlay" id="sidebarOverlay"></div>
+<div class="app" id="app">
+<aside class="sidebar" id="sidebar">
+<div class="brand">
+<div class="logoBox">&#8484;</div>
+<div class="brandTitle">
+<div class="t1">Coach Academy</div>
+<div class="t2">NT 11 &amp;middot; M&amp;ouml;bius, Convolution &amp;amp; Prime Counting</div>
+<div class="by-line">Prepared by The Coach (Dr. Wahab) &amp; Ashraf</div>
+</div>
+</div>
+<nav class="nav" id="nav">
+<div class="groupTitle">Contents</div>
+<a class="navlink" href="#overview">Overview</a>
+<a class="navlink" href="#course-material-contract-for-this-file">Course-material contract for this file</a>
+<a class="navlink" href="#full-tutorial-structure-checklist">Full tutorial structure checklist</a>
+<a class="navlink" href="#how-to-read-this-tutorial">How to read this tutorial</a>
+<a class="navlink" href="#1-why-mobius-exists">1. Why Mobius exists</a>
+<a class="navlink" href="#2-mobius-function-definition">2. Mobius function definition</a>
+<a class="navlink" href="#3-fundamental-mobius-identity">3. Fundamental Mobius identity</a>
+<a class="navlink" href="#4-coprime-pair-counting-derivation">4. Coprime pair counting derivation</a>
+<a class="navlink" href="#5-dirichlet-convolution">5. Dirichlet convolution</a>
+<a class="navlink" href="#6-master-template">6. Master template</a>
+<a class="navlink" href="#7-prime-counting-overview">7. Prime counting overview</a>
+<a class="navlink" href="#8-edge-cases">8. Edge cases</a>
+<a class="navlink" href="#9-practice-problems">9. Practice problems</a>
+<a class="navlink" href="#10-line-by-line-template-explanation">10. Line-by-line template explanation</a>
+<a class="navlink" href="#11-common-mistakes">11. Common mistakes</a>
+<a class="navlink" href="#final-checklist-before-solving-problems">Final checklist before solving problems</a>
+<a class="navlink" href="#foundation-lemmas-used-in-this-tutorial">Foundation lemmas used in this tutorial</a>
+<a class="navlink" href="#deep-derivation-bank-mobius-and-convolution">Deep derivation bank: Mobius and convolution</a>
+<a class="navlink" href="#decision-guide">Decision guide</a>
+<a class="navlink" href="#problem-based-learning">Problem-based learning</a>
+<a class="navlink" href="#missing-ideas-and-extensions">Missing ideas and extensions</a>
+<a class="navlink" href="#final-summary">Final summary</a>
+<a class="navlink" href="#full-derivation-repair-pass-mobius-from-subsets">Full Derivation Repair Pass — Mobius from Subsets and Inv...</a>
+<a class="navlink" href="#a-definition-of-mobius-function">A. Definition of Mobius function</a>
+<a class="navlink" href="#b-key-identity">B. Key identity</a>
+<a class="navlink" href="#c-mobius-inversion-proof">C. Mobius inversion proof</a>
+<a class="navlink" href="#d-dirichlet-convolution">D. Dirichlet convolution</a>
+<a class="navlink" href="#contact">Contact<small>Get in touch</small></a>
+</nav>
+<div class="sidebar-footer">
+<div class="sf-text">Coach Academy<br/>Prepared by The Coach (Dr. Wahab) &amp; Ashraf<br/>&copy; 2025 All rights reserved.</div>
+</div>
+</aside>
+<main class="content" id="content">
+<div class="topbar">
+<div>
+<h1>11 — Mobius, Dirichlet Convolution, and Prime Counting</h1>
+<div class="subtitle">M&ouml;bius function, Dirichlet convolution &amp; inversion, and sublinear prime-counting ideas.</div>
+</div>
+<div class="btnRow">
+<div class="pill">Theme <div aria-checked="false" class="switch" id="themeSwitch" role="switch" tabindex="0"></div></div>
+</div>
+</div>
+<section class="card" id="overview"><h2>Overview</h2></section>
+<section class="card" id="course-material-contract-for-this-file"><h2>Course-material contract for this file</h2><p>This Markdown file is a complete learner-facing tutorial. It does not require the reader to open any other source, code archive, or previous note. Every template needed for the topic is embedded directly here.</p><p>The teaching rule used in this file is:</p><pre class="noteblock">Beginner-friendly changes the explanation, not the depth.</pre><p>So this file deliberately includes definitions, derivations, proofs, invariants, edge cases, variants, and implementation subtleties. The explanations are slow because the intended learner may be new to mathematical reasoning, logic, discrete mathematics, and proof-based thinking.</p><h3>The proof pattern used repeatedly</h3><p>For every important formula, read the explanation in this order:</p><pre class="noteblock">definition
+→ plain-language meaning
+→ tiny numerical example
+→ lemma
+→ proof of lemma
+→ derived formula
+→ algorithm consequence
+→ code consequence</pre><p>This is why the tutorial may repeat simple ideas. Repetition is intentional: it trains the reader to justify formulas instead of memorizing them.</p></section>
+<section class="card" id="full-tutorial-structure-checklist"><h2>Full tutorial structure checklist</h2><p>This file is meant to satisfy the following complete tutorial structure:</p><ol><li>Problem Definition</li><li>Intuition</li><li>Visual Mental Model</li><li>Abstraction</li><li>Model Construction</li><li>Key Observations</li><li>Invariants</li><li>Algorithm Explanation</li><li>Proof</li><li>Complexity</li><li>When NOT to use</li><li>Edge-case audit</li><li>Recognition rules</li><li>Comparison</li><li>Pitfalls</li><li>Final summary</li><li>Variants</li><li>Decision guide</li><li>Problem-based learning</li><li>Missing ideas and extensions</li></ol><p>Some headings may be grouped together when the mathematical flow is clearer that way, but all items are covered.</p><div class="callout">This tutorial is written for a learner who is not yet comfortable with mathematical reasoning.
+We will not use formulas as magic. Every important formula is built from definitions, then proved, then connected to code.
+
+All code is embedded directly below. You do not need any external material to understand or use the template.</div></section>
+<section class="card" id="how-to-read-this-tutorial"><h2>How to read this tutorial</h2><p>Whenever a formula appears, read it in this order:</p><ol><li><b>Definition.</b> What does every symbol mean?</li><li><b>Small lemma.</b> What tiny fact are we allowed to use?</li><li><b>Derivation.</b> How do we move from the definition to the formula?</li><li><b>Algorithm consequence.</b> Why does this make the algorithm safe?</li><li><b>Code consequence.</b> Which line of code is justified by the formula?</li></ol><p>The most important habit is this:</p><pre class="noteblock">Never memorize a formula before you know why it is true.</pre></section>
+<section class="card" id="1-why-mobius-exists"><h2>1. Why Mobius exists</h2><p>Many counting problems ask for coprime pairs:</p><div class="mathblock"><i>g</i><i>c</i><i>d</i>(<i>a</i>,<i>b</i>)=1.</div><p>Directly checking every pair is often too slow.</p><p>Mobius inversion gives a way to turn divisibility counts into exact gcd counts.</p></section>
+<section class="card" id="2-mobius-function-definition"><h2>2. Mobius function definition</h2><p>For positive integer <code>n</code>:</p><ul><li><code>mu(1)=1</code>.</li><li>If <code>n</code> is divisible by <code>p^2</code> for some prime <code>p</code>, then <code>mu(n)=0</code>.</li><li>Otherwise, if <code>n</code> is a product of <code>k</code> distinct primes, then:</li></ul><div class="mathblock">&mu;(<i>n</i>)=(-1)<sup><i>k</i></sup>.</div><p>Examples:</p><div class="mathblock">&mu;(1)=1, &emsp; &mu;(2)=-1, &emsp; &mu;(6)=1, &emsp; &mu;(12)=0.</div></section>
+<section class="card" id="3-fundamental-mobius-identity"><h2>3. Fundamental Mobius identity</h2><p>Claim:</p><div class="mathblock">&sum;<sub><i>d</i>&#8739; <i>n</i></sub>&mu;(<i>d</i>)= <span class="cases"><span class="casesbrace">{</span><span class="casesrows"><span class="casesrow"><span class="casescell"> 1,</span><span class="casescell"> <i>n</i>=1,</span></span><span class="casesrow"><span class="casescell"> 0,</span><span class="casescell"> <i>n</i>&gt;1. </span></span></span></span></div><h3>Proof</h3><p>If <code>n=1</code>, the only divisor is <code>1</code>, so the sum is:</p><div class="mathblock">&mu;(1)=1.</div><p>Now let <code>n&gt;1</code>, and suppose <code>n</code> has distinct prime divisors:</p><div class="mathblock"><i>p</i><sub>1</sub>,<i>p</i><sub>2</sub>,&hellip;,<i>p</i><sub><i>k</i></sub>.</div><p>Only square-free divisors contribute nonzero Mobius values. A square-free divisor corresponds to choosing a subset of these <code>k</code> primes.</p><p>If the subset size is <code>j</code>, its Mobius value is:</p><div class="mathblock">(-1)<sup><i>j</i></sup>.</div><p>There are:</p><div class="mathblock"><span class="binom"><span class="binp">(</span><span class="binstack"><span><i>k</i></span><span><i>j</i></span></span><span class="binp">)</span></span></div><p>subsets of size <code>j</code>.</p><p>So the sum is:</p><div class="mathblock">&sum;<sub><i>j</i>=0</sub><sup><i>k</i></sup> <span class="binom"><span class="binp">(</span><span class="binstack"><span><i>k</i></span><span><i>j</i></span></span><span class="binp">)</span></span>(-1)<sup><i>j</i></sup>.</div><p>By binomial theorem:</p><div class="mathblock">(1-1)<sup><i>k</i></sup>=0<sup><i>k</i></sup>=0.</div><p>So for <code>n&gt;1</code>:</p><div class="mathblock">&sum;<sub><i>d</i>&#8739; <i>n</i></sub>&mu;(<i>d</i>)=0.</div></section>
+<section class="card" id="4-coprime-pair-counting-derivation"><h2>4. Coprime pair counting derivation</h2><p>We want to count pairs <code>(a,b)</code> with:</p><div class="mathblock">1&le; <i>a</i>,<i>b</i>&le; <i>n</i></div><p>and:</p><div class="mathblock"><i>g</i><i>c</i><i>d</i>(<i>a</i>,<i>b</i>)=1.</div><p>Use the identity:</p><div class="mathblock">[<i>g</i><i>c</i><i>d</i>(<i>a</i>,<i>b</i>)=1]=&sum;<sub><i>d</i>&#8739; <i>g</i><i>c</i><i>d</i>(<i>a</i>,<i>b</i>)</sub>&mu;(<i>d</i>).</div><p>Why? If <code>gcd(a,b)=1</code>, the sum is over divisors of <code>1</code>, so it equals <code>1</code>. If <code>gcd(a,b)&gt;1</code>, the fundamental Mobius identity makes it <code>0</code>.</p><p>Then:</p><div class="mathblock">&sum;<sub><i>a</i>=1</sub><sup><i>n</i></sup>&sum;<sub><i>b</i>=1</sub><sup><i>n</i></sup>[<i>g</i><i>c</i><i>d</i>(<i>a</i>,<i>b</i>)=1] = &sum;<sub><i>a</i>=1</sub><sup><i>n</i></sup>&sum;<sub><i>b</i>=1</sub><sup><i>n</i></sup>&sum;<sub><i>d</i>&#8739; <i>a</i>, <i>d</i>&#8739; <i>b</i></sub>&mu;(<i>d</i>).</div><p>Swap summations:</p><div class="mathblock">=&sum;<sub><i>d</i>=1</sub><sup><i>n</i></sup> &mu;(<i>d</i>)&lfloor;<span class="frac"><span class="fnum"><i>n</i></span><span class="fden"><i>d</i></span></span>&rfloor;<sup>2</sup>.</div><p>So:</p><div class="mathblock"><span class="mboxed">#<span class="mathrm">coprime pairs</span>=&sum;<sub><i>d</i>=1</sub><sup><i>n</i></sup> &mu;(<i>d</i>)&lfloor;<span class="frac"><span class="fnum"><i>n</i></span><span class="fden"><i>d</i></span></span>&rfloor;<sup>2</sup>.</span></div></section>
+<section class="card" id="5-dirichlet-convolution"><h2>5. Dirichlet convolution</h2><p>For arithmetic functions <code>f</code> and <code>g</code>, define:</p><div class="mathblock">(<i>f</i>*<i>g</i>)(<i>n</i>)=&sum;<sub><i>d</i>&#8739; <i>n</i></sub> <i>f</i>(<i>d</i>)<i>g</i>(<i>n</i>/<i>d</i>).</div><p>This operation is called Dirichlet convolution.</p><p>The Mobius function is important because:</p><div class="mathblock">&mu; * 1 = &epsilon;,</div><p>where <code>1(n)=1</code> and <code>epsilon(1)=1</code>, <code>epsilon(n)=0</code> for <code>n&gt;1</code>.</p><p>This is exactly the fundamental Mobius identity written as convolution.</p></section>
+<section class="card" id="6-master-template"><h2>6. Master template</h2><div class="codecard"><div class="codelang">C++</div><pre><code>#include &lt;bits/stdc++.h&gt;
+using namespace std;
+
+struct MultiplicativeSieve {
+    int n;
+    vector&lt;int&gt; primes, spf, mu, phi;
+
+    MultiplicativeSieve(int n = 0) {
+        if (n) build(n);
+    }
+
+    void build(int N) {
+        n = N;
+        if (n &lt; 1) {              // guard: no positive integers to sieve.
+            n = 0;                // avoids mu[1]/phi[1] out-of-bounds and a negative assign size.
+            spf.assign(1, 0);
+            mu.assign(1, 0);
+            phi.assign(1, 0);
+            return;
+        }
+        spf.assign(n + 1, 0);
+        mu.assign(n + 1, 0);
+        phi.assign(n + 1, 0);
+
+        mu[1] = 1;
+        phi[1] = 1;
+
+        for (int i = 2; i &lt;= n; i++) {
+            if (spf[i] == 0) {
+                spf[i] = i;
+                primes.push_back(i);
+                mu[i] = -1;
+                phi[i] = i - 1;
+            }
+            for (int p : primes) {
+                long long v = 1LL * i * p;
+                if (v &gt; n) break;
+                spf[v] = p;
+
+                if (i % p == 0) {
+                    mu[v] = 0;
+                    phi[v] = phi[i] * p;
+                    break;
+                } else {
+                    mu[v] = -mu[i];
+                    phi[v] = phi[i] * (p - 1);
+                }
+            }
+        }
+    }
+};
+
+long long count_coprime_pairs_up_to_n(const vector&lt;int&gt; &amp;mu, int n) {
+    long long ans = 0;
+    for (int d = 1; d &lt;= n; d++) {
+        long long cnt = n / d;
+        ans += 1LL * mu[d] * cnt * cnt;
+    }
+    return ans;
+}
+
+int main() {
+    MultiplicativeSieve sv(1000000);
+    cout &lt;&lt; sv.mu[1] &lt;&lt; ' ' &lt;&lt; sv.mu[2] &lt;&lt; ' ' &lt;&lt; sv.mu[4] &lt;&lt; '\n';
+}</code></pre></div></section>
+<section class="card" id="7-prime-counting-overview"><h2>7. Prime counting overview</h2><p>The prime-counting function is:</p><div class="mathblock">&pi;(<i>n</i>)=#{<i>p</i>&le; <i>n</i>:<i>p</i><span class="mathrm"> prime</span>}.</div><p>For small <code>n</code>, a sieve is enough.</p><p>For large <code>n</code>, advanced methods count primes without listing all of them. These methods are built on the same idea used in sieve logic: remove numbers divisible by small primes and count what remains.</p><p>This tutorial section keeps the implementation focus on Mobius and multiplicative-function sieving, because those are more common in CP than implementing a full advanced prime-counting algorithm from scratch.</p></section>
+<section class="card" id="8-edge-cases"><h2>8. Edge cases</h2><ul><li>Mobius is defined for positive integers.</li><li><code>mu(1)=1</code> is essential; do not set it to zero.</li><li>If a number contains a squared prime factor, Mobius is zero.</li><li>Coprime pair formulas count ordered pairs unless stated otherwise.</li></ul></section>
+<section class="card" id="9-practice-problems"><h2>9. Practice problems</h2><ul><li>Compute <code>mu(n)</code> for <code>1..20</code> manually.</li><li>Verify the divisor sum identity for several <code>n</code>.</li><li>Count coprime pairs for small <code>n</code> by brute force and by Mobius.</li></ul></section>
+<section class="card" id="10-line-by-line-template-explanation"><h2>10. Line-by-line template explanation</h2><div class="codecard"><div class="codelang">C++</div><pre><code>mu[1] = 1;
+phi[1] = 1;</code></pre></div><p>These are identity/base values. Without <code>mu[1]=1</code>, the fundamental Mobius identity fails.</p><div class="codecard"><div class="codelang">C++</div><pre><code>if (spf[i] == 0)</code></pre></div><p>This identifies a prime <code>i</code>.</p><div class="codecard"><div class="codelang">C++</div><pre><code>mu[i] = -1;</code></pre></div><p>A prime is a product of one distinct prime, so <code>mu(p)=(-1)^1=-1</code>.</p><div class="codecard"><div class="codelang">C++</div><pre><code>if (i % p == 0)</code></pre></div><p>Then <code>i*p</code> contains <code>p^2</code>, so:</p><div class="mathblock">&mu;(<i>i</i> <i>p</i>)=0.</div><div class="codecard"><div class="codelang">C++</div><pre><code>mu[v] = -mu[i];</code></pre></div><p>If <code>p</code> is a new prime factor, the number of distinct prime factors increases by one, flipping the sign.</p><p>For coprime pair counting:</p><div class="codecard"><div class="codelang">C++</div><pre><code>ans += mu[d] * (n/d) * (n/d);</code></pre></div><p>There are <code>floor(n/d)</code> multiples of <code>d</code> for the first coordinate and the same for the second coordinate.</p></section>
+<section class="card" id="11-common-mistakes"><h2>11. Common mistakes</h2><ol><li>Forgetting that Mobius is zero when there is a squared prime factor.</li><li>Mixing ordered and unordered pair counts.</li><li>Applying Mobius inversion without identifying the divisor-sum relation first.</li><li>Using <code>int</code> for pair counts that require <code>long long</code>.</li></ol></section>
+<section class="card" id="final-checklist-before-solving-problems"><h2>Final checklist before solving problems</h2><ul><li>Did I write the exact mathematical definition first?</li><li>Did I check the zero cases?</li><li>Did I check whether negative numbers can appear?</li><li>Did I normalize C++ modulo values when a value may be negative?</li><li>Did I avoid overflow when multiplying two <code>long long</code> values?</li><li>Did I test the smallest examples by hand?</li><li>Did I know whether the problem asks for existence, construction, counting, or optimization?</li></ul></section>
+<section class="card" id="foundation-lemmas-used-in-this-tutorial"><h2>Foundation lemmas used in this tutorial</h2><p>These lemmas are intentionally written from first principles. They are reused throughout number theory.</p><h3>Lemma A: Meaning of divisibility</h3><p>For integers <code>d</code> and <code>n</code>, with <code>d ≠ 0</code>,</p><div class="mathblock"><i>d</i> &#8739; <i>n</i></div><p>means:</p><div class="mathblock">&exist; <i>q</i> &isin; &#8484;: <i>n</i> = <i>q</i><i>d</i>.</div><p>If we write the division form:</p><div class="mathblock"><i>n</i> = <i>q</i><i>d</i> + <i>r</i>,</div><p>then exact divisibility is the special case:</p><div class="mathblock"><i>r</i> = 0.</div><p>So:</p><div class="mathblock"><i>d</i> &#8739; <i>n</i> &#10234; <i>n</i> = <i>q</i><i>d</i> + 0 <span class="mathrm"> for some </span> <i>q</i> &isin; &#8484;.</div><p>This is the definition, not a theorem. We are allowed to use it because it tells us what the symbol <code>|</code> means.</p><h3>Lemma B: Divisibility is closed under integer multiples</h3><p>If:</p><div class="mathblock"><i>d</i> &#8739; <i>a</i>,</div><p>then for every integer <code>t</code>:</p><div class="mathblock"><i>d</i> &#8739; <i>t</i><i>a</i>.</div><p><b>Proof.</b> From <code>d | a</code>, there exists an integer <code>q</code> such that:</p><div class="mathblock"><i>a</i> = <i>q</i><i>d</i>.</div><p>Multiply both sides by <code>t</code>:</p><div class="mathblock"><i>t</i><i>a</i> = <i>t</i>(<i>q</i><i>d</i>) = (<i>t</i><i>q</i>)<i>d</i>.</div><p>Since <code>tq</code> is also an integer, <code>ta</code> is an integer multiple of <code>d</code>. Therefore:</p><div class="mathblock"><i>d</i> &#8739; <i>t</i><i>a</i>.</div><h3>Lemma C: Divisibility is closed under addition and subtraction</h3><p>If:</p><div class="mathblock"><i>d</i> &#8739; <i>a</i></div><p>and:</p><div class="mathblock"><i>d</i> &#8739; <i>b</i>,</div><p>then:</p><div class="mathblock"><i>d</i> &#8739; (<i>a</i>+<i>b</i>)</div><p>and:</p><div class="mathblock"><i>d</i> &#8739; (<i>a</i>-<i>b</i>).</div><p><b>Proof.</b> From the definition, there exist integers <code>u</code> and <code>v</code> such that:</p><div class="mathblock"><i>a</i> = <i>u</i><i>d</i>,</div><div class="mathblock"><i>b</i> = <i>v</i><i>d</i>.</div><p>Then:</p><div class="mathblock"><i>a</i>+<i>b</i> = <i>u</i><i>d</i> + <i>v</i><i>d</i> = (<i>u</i>+<i>v</i>)<i>d</i>.</div><p>Because <code>u+v</code> is an integer, <code>d | (a+b)</code>.</p><p>Also:</p><div class="mathblock"><i>a</i>-<i>b</i> = <i>u</i><i>d</i> - <i>v</i><i>d</i> = (<i>u</i>-<i>v</i>)<i>d</i>.</div><p>Because <code>u-v</code> is an integer, <code>d | (a-b)</code>.</p><p>This tiny lemma justifies many later transformations, including Euclid, CRT consistency, and linear equation shifts.</p></section>
+<section class="card" id="deep-derivation-bank-mobius-and-convolution"><h2>Deep derivation bank: Mobius and convolution</h2><h3>1. Mobius function from prime factorization</h3><p>The Mobius function is:</p><div class="mathblock">&mu;(<i>n</i>)= <span class="cases"><span class="casesbrace">{</span><span class="casesrows"><span class="casesrow"><span class="casescell"> 1 </span><span class="casescell"> <i>n</i>=1,</span></span><span class="casesrow"><span class="casescell"> 0 </span><span class="casescell"> <i>n</i> <span class="mathrm"> has a squared prime factor</span>,</span></span><span class="casesrow"><span class="casescell"> (-1)<sup><i>k</i></sup> </span><span class="casescell"> <i>n</i> <span class="mathrm"> is a product of </span> <i>k</i> <span class="mathrm"> distinct primes</span>. </span></span></span></span></div><p>The zero case exists because squared prime factors destroy clean inclusion-exclusion.</p><h3>2. Fundamental identity</h3><p>A key identity is:</p><div class="mathblock">&sum;<sub><i>d</i>&#8739; <i>n</i></sub>&mu;(<i>d</i>)= <span class="cases"><span class="casesbrace">{</span><span class="casesrows"><span class="casesrow"><span class="casescell"> 1 </span><span class="casescell"> <i>n</i>=1,</span></span><span class="casesrow"><span class="casescell"> 0 </span><span class="casescell"> <i>n</i>&gt;1. </span></span></span></span></div><p>Proof idea: if <code>n</code> has distinct prime divisors <code>p1..pk</code>, only square-free divisors contribute. Choosing a square-free divisor means choosing a subset of these <code>k</code> primes. A subset of size <code>j</code> contributes <code>(-1)^j</code>. So the sum is:</p><div class="mathblock">&sum;<sub><i>j</i>=0</sub><sup><i>k</i></sup><span class="binom"><span class="binp">(</span><span class="binstack"><span><i>k</i></span><span><i>j</i></span></span><span class="binp">)</span></span>(-1)<sup><i>j</i></sup>=(1-1)<sup><i>k</i></sup>.</div><p>If <code>k&gt;0</code>, the result is <code>0</code>. If <code>n=1</code>, the empty sum gives <code>1</code>.</p><h3>3. Coprime counting derivation</h3><p>We want to count pairs <code>(a,b)</code> with:</p><div class="mathblock"><i>g</i><i>c</i><i>d</i>(<i>a</i>,<i>b</i>)=1.</div><p>The indicator of being coprime is:</p><div class="mathblock">[<i>g</i><i>c</i><i>d</i>(<i>a</i>,<i>b</i>)=1]=&sum;<sub><i>d</i>&#8739; <i>g</i><i>c</i><i>d</i>(<i>a</i>,<i>b</i>)</sub>&mu;(<i>d</i>).</div><p>Why? If <code>gcd(a,b)=1</code>, the sum over divisors is only <code>mu(1)=1</code>. If the gcd is greater than <code>1</code>, the fundamental identity gives <code>0</code>.</p><p>So counting coprime pairs becomes:</p><div class="mathblock">&sum;<sub><i>d</i></sub> &mu;(<i>d</i>)&lfloor;<span class="frac"><span class="fnum"><i>n</i></span><span class="fden"><i>d</i></span></span>&rfloor;&lfloor;<span class="frac"><span class="fnum"><i>m</i></span><span class="fden"><i>d</i></span></span>&rfloor;.</div><h3>4. Dirichlet convolution</h3><p>For arithmetic functions <code>f</code> and <code>g</code>, define:</p><div class="mathblock">(<i>f</i>*<i>g</i>)(<i>n</i>)=&sum;<sub><i>d</i>&#8739; <i>n</i></sub><i>f</i>(<i>d</i>)<i>g</i>(<i>n</i>/<i>d</i>).</div><p>This operation models divisor-sum transformations. Mobius inversion says if:</p><div class="mathblock"><i>F</i>(<i>n</i>)=&sum;<sub><i>d</i>&#8739; <i>n</i></sub><i>f</i>(<i>d</i>),</div><p>then:</p><div class="mathblock"><i>f</i>(<i>n</i>)=&sum;<sub><i>d</i>&#8739; <i>n</i></sub>&mu;(<i>d</i>)<i>F</i>(<i>n</i>/<i>d</i>).</div><p>This is not magic; it follows from convolution with the identity that the sum of Mobius over divisors is zero except at <code>1</code>.</p></section>
+<section class="card" id="decision-guide"><h2>Decision guide</h2><p>Use this topic when the problem statement contains clues matching the mathematical object taught here. Do not decide by keywords alone; first translate the story into equations, divisibility, remainders, primes, or counting constraints.</p><div style="overflow-x:auto;margin:10px 0"><table><thead><tr><th>Question to ask</th><th>Why it matters</th></tr></thead><tbody><tr><td>Is the problem asking for existence, construction, counting, or optimization?</td><td>The same formula may solve existence but not counting.</td></tr><tr><td>Are variables required to be integers?</td><td>Integer constraints create gcd, modulo, and divisibility conditions.</td></tr><tr><td>Can values be negative?</td><td>C++ modulo and formula bounds may change.</td></tr><tr><td>Can multiplication overflow <code>long long</code>?</td><td>Use <code>__int128</code> before taking modulo.</td></tr><tr><td>Is the modulus prime?</td><td>Prime modulus allows tools that composite modulus may not allow.</td></tr><tr><td>Are there many queries?</td><td>Precomputation may be better than per-query computation.</td></tr></tbody></table></div></section>
+<section class="card" id="problem-based-learning"><h2>Problem-based learning</h2><p>For each problem below, the goal is not only to get accepted. The goal is to identify the abstraction, write the equations, select the right invariant, and then use the template safely.</p><div style="overflow-x:auto;margin:10px 0"><table><thead><tr><th>Problem</th><th>Why it is here</th><th>VJudge</th></tr></thead><tbody><tr><td>Codeforces 547C</td><td>Practice the main modeling decision of this tutorial.</td><td><a href="https://vjudge.net/problem/CodeForces-547C" target="_blank" rel="noopener">https://vjudge.net/problem/CodeForces-547C</a></td></tr><tr><td>HDU 4135</td><td>Practice the main modeling decision of this tutorial.</td><td><a href="https://vjudge.net/problem/HDU-4135" target="_blank" rel="noopener">https://vjudge.net/problem/HDU-4135</a></td></tr><tr><td>UVA 10325</td><td>Practice the main modeling decision of this tutorial.</td><td><a href="https://vjudge.net/problem/UVA-10325" target="_blank" rel="noopener">https://vjudge.net/problem/UVA-10325</a></td></tr></tbody></table></div><h3>How to study each problem</h3><p>For every problem, write the following before coding:</p><pre class="noteblock">1. What is the mathematical object?
+2. What are the variables?
+3. What constraints are integer constraints?
+4. Which formula applies, and why has it been proved?
+5. Which edge case can break the formula?
+6. What is the maximum value, and can multiplication overflow?</pre></section>
+<section class="card" id="missing-ideas-and-extensions"><h2>Missing ideas and extensions</h2><p>The master template in this file is intentionally the main contest-ready version. After mastering it, study these extensions:</p><ul><li>randomized stress testing against brute force for small values;</li><li>overflow-safe implementations using <code>__int128</code> or arbitrary precision;</li><li>multiple-query versions using precomputation;</li><li>proof-writing practice: restate every formula from definitions;</li><li>problem-specific optimizations when constraints are much larger than the template target.</li></ul></section>
+<section class="card" id="final-summary"><h2>Final summary</h2><p>The important skill is not memorizing the final code. The important skill is knowing why each line is forced by a definition, lemma, invariant, or derived formula. When the problem changes, this understanding tells you exactly what part of the template may be reused and what part must be adapted.</p></section>
+<section class="card" id="full-derivation-repair-pass-mobius-from-subsets"><h2>Full Derivation Repair Pass — Mobius from Subsets and Inversion from Convolution</h2><p>This section adds the missing proof chain behind Mobius inversion.</p></section>
+<section class="card" id="a-definition-of-mobius-function"><h2>A. Definition of Mobius function</h2><div class="mathblock">&mu;(1)=1.</div><p>For <span class="math"><i>n</i>&gt;1</span>:</p><div class="mathblock">&mu;(<i>n</i>)=0</div><p>if <span class="math"><i>n</i></span> has a squared prime factor.</p><p>If <span class="math"><i>n</i></span> is a product of <span class="math"><i>k</i></span> distinct primes, then:</p><div class="mathblock">&mu;(<i>n</i>)=(-1)<sup><i>k</i></sup>.</div></section>
+<section class="card" id="b-key-identity"><h2>B. Key identity</h2><p>We prove:</p><div class="mathblock">&sum;<sub><i>d</i>&#8739; <i>n</i></sub>&mu;(<i>d</i>)= <span class="cases"><span class="casesbrace">{</span><span class="casesrows"><span class="casesrow"><span class="casescell"> 1,</span><span class="casescell"><i>n</i>=1,</span></span><span class="casesrow"><span class="casescell"> 0,</span><span class="casescell"><i>n</i>&gt;1. </span></span></span></span></div><p>If <span class="math"><i>n</i>=1</span>, the only divisor is <span class="math">1</span>, so the sum is <span class="math">&mu;(1)=1</span>.</p><p>Now let <span class="math"><i>n</i>&gt;1</span>, with distinct prime factors:</p><div class="mathblock"><i>p</i><sub>1</sub>,<i>p</i><sub>2</sub>,&hellip;,<i>p</i><sub><i>k</i></sub>.</div><p>Only square-free divisors contribute, because non-square-free divisors have Mobius value zero.</p><p>A square-free divisor corresponds to choosing a subset of these <span class="math"><i>k</i></span> primes. If the subset has size <span class="math"><i>j</i></span>, its Mobius value is <span class="math">(-1)<sup><i>j</i></sup></span>, and the number of such subsets is <span class="math"><span class="binom"><span class="binp">(</span><span class="binstack"><span><i>k</i></span><span><i>j</i></span></span><span class="binp">)</span></span></span>.</p><p>So:</p><div class="mathblock">&sum;<sub><i>d</i>&#8739; <i>n</i></sub>&mu;(<i>d</i>)=&sum;<sub><i>j</i>=0</sub><sup><i>k</i></sup><span class="binom"><span class="binp">(</span><span class="binstack"><span><i>k</i></span><span><i>j</i></span></span><span class="binp">)</span></span>(-1)<sup><i>j</i></sup>.</div><p>By the binomial theorem:</p><div class="mathblock">&sum;<sub><i>j</i>=0</sub><sup><i>k</i></sup><span class="binom"><span class="binp">(</span><span class="binstack"><span><i>k</i></span><span><i>j</i></span></span><span class="binp">)</span></span>(-1)<sup><i>j</i></sup>=(1-1)<sup><i>k</i></sup>=0.</div><p>So the identity is proved.</p></section>
+<section class="card" id="c-mobius-inversion-proof"><h2>C. Mobius inversion proof</h2><p>Assume:</p><div class="mathblock"><i>F</i>(<i>n</i>)=&sum;<sub><i>d</i>&#8739; <i>n</i></sub><i>f</i>(<i>d</i>).</div><p>We claim:</p><div class="mathblock"><i>f</i>(<i>n</i>)=&sum;<sub><i>d</i>&#8739; <i>n</i></sub>&mu;(<i>d</i>)<i>F</i>(<i>n</i>/<i>d</i>).</div><p>Substitute the definition of <span class="math"><i>F</i></span>:</p><div class="mathblock">&sum;<sub><i>d</i>&#8739; <i>n</i></sub>&mu;(<i>d</i>)<i>F</i>(<i>n</i>/<i>d</i>) = &sum;<sub><i>d</i>&#8739; <i>n</i></sub>&mu;(<i>d</i>)&sum;<sub><i>e</i>&#8739; <i>n</i>/<i>d</i></sub><i>f</i>(<i>e</i>).</div><p>The condition <span class="math"><i>d</i>&#8739; <i>n</i></span> and <span class="math"><i>e</i>&#8739; <i>n</i>/<i>d</i></span> is equivalent to <span class="math"><i>d</i><i>e</i>&#8739; <i>n</i></span>. Reorder by <span class="math"><i>e</i></span>:</p><div class="mathblock">= &sum;<sub><i>e</i>&#8739; <i>n</i></sub><i>f</i>(<i>e</i>)&sum;<sub><i>d</i>&#8739; <i>n</i>/<i>e</i></sub>&mu;(<i>d</i>).</div><p>By the key identity, the inner sum is <span class="math">1</span> only when <span class="math"><i>n</i>/<i>e</i>=1</span>, i.e. <span class="math"><i>e</i>=<i>n</i></span>, and <span class="math">0</span> otherwise. Therefore the whole expression becomes:</p><div class="mathblock"><i>f</i>(<i>n</i>).</div></section>
+<section class="card" id="d-dirichlet-convolution"><h2>D. Dirichlet convolution</h2><p>Define:</p><div class="mathblock">(<i>f</i>*<i>g</i>)(<i>n</i>)=&sum;<sub><i>d</i>&#8739; <i>n</i></sub><i>f</i>(<i>d</i>)<i>g</i>(<i>n</i>/<i>d</i>).</div><p>Let <span class="math">1(<i>n</i>)=1</span> for all <span class="math"><i>n</i></span>. Then:</p><div class="mathblock"><i>F</i>=<i>f</i>*1.</div><p>Mobius is the inverse of the constant-one function under convolution:</p><div class="mathblock">&mu;*1=&epsilon;,</div><p>where <span class="math">&epsilon;(1)=1</span> and <span class="math">&epsilon;(<i>n</i>)=0</span> for <span class="math"><i>n</i>&gt;1</span>.</p><p>So:</p><div class="mathblock"><i>F</i>=<i>f</i>*1 &rArr; <i>f</i>=<i>F</i>*&mu;.</div></section>
+<section class="contactSection" id="contact">
+<h2>Contact Information</h2>
+<p style="margin:14px 0 10px;font-size:24px;font-weight:800;color:var(--muted)">Have questions or feedback? Reach us at:</p>
+<div class="contactInfo">
+&#128231; <a href="mailto:coach@coach-academy.net">coach@coach-academy.net</a> &mdash; Dr. Mohamed Mahmoud Abd El-Wahab (The Coach)<br/>
+&#128231; <a href="mailto:a.ashraf@coach-academy.net">a.ashraf@coach-academy.net</a> &mdash; Ashraf
+</div>
+<p style="margin-top:16px;font-size:21px;font-weight:750;color:var(--muted)">We are here to help you master number theory from first principles.</p>
+</section>
+<div class="page-footer">
+<div class="footer-brand">Coach Academy</div>
+<div class="footer-by">Prepared by The Coach (Dr. Wahab) &amp; Ashraf</div>
+<div style="font-size:15px;font-weight:700;color:var(--muted)">&copy; 2025 All rights reserved. All content is the property of Coach Academy.</div>
+</div>
+</main>
+</div><!-- end .app -->
+<div class="tooltip" id="tooltip"></div>
+<script>
+
+const $ = s => document.querySelector(s);
+const $$ = s => [...document.querySelectorAll(s)];
+const app = $('#app'), sidebar = $('#sidebar'), overlay = $('#sidebarOverlay');
+const toggle = $('#sidebarToggle');
+const themeSwitch = $('#themeSwitch');
+
+(function initTheme() {
+  const saved = localStorage.getItem('ca-theme');
+  let theme = 'light';
+  if (saved === 'dark' || saved === 'light') {
+    theme = saved;
+  } else if (window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches) {
+    theme = 'dark';
+  }
+  document.body.setAttribute('data-theme', theme);
+  themeSwitch.setAttribute('aria-checked', String(theme === 'dark'));
+})();
+
+function toggleTheme() {
+  const isDark = document.body.getAttribute('data-theme') === 'dark';
+  const next = isDark ? 'light' : 'dark';
+  document.body.setAttribute('data-theme', next);
+  themeSwitch.setAttribute('aria-checked', String(next === 'dark'));
+  localStorage.setItem('ca-theme', next);
+}
+themeSwitch.addEventListener('click', toggleTheme);
+themeSwitch.addEventListener('keydown', e => {
+  if (e.key === ' ' || e.key === 'Enter') { e.preventDefault(); toggleTheme(); }
+});
+
+function isNarrow() { return window.innerWidth <= 1400; }
+function syncSidebar(open) {
+  sidebar.classList.toggle('collapsed', !open);
+  toggle.classList.toggle('open', open);
+  toggle.setAttribute('aria-expanded', String(open));
+  if (isNarrow()) {
+    app.classList.add('sidebar-hidden');
+    overlay.classList.toggle('show', open);
+  } else {
+    app.classList.toggle('sidebar-hidden', !open);
+    overlay.classList.remove('show');
+  }
+}
+syncSidebar(!isNarrow());
+window.addEventListener('resize', () => { syncSidebar(!isNarrow()); });
+toggle.addEventListener('click', () => {
+  const opening = sidebar.classList.contains('collapsed');
+  syncSidebar(opening);
+});
+overlay.addEventListener('click', () => { syncSidebar(false); });
+document.addEventListener('keydown', e => {
+  if (e.key === 'Escape' && isNarrow() && !sidebar.classList.contains('collapsed')) {
+    syncSidebar(false);
+  }
+});
+
+const navLinks = $$('.navlink');
+const sections = $$('section[id]');
+const io = new IntersectionObserver(entries => {
+  entries.forEach(e => {
+    if (e.isIntersecting) {
+      navLinks.forEach(a => a.classList.remove('active'));
+      const a = document.querySelector(`.navlink[href="#${e.target.id}"]`);
+      if (a) a.classList.add('active');
+    }
+  });
+}, { rootMargin: '-30% 0px -60% 0px' });
+sections.forEach(s => io.observe(s));
+
+</script>
+</body>
+</html>

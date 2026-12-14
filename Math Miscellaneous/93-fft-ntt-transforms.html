@@ -1,0 +1,724 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1"/>
+<title>Coach Academy — Math 04 · FFT, NTT & Transforms</title>
+<style>
+  :root{
+    --bg:#f7f8fb; --panel:#ffffff; --panel2:#f1f4ff;
+    --text:#0b1220; --muted:#334155; --border:#d6d9e6;
+    --accent:#1e40af; --accent2:#2563eb;
+    --good:#0f766e; --warn:#b45309; --bad:#b91c1c;
+    --codebg:#0b1220; --codetext:#e5e7eb;
+    --shadow:0 12px 30px rgba(2,6,23,.12);
+    --chip:#e8edff; --link:#1d4ed8;
+    --focus:0 0 0 6px rgba(37,99,235,.22);
+    --fs-base:26px; --fs-sm:22px;
+    --fs-h1:54px; --fs-h2:38px; --fs-h3:30px;
+    --radius:18px;
+    --hl-node: rgba(37,99,235,.30);
+    --hl-edge: rgba(180,83,9,.30);
+    --hl-cell: rgba(15,118,110,.30);
+  }
+  [data-theme="dark"]{
+    --bg:#070a12; --panel:#0c1220; --panel2:#0b162f;
+    --text:#f1f5ff; --muted:#cbd5ff; --border:#24304c;
+    --accent:#7aa2ff; --accent2:#4f8cff;
+    --good:#34d399; --warn:#fbbf24; --bad:#fb7185;
+    --codebg:#050812; --codetext:#e5e7eb;
+    --shadow:0 18px 40px rgba(0,0,0,.5);
+    --chip:#0f2347; --link:#93c5fd;
+    --focus:0 0 0 6px rgba(99,102,241,.28);
+    --hl-node: rgba(79,140,255,.25);
+    --hl-edge: rgba(251,191,36,.25);
+    --hl-cell: rgba(52,211,153,.20);
+  }
+  *{box-sizing:border-box} html,body{height:100%}
+  body{margin:0;font-family:system-ui,-apple-system,Segoe UI,Roboto,Arial,sans-serif;font-size:var(--fs-base);line-height:1.35;background:var(--bg);color:var(--text);}
+  a{color:var(--link);text-decoration:none} a:hover{text-decoration:underline}
+  .app{display:grid;grid-template-columns:420px 1fr;height:100vh;}
+  .sidebar{background:linear-gradient(180deg,var(--panel2),var(--panel));border-right:3px solid var(--border);padding:22px 18px;overflow:auto;transition:transform .45s cubic-bezier(.4,0,.2,1), opacity .35s ease;z-index:150;}
+  .content{overflow:auto;padding:26px 30px 90px;}
+  .brand{display:flex;align-items:center;gap:14px;padding:10px 10px 18px;border-bottom:3px solid var(--border);position:sticky;top:0;background:linear-gradient(180deg,var(--panel2),var(--panel));z-index:5;}
+  .logoBox{width:72px;height:72px;border-radius:18px;background:#0B2D72;box-shadow:var(--shadow);border:2px solid rgba(255,255,255,.18);display:flex;align-items:center;justify-content:center;color:white;font-weight:900;font-size:28px;flex:0 0 auto;user-select:none;overflow:hidden;padding:0;}
+  .brandTitle{display:flex;flex-direction:column;gap:4px;min-width:0;}
+  .brandTitle .t1{font-weight:900;font-size:30px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+  .brandTitle .t2{font-size:var(--fs-sm);color:var(--muted);font-weight:700;}
+  .by-line{font-size:15px; font-weight:800; color:var(--muted);margin-top:2px; letter-spacing:.03em;}
+  .nav{padding:14px 6px 0;}
+  .nav .groupTitle{font-weight:900;color:var(--muted);margin:16px 8px 10px;text-transform:uppercase;letter-spacing:.06em;font-size:18px;}
+  .nav a{display:block;padding:12px 14px;border-radius:14px;border:2px solid transparent;font-weight:800;color:var(--text);margin:6px 6px;background:rgba(0,0,0,0);}
+  .nav a small{display:block;font-weight:700;color:var(--muted);font-size:18px;margin-top:2px;}
+  .nav a.active{border-color:rgba(37,99,235,.35);background:rgba(37,99,235,.10);box-shadow:0 8px 18px rgba(37,99,235,.12);}
+  .sub{margin-left:18px;border-left:3px dashed rgba(37,99,235,.35);padding-left:8px;}
+  .sub a{font-weight:800;font-size:22px;padding:10px 12px;}
+  .topbar{display:flex;align-items:center;justify-content:space-between;gap:18px;flex-wrap:wrap;margin-bottom:18px;}
+  h1{margin:4px 0 0;font-size:var(--fs-h1);letter-spacing:-.02em;line-height:1.05;}
+  .subtitle{color:var(--muted);font-weight:750;font-size:24px;margin-top:8px;max-width:1200px;}
+  .btnRow{display:flex;align-items:center;gap:12px;flex-wrap:wrap;}
+  .btn{border:3px solid var(--border);background:var(--panel);color:var(--text);padding:14px 18px;border-radius:16px;font-weight:900;cursor:pointer;font-size:22px;box-shadow:0 10px 22px rgba(2,6,23,.08);user-select:none;}
+  .pill{display:inline-flex;align-items:center;gap:10px;border:3px solid var(--border);background:var(--panel);padding:10px 14px;border-radius:999px;font-weight:900;font-size:20px;}
+  .switch{width:72px;height:40px;border-radius:999px;border:3px solid var(--border);background:var(--panel2);position:relative;cursor:pointer;flex:0 0 auto;outline:none;}
+  .switch:focus-visible{box-shadow:var(--focus);}
+  .switch::after{content:"";position:absolute;top:4px;left:4px;width:28px;height:28px;border-radius:50%;background:linear-gradient(180deg,var(--accent2),var(--accent));transition:all .2s ease;box-shadow:0 10px 22px rgba(37,99,235,.22);}
+  [data-theme="dark"] .switch::after{left:36px;}
+  .card{background:var(--panel);border:3px solid var(--border);border-radius:var(--radius);padding:18px 18px 16px;box-shadow:var(--shadow);margin:18px 0;}
+  .card h2{margin:0 0 10px;font-size:var(--fs-h2);letter-spacing:-.02em;}
+  .card h3{margin:18px 0 10px;font-size:var(--fs-h3);letter-spacing:-.01em;}
+  .grid2{display:grid;grid-template-columns:1fr 1fr;gap:18px;}
+  .grid3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:18px;}
+  @media(max-width:1400px){.app{grid-template-columns:1fr}.grid2,.grid3{grid-template-columns:1fr}}
+  .note{color:var(--muted);font-weight:750;font-size:22px;}
+  .chips{display:flex;flex-wrap:wrap;gap:10px;margin:10px 0 0;}
+  .chip{background:var(--chip);border:2px solid rgba(37,99,235,.18);padding:8px 12px;border-radius:999px;font-weight:900;font-size:18px;}
+  .chip.good{background:rgba(15,118,110,.12);border-color:rgba(15,118,110,.30);color:var(--good);}
+  .chip.warn{background:rgba(180,83,9,.12);border-color:rgba(180,83,9,.30);color:var(--warn);}
+  .chip.bad{background:rgba(185,28,28,.12);border-color:rgba(185,28,28,.30);color:var(--bad);}
+  details{border-radius:var(--radius);border:3px solid var(--border);background:var(--panel);box-shadow:var(--shadow);margin:18px 0;overflow:hidden;}
+  summary{list-style:none;cursor:pointer;padding:16px 18px;font-weight:950;font-size:28px;display:flex;align-items:center;justify-content:space-between;gap:16px;background:linear-gradient(180deg,rgba(37,99,235,.10),rgba(37,99,235,.02));}
+  summary::-webkit-details-marker{display:none}
+  summary .rightHint{font-size:20px;color:var(--muted);font-weight:850;}
+  .detailsBody{padding:16px 18px 18px;}
+  pre{margin:12px 0 0;background:var(--codebg);color:var(--codetext);border-radius:18px;padding:16px;overflow:auto;border:2px solid rgba(255,255,255,.10);font-size:19px;line-height:1.5;}
+  code{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace}
+  .inlineCode{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;background:var(--panel2);border:2px solid var(--border);border-radius:8px;padding:2px 8px;font-size:22px;font-weight:900;}
+  .diagramWrap{border-radius:18px;border:3px solid var(--border);background:linear-gradient(180deg,rgba(37,99,235,.06),rgba(0,0,0,0));padding:14px;}
+  .diagramHeader{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-bottom:10px;}
+  .diagramTitle{font-weight:950;font-size:24px;}
+  svg.graphsvg{width:100%;height:440px;border-radius:16px;background:rgba(0,0,0,0);color:var(--accent2);}
+  table{width:100%;border-collapse:separate;border-spacing:0;overflow:hidden;border-radius:18px;border:3px solid var(--border);margin-top:10px;font-weight:850;font-size:20px;}
+  th,td{padding:11px 12px;border-bottom:2px solid var(--border);vertical-align:top;}
+  th{background:rgba(37,99,235,.10);font-weight:950;}
+  tr:last-child td{border-bottom:none}
+  section{scroll-margin-top:16px}
+  .sidebar-toggle{position:fixed; top:18px; left:18px; z-index:200; width:48px; height:48px; border-radius:12px; border:2.5px solid var(--border); background:var(--panel); color:var(--text); display:flex; align-items:center; justify-content:center; cursor:pointer; box-shadow:0 4px 16px rgba(0,0,0,.12); transition:all .35s cubic-bezier(.4,0,.2,1); user-select:none; padding:0;}
+  .sidebar-toggle:hover{background:linear-gradient(135deg,var(--accent2),var(--accent));color:white;border-color:rgba(255,255,255,.2);box-shadow:0 6px 24px rgba(37,99,235,.3);transform:scale(1.06);}
+  .burger-icon{width:22px; height:16px; position:relative;display:flex; flex-direction:column; justify-content:space-between;}
+  .burger-icon span{display:block; height:2.5px; width:100%; background:currentColor; border-radius:2px; transition:all .35s cubic-bezier(.4,0,.2,1); transform-origin:center;}
+  .sidebar-toggle.open .burger-icon span:nth-child(1){transform:translateY(6.75px) rotate(45deg);}
+  .sidebar-toggle.open .burger-icon span:nth-child(2){opacity:0; transform:scaleX(0);}
+  .sidebar-toggle.open .burger-icon span:nth-child(3){transform:translateY(-6.75px) rotate(-45deg);}
+  .sidebar.collapsed{transform:translateX(-100%);opacity:0;pointer-events:none;}
+  .sidebar-overlay{position:fixed; inset:0; z-index:140;background:rgba(0,0,0,.35);backdrop-filter:blur(3px);opacity:0; pointer-events:none;transition:opacity .35s ease;}
+  .sidebar-overlay.show{opacity:1; pointer-events:auto;}
+  .app.sidebar-hidden{grid-template-columns:1fr !important;}
+  .app.sidebar-hidden .sidebar{position:fixed; top:0; left:0; bottom:0; width:420px;border-right:3px solid var(--border);}
+  .app.sidebar-hidden .sidebar:not(.collapsed){transform:translateX(0); opacity:1; pointer-events:auto;box-shadow:20px 0 60px rgba(0,0,0,.35);}
+  .app.sidebar-hidden .content{padding-top:80px;}
+  .sidebar-footer{margin-top:20px;padding-top:16px;border-top:3px solid var(--border);text-align:center;}
+  .sidebar-footer .sf-text{font-size:14px;font-weight:800;color:var(--muted);line-height:1.4;}
+  .statusPanel{border:3px solid var(--border);border-radius:16px;padding:14px 16px;background:linear-gradient(180deg,rgba(37,99,235,.06),rgba(0,0,0,0));font-weight:850;}
+  .callout{border-left:6px solid var(--accent2);background:rgba(37,99,235,.06);padding:12px 16px;border-radius:0 12px 12px 0;margin:14px 0;font-weight:800;}
+  .callout.good{border-left-color:var(--good);background:rgba(15,118,110,.07);}
+  .callout.warn{border-left-color:var(--warn);background:rgba(180,83,9,.07);}
+  .callout.bad{border-left-color:var(--bad);background:rgba(185,28,28,.07);}
+  .twoCol{display:grid;grid-template-columns:1.1fr 1fr;gap:18px;}
+  @media(max-width:1400px){.twoCol{grid-template-columns:1fr;}}
+  ul.checklist{list-style:none;padding:0;margin:0;}
+  ul.checklist li{padding:10px 12px;border-radius:12px;margin:6px 0;background:var(--panel2);border:2px solid var(--border);font-weight:800;}
+  ul.checklist li::before{content:"✓ ";color:var(--good);font-weight:950;margin-right:4px;}
+  .lineExp{display:grid;grid-template-columns:60px 1.4fr 2fr;gap:0;border:3px solid var(--border);border-radius:16px;overflow:hidden;margin-top:12px;font-size:18px;}
+  .lineExp > div{padding:10px 12px;border-bottom:2px solid var(--border);}
+  .lineExp .lh{background:rgba(37,99,235,.10);font-weight:950;}
+  .lineExp .lineNo{background:var(--codebg);color:var(--codetext);font-family:ui-monospace,monospace;font-weight:900;text-align:center;}
+  .lineExp .lineCode{background:var(--panel2);font-family:ui-monospace,monospace;font-weight:850;}
+  .lineExp .lineExpl{background:var(--panel);font-weight:750;}
+  .lineExp > div:last-child, .lineExp > div:nth-last-child(2), .lineExp > div:nth-last-child(3){border-bottom:none;}
+  .miniBtn{border:3px solid var(--border);background:var(--panel);color:var(--text);padding:8px 14px;border-radius:12px;font-weight:950;cursor:pointer;font-size:18px;user-select:none;}
+  .miniBtn.active{background:linear-gradient(180deg,var(--accent2),var(--accent));color:white;border-color:rgba(255,255,255,.18);}
+  .contactBlock{margin-top:24px;padding:22px 20px;border-top:3px solid var(--border);text-align:center;}
+  .contactBlock .cb-brand{font-weight:950;font-size:24px;color:var(--accent2);margin-bottom:6px;}
+  .contactBlock .cb-by{font-weight:850;font-size:19px;color:var(--muted);margin-bottom:10px;}
+  .contactBlock .cb-mail{font-size:18px;font-weight:850;margin:4px 0;}
+  .contactBlock .cb-note{font-size:16px;font-weight:750;color:var(--muted);margin-top:8px;}
+</style>
+<style>
+.mathfig{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;white-space:pre;overflow-x:auto;
+  background:var(--panel2);border:2px solid var(--border);border-left:6px solid var(--accent2);
+  border-radius:0 12px 12px 0;padding:12px 16px;margin:14px 0;font-size:18px;line-height:1.5;color:var(--text);}
+.figcap{font-size:15px;font-weight:800;color:var(--muted);margin:-6px 0 14px 2px;}
+.ix{border:3px solid var(--border);border-radius:16px;background:linear-gradient(180deg,rgba(37,99,235,.06),rgba(0,0,0,0));padding:16px;margin:16px 0;}
+.ix h4{margin:0 0 10px;font-size:22px;font-weight:950;color:var(--accent);}
+.ix .row{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin:8px 0;}
+.ix button{font:inherit;font-weight:800;cursor:pointer;border:2px solid var(--border);border-radius:10px;
+  background:var(--panel);color:var(--text);padding:8px 14px;transition:all .15s;}
+.ix button:hover{background:linear-gradient(135deg,var(--accent2),var(--accent));color:#fff;border-color:transparent;}
+.ix input[type=number],.ix input[type=text]{font:inherit;width:88px;padding:6px 8px;border:2px solid var(--border);
+  border-radius:8px;background:var(--panel);color:var(--text);}
+.ix .out{font-family:ui-monospace,Consolas,monospace;font-size:18px;font-weight:800;background:var(--panel2);
+  border:2px solid var(--border);border-radius:10px;padding:10px 14px;margin-top:8px;white-space:pre-wrap;}
+.ix .hint{font-size:15px;color:var(--muted);font-weight:700;}
+</style>
+</head>
+<body data-theme="light">
+
+<svg width="0" height="0" style="position:absolute;left:-9999px;top:-9999px;overflow:hidden" aria-hidden="true" focusable="false">
+  <defs><marker id="arrow1" markerWidth="14" markerHeight="14" refX="10" refY="5" orient="auto" markerUnits="strokeWidth">
+    <path d="M0,0 L10,5 L0,10 z" fill="currentColor"></path></marker></defs>
+</svg>
+
+<button aria-label="Toggle sidebar" aria-controls="sidebar" aria-expanded="true" class="sidebar-toggle" id="sidebarToggle" title="Toggle Menu">
+  <div class="burger-icon"><span></span><span></span><span></span></div>
+</button>
+<div class="sidebar-overlay" id="sidebarOverlay"></div>
+<div class="app" id="app">
+<aside class="sidebar" id="sidebar">
+  <div class="brand">
+    <div class="logoBox">🌊</div>
+    <div class="brandTitle">
+      <div class="t1">Coach Academy</div>
+      <div class="t2">Math 04 · FFT, NTT &amp; Transforms</div>
+      <div class="by-line">Prepared by The Coach (Dr. Wahab) &amp; Ashraf</div>
+    </div>
+  </div>
+<nav class="nav">
+<div class="groupTitle">Foundations</div>
+<a href="#overview" id="nav-overview">Overview</a>
+<a href="#problem-definition" id="nav-problem-definition">Problem definition</a>
+<a href="#intuition-from-zero" id="nav-intuition-from-zero">Intuition from zero</a>
+<a href="#why-fft-works-values-instead-of-coefficients" id="nav-why-fft-works-values-instead-of-coefficients">Why FFT works: values instead of coefficients</a>
+<a href="#visual-mental-model" id="nav-visual-mental-model">Visual mental model</a>
+<div class="groupTitle">Method &amp; Proof</div>
+<a href="#abstraction" id="nav-abstraction">Abstraction</a>
+<a href="#recursive-fft-using-std-valarray-and-slice" id="nav-recursive-fft-using-std-valarray-and-slice">Recursive FFT using `std::valarray` and `slice`</a>
+<a href="#iterative-fft-using-bit-reversal" id="nav-iterative-fft-using-bit-reversal">Iterative FFT using bit-reversal</a>
+<a href="#optimized-modular-ntt" id="nav-optimized-modular-ntt">Optimized modular NTT</a>
+<a href="#generating-functions" id="nav-generating-functions">Generating functions</a>
+<a href="#subset-sum-using-generating-functions" id="nav-subset-sum-using-generating-functions">Subset sum using generating functions</a>
+<div class="groupTitle">Implementation</div>
+<a href="#fwht-convolution-where-the-operation-is-xor-or" id="nav-fwht-convolution-where-the-operation-is-xor-or">FWHT: convolution where the operation is XOR/OR/AND</a>
+<a href="#online-convolution" id="nav-online-convolution">Online convolution</a>
+<a href="#decision-guide" id="nav-decision-guide">Decision guide</a>
+<a href="#pitfalls" id="nav-pitfalls">Pitfalls</a>
+<a href="#when-not-to-use-these-transforms" id="nav-when-not-to-use-these-transforms">When NOT to use these transforms</a>
+<a href="#edge-case-audit" id="nav-edge-case-audit">Edge-case audit</a>
+<div class="groupTitle">Practice &amp; Reference</div>
+<a href="#recognition-rules" id="nav-recognition-rules">Recognition rules</a>
+<a href="#practice-problems" id="nav-practice-problems">Practice problems</a>
+<a href="#final-summary" id="nav-final-summary">Final summary</a>
+<a href="#decision-recognition-guide" id="nav-decision-recognition-guide">Decision &amp; Recognition Guide</a>
+<a href="#final-summary-2" id="nav-final-summary-2">Final Summary</a>
+<a href="#contact" id="nav-contact">Footer / Contact</a>
+</nav>
+  <div class="sidebar-footer">
+    <div style="width:44px;height:44px;border-radius:12px;margin:0 auto 8px;background:#0B2D72;border:2px solid rgba(255,255,255,.18);display:flex;align-items:center;justify-content:center;font-size:24px;">🌊</div>
+    <div class="sf-text">Coach Academy · Math 04 · FFT, NTT &amp; Transforms<br/>Prepared by The Coach (Dr. Wahab) &amp; Ashraf</div>
+    <div style="margin-top:8px;display:flex;flex-direction:column;gap:4px;">
+      <a href="mailto:coach@coach-academy.net" style="color:var(--accent2);font-weight:800;font-size:13px;text-decoration:none;display:block;">coach@coach-academy.net</a>
+      <a href="mailto:a.ashraf@coach-academy.net" style="color:var(--accent2);font-weight:800;font-size:13px;text-decoration:none;display:block;">a.ashraf@coach-academy.net</a>
+    </div>
+  </div>
+</aside>
+
+<main class="content">
+  <div class="topbar">
+    <div style="display:flex;align-items:center;gap:18px;">
+      <div style="width:64px;height:64px;border-radius:16px;background:#0B2D72;box-shadow:var(--shadow);border:2px solid rgba(255,255,255,.18);display:flex;align-items:center;justify-content:center;flex:0 0 auto;">
+        <span style="font-size:34px;line-height:1;">🌊</span>
+      </div>
+      <div>
+        <div style="font-size:15px;font-weight:900;color:var(--muted);text-transform:uppercase;letter-spacing:.07em;margin-bottom:2px;">Coach Academy · Math Miscellaneous · Transforms</div>
+        <h1>Math 04 — FFT, NTT, Generating Functions &amp; FWHT</h1>
+        <div class="subtitle">Multiplying polynomials (and counting with them) becomes fast once you describe a polynomial by its values at clever points instead of its coefficients.</div>
+      </div>
+    </div>
+    <div class="btnRow">
+      <label class="pill"><span style="font-size:20px">🌙</span>
+        <div class="switch" id="themeSwitch" role="switch" aria-checked="false" aria-label="Toggle dark mode" tabindex="0" title="Toggle dark mode"></div>
+      </label>
+    </div>
+  </div>
+
+<section class="card" id="overview"><h2>Overview</h2><div class="callout"><b>No math background needed.</b> A polynomial can be written two ways: as a list of coefficients, or as its value at several points. Multiplying is slow in the first form and instant in the second. FFT is just a fast translator between the two forms.</div><p>Topics covered:</p><ul><li><b>FFT / NTT convolution</b> — the multiplication engine</li><li><b>Generating Functions</b> — S tier modeling technique</li><li><b>Fast Walsh–Hadamard Transform / FWHT</b> — S tier bitwise convolution</li><li><b>Online FFT / NTT</b> — A tier convolution when values arrive gradually</li><li><b>Subset Sum using Generating Functions</b> — A tier application</li></ul><p>This tutorial is deliberately ordered from the easiest mental model to the advanced tools:</p><pre class="mathfig">1. What convolution means
+2. Recursive FFT with std::valarray + slice
+3. Iterative FFT with bit-reversal
+4. Iterative modular NTT for CP
+5. Generating functions as a modeling language
+6. Subset sum using generating functions
+7. FWHT for XOR / OR / AND convolution
+8. Online convolution</pre><p>The reason FFT comes early is simple: generating functions often multiply polynomials, and FFT/NTT is the tool that makes this multiplication fast.</p></section>
+<section class="card" id="problem-definition"><h2>Problem definition</h2><p>Suppose we have two polynomials:</p><pre class="mathfig">A(x) = a0 + a1 x + a2 x^2 + ...
+B(x) = b0 + b1 x + b2 x^2 + ...</pre><p>Their product is:</p><pre class="mathfig">C(x) = A(x)B(x)</pre><p>The coefficient <span class="inlineCode">c[k]</span> of <span class="inlineCode">x^k</span> is:</p><pre class="mathfig">c[k] = a0*bk + a1*b(k-1) + a2*b(k-2) + ... + ak*b0</pre><p>In code:</p><pre class="mathfig">c[k] = sum over i+j=k of a[i] * b[j]</pre><p>This operation is called <b>convolution</b>.</p></section>
+<section class="card" id="intuition-from-zero"><h2>Intuition from zero</h2><p>Imagine <span class="inlineCode">A[i]</span> means:</p><pre class="mathfig">number of ways to make sum i using group A</pre><p>and <span class="inlineCode">B[j]</span> means:</p><pre class="mathfig">number of ways to make sum j using group B</pre><p>To make total sum <span class="inlineCode">k</span>, we may choose:</p><pre class="mathfig">i from group A
+k-i from group B</pre><p>So:</p><pre class="mathfig">ways[k] = sum A[i] * B[k-i]</pre><p>This is exactly polynomial multiplication.</p><p>Example:</p><pre class="mathfig">A = [1, 2, 3]  means  1 + 2x + 3x^2
+B = [4, 5, 6]  means  4 + 5x + 6x^2</pre><p>Then:</p><pre class="mathfig">c0 = 1*4 = 4
+c1 = 1*5 + 2*4 = 13
+c2 = 1*6 + 2*5 + 3*4 = 28
+c3 = 2*6 + 3*5 = 27
+c4 = 3*6 = 18</pre><p>So:</p><pre class="mathfig">C = [4, 13, 28, 27, 18]</pre><p>The naive method tries all pairs <span class="inlineCode">(i,j)</span>, so it costs:</p><pre class="mathfig">O(nm)</pre><p>FFT/NTT reduces this to roughly:</p><pre class="mathfig">O(n log n)</pre><p>where <span class="inlineCode">n</span> is the padded power-of-two size.</p></section>
+<section class="card" id="why-fft-works-values-instead-of-coefficients"><h2>Why FFT works: values instead of coefficients</h2><p>A polynomial can be described in two ways:</p><ol><li>by its coefficients;</li><li>by enough values at different points.</li></ol><p>Example:</p><pre class="mathfig">A(x) = 1 + 2x + 3x^2</pre><p>Coefficient form:</p><pre class="mathfig">[1, 2, 3]</pre><p>Value form at points <span class="inlineCode">0, 1, 2</span>:</p><pre class="mathfig">A(0) = 1
+A(1) = 6
+A(2) = 17</pre><p>If we know enough values, we can reconstruct the polynomial.</p><p>Now the key trick:</p><pre class="mathfig">C(x) = A(x)B(x)</pre><p>At any point <span class="inlineCode">t</span>:</p><pre class="mathfig">C(t) = A(t) * B(t)</pre><p>So multiplication becomes easy in value form:</p><pre class="mathfig">1. convert A coefficients to values
+2. convert B coefficients to values
+3. multiply values pointwise
+4. convert back to coefficients</pre><p>FFT is the fast way to do steps 1 and 4 using special complex roots of unity.</p><div class="diagramWrap"><div class="diagramHeader"><div class="diagramTitle">Diagram &middot; Roots of unity: the magic sample points</div></div>
+<svg class="graphsvg" viewBox="0 0 760 420" preserveAspectRatio="xMidYMid meet">
+<circle cx="380" cy="210" r="150" fill="none" stroke="var(--border)" stroke-width="2.5"/>
+<line x1="210" y1="210" x2="550" y2="210" stroke="var(--border)" stroke-width="1.5"/>
+<line x1="380" y1="40" x2="380" y2="380" stroke="var(--border)" stroke-width="1.5"/>
+<g fill="var(--accent2)">
+<circle cx="530" cy="210" r="7"/><circle cx="486" cy="104" r="7"/><circle cx="380" cy="60" r="7"/><circle cx="274" cy="104" r="7"/>
+<circle cx="230" cy="210" r="7"/><circle cx="274" cy="316" r="7"/><circle cx="380" cy="360" r="7"/><circle cx="486" cy="316" r="7"/>
+</g>
+<text x="540" y="205" font-size="15" font-weight="900" fill="var(--accent2)">1</text>
+<text x="120" y="70" font-size="18" font-weight="900" fill="var(--muted)">The n-th roots of unity: n evenly spaced points on the unit circle.</text>
+<text x="120" y="395" font-size="15" font-weight="800" fill="var(--muted)">Evaluating a polynomial at these magic points is what makes FFT fast.</text>
+</svg></div><div class="ix"><h4>Try it: n-th roots of unity</h4><div class="row">n = <input id="ruN" type="number" value="8"> <button onclick="ruGo()">list angles</button></div><div class="out" id="ruOut"></div><div class="hint">root k = ( cos(2&pi;k/n), sin(2&pi;k/n) ); they are spaced evenly by 360&deg;/n.</div></div></section>
+<section class="card" id="visual-mental-model"><h2>Visual mental model</h2><p>Think of a transform as changing glasses.</p><p>In coefficient glasses, multiplication is hard because every coefficient talks to many pairs:</p><pre class="mathfig">c[k] = all pairs i+j=k</pre><p>In value glasses, multiplication is easy because each point is independent:</p><pre class="mathfig">C(t) = A(t) * B(t)</pre><p>FFT/NTT is the fast machine that changes coefficient glasses into value glasses and back.</p><p>For FWHT, the same story holds, but the operation is not <span class="inlineCode">i+j</span>; it is <span class="inlineCode">i xor j</span>, <span class="inlineCode">i or j</span>, or <span class="inlineCode">i and j</span>. So FWHT is a different pair of glasses for bitmask operations.</p></section>
+<section class="card" id="abstraction"><h2>Abstraction</h2><p>All transform techniques in this file follow one pattern:</p><pre class="mathfig">original domain -&gt; transform domain -&gt; pointwise operation -&gt; inverse transform</pre><p>The only question is which operation the transform is designed for:</p><table><thead><tr><th>Desired combination</th><th>Correct transform</th></tr></thead><tbody><tr><td><span class="inlineCode">i + j</span></td><td>FFT / NTT</td></tr><tr><td><span class="inlineCode">i xor j</span></td><td>XOR FWHT</td></tr><tr><td><span class="inlineCode">i or j</span></td><td>OR FWHT</td></tr><tr><td><span class="inlineCode">i and j</span></td><td>AND FWHT</td></tr></tbody></table></section>
+<section class="card" id="recursive-fft-using-std-valarray-and-slice"><h2>Recursive FFT using `std::valarray` and `slice`</h2><p>This is the easiest implementation to understand.</p><h3>4.1 The even/odd split</h3><p>Let:</p><pre class="mathfig">A(x) = a0 + a1 x + a2 x^2 + a3 x^3 + ...</pre><p>Separate even-indexed and odd-indexed coefficients:</p><pre class="mathfig">even(x) = a0 + a2 x + a4 x^2 + ...
+odd(x)  = a1 + a3 x + a5 x^2 + ...</pre><p>Then:</p><pre class="mathfig">A(x) = even(x^2) + x * odd(x^2)</pre><p>Why?</p><pre class="mathfig">even(x^2) = a0 + a2 x^2 + a4 x^4 + ...
+x*odd(x^2) = a1 x + a3 x^3 + a5 x^5 + ...</pre><p>Adding them gives the original polynomial.</p><h3>4.2 Why this gives recursion</h3><p>FFT evaluates <span class="inlineCode">A</span> at roots of unity. If <span class="inlineCode">w</span> is an <span class="inlineCode">n</span>-th root of unity, then:</p><pre class="mathfig">(w^k)^2 = w^(2k)</pre><p>The squared points are only <span class="inlineCode">n/2</span> different values. Therefore we can evaluate <span class="inlineCode">even</span> and <span class="inlineCode">odd</span> recursively on half as many points.</p><h3>4.3 Why <span class="inlineCode">valarray + slice</span> is useful</h3><p><span class="inlineCode">std::valarray</span> can extract every second element:</p><pre><code>valarray&lt;cd&gt; even = a[slice(0, n / 2, 2)];
+valarray&lt;cd&gt; odd  = a[slice(1, n / 2, 2)];</code></pre><p>Meaning:</p><pre class="mathfig">a    = [a0, a1, a2, a3, a4, a5]
+even = [a0, a2, a4]
+odd  = [a1, a3, a5]</pre><p>This exactly matches the mathematical split.</p><h3>4.4 Correctness proof</h3><p><b>Invariant.</b> When <span class="inlineCode">fft(a, false)</span> is called on an array of size <span class="inlineCode">n</span>, after it returns, <span class="inlineCode">a[k]</span> equals the polynomial value at the <span class="inlineCode">k</span>-th <span class="inlineCode">n</span>-th root of unity.</p><p><b>Base case.</b> If <span class="inlineCode">n = 1</span>, the polynomial is constant. Its only value is its coefficient, so the invariant is true.</p><p><b>Induction step.</b> Assume the invariant is true for size <span class="inlineCode">n/2</span>. The recursive calls correctly evaluate the even polynomial and odd polynomial. For each root <span class="inlineCode">w^k</span>:</p><pre class="mathfig">A(w^k) = even((w^k)^2) + w^k * odd((w^k)^2)</pre><p>The code computes:</p><pre class="mathfig">u = even value
+v = w^k * odd value
+A(w^k) = u + v
+A(w^(k+n/2)) = u - v</pre><p>because <span class="inlineCode">w^(k+n/2) = -w^k</span>. So all <span class="inlineCode">n</span> values are correct.</p><p><b>Inverse.</b> The inverse FFT uses the opposite angle and divides by 2 at each recursion level. Since there are <span class="inlineCode">log2(n)</span> levels, the total division is by <span class="inlineCode">n</span>, which is exactly the inverse transform scale.</p><h3>4.5 Complexity derivation</h3><p>At size <span class="inlineCode">n</span>, we do two recursive calls of size <span class="inlineCode">n/2</span> and one linear merge:</p><pre class="mathfig">T(n) = 2T(n/2) + O(n)</pre><p>Expanding:</p><pre class="mathfig">level 0: n work
+level 1: n work
+level 2: n work
+...
+log n levels</pre><p>So:</p><pre class="mathfig">T(n) = O(n log n)</pre><p>The recursive <span class="inlineCode">valarray</span> version creates temporary arrays at every level, so it is excellent for teaching but not the fastest CP version.</p><h3>4.6 Complete code: recursive FFT with <span class="inlineCode">valarray</span></h3><pre><code>#include &lt;bits/stdc++.h&gt;
+using namespace std;
+
+using cd = complex&lt;double&gt;;
+const double PI = acos(-1.0);
+
+void fft(valarray&lt;cd&gt;&amp; a, bool invert) {
+    int n = (int)a.size();
+    if (n == 1) return;
+
+    valarray&lt;cd&gt; even = a[slice(0, n / 2, 2)];
+    valarray&lt;cd&gt; odd  = a[slice(1, n / 2, 2)];
+
+    fft(even, invert);
+    fft(odd, invert);
+
+    double ang = 2.0 * PI / n;
+    if (invert) ang = -ang;
+
+    cd w(1), wn(cos(ang), sin(ang));
+
+    for (int i = 0; i &lt; n / 2; i++) {
+        cd u = even[i];
+        cd v = w * odd[i];
+        a[i] = u + v;
+        a[i + n / 2] = u - v;
+        w *= wn;
+    }
+
+    if (invert) a /= 2.0;
+}
+
+vector&lt;long long&gt; multiply_fft_valarray(const vector&lt;int&gt;&amp; A, const vector&lt;int&gt;&amp; B) {
+    if (A.empty() || B.empty()) return {};   // empty operand -&gt; empty product
+    int need = (int)A.size() + (int)B.size() - 1;
+    int n = 1;
+    while (n &lt; need) n &lt;&lt;= 1;
+
+    valarray&lt;cd&gt; fa(cd(0, 0), n), fb(cd(0, 0), n);
+
+    for (int i = 0; i &lt; (int)A.size(); i++) fa[i] = A[i];
+    for (int i = 0; i &lt; (int)B.size(); i++) fb[i] = B[i];
+
+    fft(fa, false);
+    fft(fb, false);
+    fa *= fb;
+    fft(fa, true);
+
+    vector&lt;long long&gt; ans(need);
+    for (int i = 0; i &lt; need; i++) ans[i] = llround(fa[i].real());
+    return ans;
+}
+
+int main() {
+    vector&lt;int&gt; A = {1, 2, 3};
+    vector&lt;int&gt; B = {4, 5, 6};
+    auto C = multiply_fft_valarray(A, B);
+
+    for (long long x : C) cout &lt;&lt; x &lt;&lt; ' ';
+    cout &lt;&lt; '\n';
+    return 0;
+}</code></pre><p>Output:</p><pre class="mathfig">4 13 28 27 18</pre></section>
+<section class="card" id="iterative-fft-using-bit-reversal"><h2>Iterative FFT using bit-reversal</h2><p>The recursive FFT is clear, but it repeatedly allocates <span class="inlineCode">even</span> and <span class="inlineCode">odd</span> arrays. The iterative FFT avoids that.</p><h3>5.1 What is bit-reversal?</h3><p>For <span class="inlineCode">n = 8</span>, indices use 3 bits:</p><pre class="mathfig">0 = 000 -&gt; 000 = 0
+1 = 001 -&gt; 100 = 4
+2 = 010 -&gt; 010 = 2
+3 = 011 -&gt; 110 = 6
+4 = 100 -&gt; 001 = 1
+5 = 101 -&gt; 101 = 5
+6 = 110 -&gt; 011 = 3
+7 = 111 -&gt; 111 = 7</pre><p>The iterative algorithm first rearranges the array into the order recursive FFT would naturally visit.</p><h3>5.2 Why the iterative merge works</h3><p>After bit reversal, every adjacent block of length 2 is ready for a size-2 FFT. Then every block of length 4 is ready. Then length 8, and so on.</p><p>Invariant after processing length <span class="inlineCode">len</span>:</p><pre class="mathfig">Every consecutive block of size len has already been transformed correctly.</pre><h3>5.3 Correctness proof</h3><p><b>Base.</b> Length 1 blocks are already transformed because a one-element polynomial is constant.</p><p><b>Step.</b> Suppose every block of size <span class="inlineCode">len/2</span> is transformed. A block of size <span class="inlineCode">len</span> consists of two transformed halves. The butterfly operation combines them exactly like the recursive FFT merge. Therefore the block of size <span class="inlineCode">len</span> becomes correctly transformed.</p><p>After <span class="inlineCode">len = n</span>, the whole array is transformed.</p><h3>5.4 Complete code: iterative FFT</h3><pre><code>#include &lt;bits/stdc++.h&gt;
+using namespace std;
+
+using cd = complex&lt;double&gt;;
+const double PI = acos(-1.0);
+
+void fft_iterative(vector&lt;cd&gt;&amp; a, bool invert) {
+    int n = (int)a.size();
+
+    for (int i = 1, j = 0; i &lt; n; i++) {
+        int bit = n &gt;&gt; 1;
+        for (; j &amp; bit; bit &gt;&gt;= 1) j ^= bit;
+        j ^= bit;
+        if (i &lt; j) swap(a[i], a[j]);
+    }
+
+    for (int len = 2; len &lt;= n; len &lt;&lt;= 1) {
+        double ang = 2.0 * PI / len;
+        if (invert) ang = -ang;
+        cd wlen(cos(ang), sin(ang));
+
+        for (int i = 0; i &lt; n; i += len) {
+            cd w(1);
+            for (int j = 0; j &lt; len / 2; j++) {
+                cd u = a[i + j];
+                cd v = a[i + j + len / 2] * w;
+                a[i + j] = u + v;
+                a[i + j + len / 2] = u - v;
+                w *= wlen;
+            }
+        }
+    }
+
+    if (invert) {
+        for (cd&amp; x : a) x /= n;
+    }
+}
+
+vector&lt;long long&gt; multiply_fft_iterative(const vector&lt;int&gt;&amp; A, const vector&lt;int&gt;&amp; B) {
+    if (A.empty() || B.empty()) return {};   // empty operand -&gt; empty product
+    int need = (int)A.size() + (int)B.size() - 1;
+    int n = 1;
+    while (n &lt; need) n &lt;&lt;= 1;
+
+    vector&lt;cd&gt; fa(n), fb(n);
+    for (int i = 0; i &lt; (int)A.size(); i++) fa[i] = A[i];
+    for (int i = 0; i &lt; (int)B.size(); i++) fb[i] = B[i];
+
+    fft_iterative(fa, false);
+    fft_iterative(fb, false);
+    for (int i = 0; i &lt; n; i++) fa[i] *= fb[i];
+    fft_iterative(fa, true);
+
+    vector&lt;long long&gt; ans(need);
+    for (int i = 0; i &lt; need; i++) ans[i] = llround(fa[i].real());
+    return ans;
+}</code></pre><h3>5.5 When to use recursive vs iterative FFT</h3><table><thead><tr><th>Version</th><th>Use when</th></tr></thead><tbody><tr><td>Recursive <span class="inlineCode">valarray + slice</span></td><td>teaching, small/moderate constraints, explaining the split</td></tr><tr><td>Iterative FFT</td><td>faster floating convolution</td></tr><tr><td>NTT</td><td>exact modular convolution in serious CP</td></tr></tbody></table></section>
+<section class="card" id="optimized-modular-ntt"><h2>Optimized modular NTT</h2><p>FFT uses complex numbers, so rounding errors may appear. NTT does the same transform idea modulo a prime.</p><p>For the common prime:</p><pre class="mathfig">MOD = 998244353 = 119 * 2^23 + 1</pre><p>There exists a primitive root <span class="inlineCode">3</span>. This allows transforms up to size <span class="inlineCode">2^23</span>.</p><h3>6.1 Why NTT avoids rounding</h3><p>All operations are done modulo <span class="inlineCode">MOD</span>:</p><pre class="mathfig">addition, subtraction, multiplication, inverse</pre><p>So coefficients are exact modulo <span class="inlineCode">MOD</span>.</p><h3>6.2 Correctness idea</h3><p>The same FFT proof works because roots of unity also exist in modular arithmetic. The only requirements are:</p><ol><li>the transform length divides <span class="inlineCode">MOD - 1</span>;</li><li>we use a primitive root of that length;</li><li>we divide by <span class="inlineCode">n</span> using modular inverse during inverse transform.</li></ol><h3>6.3 Complete code: iterative NTT</h3><pre><code>#include &lt;bits/stdc++.h&gt;
+using namespace std;
+
+const int MOD = 998244353;
+const int G = 3;
+
+int mod_pow(long long a, long long e) {
+    long long r = 1;
+    while (e) {
+        if (e &amp; 1) r = r * a % MOD;
+        a = a * a % MOD;
+        e &gt;&gt;= 1;
+    }
+    return (int)r;
+}
+
+void ntt(vector&lt;int&gt;&amp; a, bool invert) {
+    int n = (int)a.size();
+
+    for (int i = 1, j = 0; i &lt; n; i++) {
+        int bit = n &gt;&gt; 1;
+        for (; j &amp; bit; bit &gt;&gt;= 1) j ^= bit;
+        j ^= bit;
+        if (i &lt; j) swap(a[i], a[j]);
+    }
+
+    for (int len = 2; len &lt;= n; len &lt;&lt;= 1) {
+        int wlen = mod_pow(G, (MOD - 1) / len);
+        if (invert) wlen = mod_pow(wlen, MOD - 2);
+
+        for (int i = 0; i &lt; n; i += len) {
+            long long w = 1;
+            for (int j = 0; j &lt; len / 2; j++) {
+                int u = a[i + j];
+                int v = (int)(a[i + j + len / 2] * w % MOD);
+
+                a[i + j] = u + v;
+                if (a[i + j] &gt;= MOD) a[i + j] -= MOD;
+
+                a[i + j + len / 2] = u - v;
+                if (a[i + j + len / 2] &lt; 0) a[i + j + len / 2] += MOD;
+
+                w = w * wlen % MOD;
+            }
+        }
+    }
+
+    if (invert) {
+        int inv_n = mod_pow(n, MOD - 2);
+        for (int&amp; x : a) x = (int)(1LL * x * inv_n % MOD);
+    }
+}
+
+vector&lt;int&gt; multiply_ntt(vector&lt;int&gt; A, vector&lt;int&gt; B) {
+    if (A.empty() || B.empty()) return {};
+
+    int need = (int)A.size() + (int)B.size() - 1;
+    int n = 1;
+    while (n &lt; need) n &lt;&lt;= 1;
+
+    A.resize(n);
+    B.resize(n);
+
+    ntt(A, false);
+    ntt(B, false);
+    for (int i = 0; i &lt; n; i++) A[i] = (int)(1LL * A[i] * B[i] % MOD);
+    ntt(A, true);
+
+    A.resize(need);
+    return A;
+}</code></pre><h3>6.4 Complexity</h3><p>Each NTT has <span class="inlineCode">log n</span> levels and each level processes <span class="inlineCode">n</span> elements:</p><pre class="mathfig">O(n log n)</pre><p>Polynomial multiplication uses three transforms:</p><pre class="mathfig">NTT(A), NTT(B), inverse NTT(C)</pre><p>Still:</p><pre class="mathfig">O(n log n)</pre></section>
+<section class="card" id="generating-functions"><h2>Generating functions</h2><p>Now that multiplication is clear, we can use it for modeling.</p><p>A generating function stores counts inside coefficients.</p><p>If an item of weight <span class="inlineCode">w</span> can be skipped or taken once:</p><pre class="mathfig">1 + x^w</pre><p>For weights <span class="inlineCode">2, 3, 5</span>:</p><pre class="mathfig">(1 + x^2)(1 + x^3)(1 + x^5)</pre><p>Expanding:</p><pre class="mathfig">1 + x^2 + x^3 + x^5 + x^5 + x^7 + x^8 + x^10</pre><p>The coefficient of <span class="inlineCode">x^5</span> is 2 because sum 5 can be made by:</p><pre class="mathfig">5
+2 + 3</pre><h3>7.1 Correctness proof of the product model</h3><p>For one item, the polynomial is correct:</p><pre class="mathfig">1     means choose nothing
+x^w   means choose the item</pre><p>Assume the product for the first <span class="inlineCode">k</span> items correctly counts all sums. Multiplying by the next item polynomial <span class="inlineCode">1 + x^w</span> creates two copies:</p><pre class="mathfig">old sums             -&gt; skip item
+old sums shifted by w -&gt; take item</pre><p>So every subset of the first <span class="inlineCode">k+1</span> items appears exactly once. By induction, the product is correct.</p></section>
+<section class="card" id="subset-sum-using-generating-functions"><h2>Subset sum using generating functions</h2><h3>8.1 Boolean version</h3><p>If we only need to know whether a sum is possible, we can cap coefficients to <span class="inlineCode">0/1</span>.</p><pre><code>#include &lt;bits/stdc++.h&gt;
+using namespace std;
+
+vector&lt;int&gt; possible_subset_sums(const vector&lt;int&gt;&amp; a, int max_sum) {
+    vector&lt;int&gt; dp(max_sum + 1, 0);
+    dp[0] = 1;
+
+    for (int w : a) {
+        for (int s = max_sum; s &gt;= w; s--) {
+            dp[s] |= dp[s - w];
+        }
+    }
+
+    return dp;
+}</code></pre><p>This is not FFT-based, but it is the first model learners should understand.</p><h3>8.2 Counting version with polynomial multiplication</h3><p>When there are many groups of choices, each group becomes a polynomial, and we multiply them using NTT.</p><p>Example:</p><pre class="mathfig">Group 1 can contribute 0 or 2: 1 + x^2
+Group 2 can contribute 0 or 3: 1 + x^3
+Product coefficient tells the number of ways.</pre></section>
+<section class="card" id="fwht-convolution-where-the-operation-is-xor-or"><h2>FWHT: convolution where the operation is XOR/OR/AND</h2><p>Normal convolution combines indices by addition:</p><pre class="mathfig">k = i + j</pre><p>XOR convolution combines indices by XOR:</p><pre class="mathfig">k = i xor j</pre><p>So:</p><pre class="mathfig">C[k] = sum A[i] * B[j] where (i xor j) = k</pre><h3>9.1 Why normal FFT cannot directly do XOR</h3><p>FFT is built around exponents:</p><pre class="mathfig">x^i * x^j = x^(i+j)</pre><p>That naturally creates addition of indices. XOR is a different operation, so it needs a different transform.</p><h3>9.2 XOR FWHT idea</h3><p>For two values <span class="inlineCode">a0, a1</span>, define:</p><pre class="mathfig">u = a0 + a1
+v = a0 - a1</pre><p>This separates the pair into:</p><pre class="mathfig">sum information
+contrast information</pre><p>Doing this recursively over bits diagonalizes XOR convolution, meaning XOR convolution becomes pointwise multiplication in transformed space.</p><h3>9.3 Correctness proof sketch</h3><p>For one bit, XOR convolution is:</p><pre class="mathfig">C0 = A0B0 + A1B1
+C1 = A0B1 + A1B0</pre><p>Transform:</p><pre class="mathfig">TA = [A0+A1, A0-A1]
+TB = [B0+B1, B0-B1]</pre><p>Pointwise multiply:</p><pre class="mathfig">D0 = (A0+A1)(B0+B1)
+D1 = (A0-A1)(B0-B1)</pre><p>Inverse:</p><pre class="mathfig">C0 = (D0 + D1) / 2 = A0B0 + A1B1
+C1 = (D0 - D1) / 2 = A0B1 + A1B0</pre><p>So the transform works for one bit. For many bits, recursively applying the same split proves correctness by induction over the number of bits.</p><h3>9.4 Complete FWHT template</h3><pre><code>#include &lt;bits/stdc++.h&gt;
+using namespace std;
+
+const int MOD = 1000000007;
+const int INV2 = (MOD + 1) / 2;
+
+enum ConvType { XOR_CONV, OR_CONV, AND_CONV };
+
+void fwht(vector&lt;int&gt;&amp; a, bool invert, ConvType type) {
+    int n = (int)a.size();
+
+    for (int len = 1; 2 * len &lt;= n; len &lt;&lt;= 1) {
+        for (int i = 0; i &lt; n; i += 2 * len) {
+            for (int j = 0; j &lt; len; j++) {
+                int x = a[i + j];
+                int y = a[i + j + len];
+
+                if (type == XOR_CONV) {
+                    a[i + j] = x + y;
+                    if (a[i + j] &gt;= MOD) a[i + j] -= MOD;
+                    a[i + j + len] = x - y;
+                    if (a[i + j + len] &lt; 0) a[i + j + len] += MOD;
+                } else if (type == OR_CONV) {
+                    if (!invert) {
+                        a[i + j + len] += x;
+                        if (a[i + j + len] &gt;= MOD) a[i + j + len] -= MOD;
+                    } else {
+                        a[i + j + len] -= x;
+                        if (a[i + j + len] &lt; 0) a[i + j + len] += MOD;
+                    }
+                } else {
+                    if (!invert) {
+                        a[i + j] += y;
+                        if (a[i + j] &gt;= MOD) a[i + j] -= MOD;
+                    } else {
+                        a[i + j] -= y;
+                        if (a[i + j] &lt; 0) a[i + j] += MOD;
+                    }
+                }
+            }
+        }
+    }
+
+    if (invert &amp;&amp; type == XOR_CONV) {
+        int inv_n = 1;
+        int temp = n;
+        while (temp &gt; 1) {
+            inv_n = 1LL * inv_n * INV2 % MOD;
+            temp &gt;&gt;= 1;
+        }
+        for (int&amp; x : a) x = 1LL * x * inv_n % MOD;
+    }
+}
+
+vector&lt;int&gt; bitwise_convolution(vector&lt;int&gt; A, vector&lt;int&gt; B, ConvType type) {
+    if (A.empty() || B.empty()) return {};   // empty operand -&gt; empty convolution
+    int n = 1;
+    int need = max(A.size(), B.size());
+    while (n &lt; need) n &lt;&lt;= 1;
+    A.resize(n);
+    B.resize(n);
+
+    fwht(A, false, type);
+    fwht(B, false, type);
+    for (int i = 0; i &lt; n; i++) A[i] = 1LL * A[i] * B[i] % MOD;
+    fwht(A, true, type);
+    return A;
+}</code></pre><h3>9.5 Complexity</h3><p>There are <span class="inlineCode">log n</span> bit levels, each processes <span class="inlineCode">n</span> values:</p><pre class="mathfig">O(n log n)</pre></section>
+<section class="card" id="online-convolution"><h2>Online convolution</h2><p>Sometimes values arrive one by one and we need:</p><pre class="mathfig">c[i] = sum a[j] * b[i-j]</pre><p>as soon as index <span class="inlineCode">i</span> becomes known.</p><p>A simple method is <span class="inlineCode">O(n^2)</span>. Online FFT/NTT groups work into blocks so old chunks are transformed and reused.</p><h3>10.1 Beginner mental model</h3><p>Instead of recomputing every old pair at every step, we wait until a block is complete, transform that block once, and use it to update a future range.</p><h3>10.2 When to use</h3><p>Use online convolution when:</p><ul><li>recurrence terms depend on previous convolution values;</li><li>values are generated sequentially;</li><li>all coefficients are not known at the beginning.</li></ul><p>If all arrays are already known, ordinary NTT is simpler.</p></section>
+<section class="card" id="decision-guide"><h2>Decision guide</h2><table><thead><tr><th>Problem clue</th><th>Tool</th></tr></thead><tbody><tr><td>multiply two integer polynomials exactly modulo <span class="inlineCode">998244353</span></td><td>NTT</td></tr><tr><td>multiply moderate integer polynomials, answer fits rounding</td><td>FFT</td></tr><tr><td>teach the math of FFT</td><td>recursive <span class="inlineCode">valarray + slice</span> FFT</td></tr><tr><td>maximum speed with floating convolution</td><td>iterative FFT</td></tr><tr><td>count subset sums with small total sum</td><td>DP / bitset</td></tr><tr><td>count choices using products of polynomials</td><td>generating functions + NTT</td></tr><tr><td>combine masks by XOR</td><td>XOR FWHT</td></tr><tr><td>combine masks by OR</td><td>OR FWHT</td></tr><tr><td>combine masks by AND</td><td>AND FWHT</td></tr><tr><td>convolution recurrence generated online</td><td>online NTT / CDQ</td></tr></tbody></table></section>
+<section class="card" id="pitfalls"><h2>Pitfalls</h2><ol><li>FFT needs padding to a power of two.</li><li>FFT with <span class="inlineCode">double</span> may round incorrectly for large coefficients.</li><li>NTT modulus must support the required transform length.</li><li>XOR FWHT inverse divides by <span class="inlineCode">n</span>; OR/AND inverses do not use the same scaling.</li><li>Do not use FWHT for normal polynomial multiplication.</li><li>Do not use normal FFT for XOR convolution.</li><li>Recursive <span class="inlineCode">valarray</span> FFT is clear but allocates many temporary arrays.</li></ol></section>
+<section class="card" id="when-not-to-use-these-transforms"><h2>When NOT to use these transforms</h2><ul><li>Do not use FFT/NTT when a simple <span class="inlineCode">O(n * sum)</span> DP fits easily and is clearer.</li><li>Do not use FFT with floating point when exact modular answers are required and an NTT modulus is available.</li><li>Do not use NTT if the modulus does not support the needed root length, unless you know CRT/multiple-modulus convolution.</li><li>Do not use FWHT for ordinary polynomial multiplication.</li><li>Do not use generating functions if the problem has order restrictions that coefficients alone cannot represent.</li></ul></section>
+<section class="card" id="edge-case-audit"><h2>Edge-case audit</h2><ul><li>Empty polynomial: multiplication result is empty.</li><li>One coefficient: transform still works, but direct multiplication is simpler.</li><li>Negative coefficients in FFT: rounding still works if values stay within safe precision.</li><li>Large coefficients in FFT: use coefficient splitting or NTT/CRT.</li><li>NTT length: must be a power of two and must divide <span class="inlineCode">MOD-1</span>.</li><li>FWHT length: must be a power of two.</li><li>XOR inverse: divide by <span class="inlineCode">n</span>; forgetting this gives answers multiplied by <span class="inlineCode">n</span>.</li></ul></section>
+<section class="card" id="recognition-rules"><h2>Recognition rules</h2><ul><li>The phrase “number of ways to form sum” suggests generating functions or DP.</li><li>The phrase “xor of chosen masks” suggests XOR FWHT or XOR basis, depending on whether counts or maximum values are needed.</li><li>The phrase “multiply many polynomials” suggests NTT plus divide-and-conquer product tree.</li><li>The phrase “online recurrence with convolution” suggests online NTT or CDQ divide and conquer.</li></ul></section>
+<section class="card" id="practice-problems"><h2>Practice problems</h2><p>Each links to its exact Virtual Judge page.</p><ul><li><a href="https://vjudge.net/problem/SPOJ-POLYMUL" target="_blank" rel="noopener">SPOJ — POLYMUL</a></li><li><a href="https://vjudge.net/problem/Kattis-kinversions" target="_blank" rel="noopener">Kattis — K-Inversions</a></li><li><a href="https://vjudge.net/problem/CodeForces-632E" target="_blank" rel="noopener">Codeforces 632E — Thief in a Shop</a></li><li><a href="https://vjudge.net/problem/CodeForces-1096G" target="_blank" rel="noopener">Codeforces 1096G — Lucky Tickets</a></li><li><a href="https://vjudge.net/problem/Yosupo-convolution_mod" target="_blank" rel="noopener">Library Checker — Convolution</a></li><li><a href="https://vjudge.net/problem/Yosupo-bitwise_xor_convolution" target="_blank" rel="noopener">Library Checker — Bitwise XOR Convolution</a></li><li><a href="https://vjudge.net/problem/Yosupo-bitwise_or_convolution" target="_blank" rel="noopener">Library Checker — Bitwise OR Convolution</a></li><li><a href="https://vjudge.net/problem/Yosupo-bitwise_and_convolution" target="_blank" rel="noopener">Library Checker — Bitwise AND Convolution</a></li></ul></section>
+<section class="card" id="final-summary"><h2>Final summary</h2><p>FFT and NTT are fast engines for ordinary convolution, where indices combine by addition. Generating functions use this multiplication to model counting problems. FWHT is the matching transform when indices combine by XOR, OR, or AND. The safe learning path is recursive FFT first, iterative FFT second, modular NTT third, then generating functions and FWHT applications.</p></section>
+<section class="card" id="decision-recognition-guide"><h2>Decision &amp; Recognition Guide</h2><table><thead><tr><th>If you see&hellip;</th><th>Reach for</th><th>Why</th></tr></thead><tbody><tr><td>multiply two big polynomials / big integers</td><td>FFT (or NTT)</td><td><span class="inlineCode">O(n log n)</span> instead of <span class="inlineCode">O(n^2)</span></td></tr><tr><td>the answer must be exact mod a prime</td><td>NTT</td><td>integer roots of unity, zero floating error</td></tr><tr><td>&ldquo;count ways to reach each sum&rdquo;</td><td>generating functions + convolution</td><td>coefficient = number of ways</td></tr><tr><td>combine by XOR / AND / OR of indices</td><td>FWHT</td><td>the transform that diagonalises that convolution</td></tr></tbody></table><div class="callout"><b>Reflex rules.</b><ul><li>Pad both inputs to a power of two &ge; <span class="inlineCode">deg(A)+deg(B)+1</span>.</li><li>Plain FFT uses <span class="inlineCode">double</span>; if values are large or must be exact, switch to NTT.</li><li>Generating function: &ldquo;multiply polynomials&rdquo; = &ldquo;convolve the count arrays&rdquo;.</li></ul></div><div class="callout warn"><b>Common confusion.</b> FFT is not about audio here &mdash; it is a fast way to <i>multiply polynomials</i>, which is how we convolve counts.</div></section>
+<section class="card" id="final-summary-2"><h2>Final Summary</h2><ul class="checklist"><li>&#10003; Points-form multiplication is <span class="inlineCode">O(n)</span>; FFT translates to/from points in <span class="inlineCode">O(n log n)</span>.</li><li>&#10003; Roots of unity are the sample points that make the split-and-merge work.</li><li>&#10003; NTT is the exact, modular version of the same algorithm.</li><li>&#10003; Generating functions turn counting into polynomial multiplication.</li><li>&#10003; FWHT is the FFT-analogue for XOR/AND/OR convolutions.</li></ul></section>
+<section class="card" id="contact"><h2>Footer / Contact</h2><h3>You finished this lesson</h3><p>You have worked through this topic end to end &mdash; the intuition, the proofs, the templates, the pitfalls, and the practice links. Re-derive the small example by hand before you trust a template in a contest.</p><h3 id="checklist">Runtime / submission checklist</h3><ul class="checklist"><li>&#10003; Did I define the object/state clearly?</li><li>&#10003; Did I prove the update keeps the invariant?</li><li>&#10003; Did I handle impossible / degenerate cases?</li><li>&#10003; Did I derive the complexity from the loops, not guess it?</li><li>&#10003; Did I test the tiny example by hand?</li></ul><div class="callout"><b>Coach Academy</b> &middot; Prepared by The Coach (Dr. Wahab) &amp; Ashraf &middot; <a href="mailto:coach@coach-academy.net">coach@coach-academy.net</a> &middot; <a href="mailto:a.ashraf@coach-academy.net">a.ashraf@coach-academy.net</a></div></section>
+</main>
+</div>
+<script>
+"use strict";
+const $  = (s, r=document) => r.querySelector(s);
+const $$ = (s, r=document) => [...r.querySelectorAll(s)];
+
+// -------------- THEME ---------------------------------------------
+(function themeModule(){
+  const themeKey = 'coach_math_theme';
+  const sw = $('#themeSwitch');
+
+  function applyTheme(theme){
+    document.body.setAttribute('data-theme', theme);
+    if (sw) sw.setAttribute('aria-checked', theme === 'dark' ? 'true' : 'false');
+  }
+
+  const saved = localStorage.getItem(themeKey);
+  if (saved === 'dark' || saved === 'light') {
+    applyTheme(saved);
+  } else if (window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches) {
+    applyTheme('dark');
+  } else {
+    applyTheme('light');
+  }
+
+  function toggleTheme(){
+    const next = document.body.getAttribute('data-theme') === 'dark' ? 'light' : 'dark';
+    applyTheme(next);
+    localStorage.setItem(themeKey, next);
+  }
+
+  if (sw) {
+    sw.addEventListener('click', toggleTheme);
+    sw.addEventListener('keydown', (e) => {
+      if (e.key === ' ' || e.key === 'Enter') {
+        e.preventDefault();
+        toggleTheme();
+      }
+    });
+  }
+})();
+
+// -------------- SIDEBAR + HAMBURGER -------------------------------
+(function sidebarModule(){
+  const sb  = $('#sidebar');
+  const tog = $('#sidebarToggle');
+  const ovl = $('#sidebarOverlay');
+  const app = $('#app');
+  if (!sb || !tog || !app) return;
+
+  let open = window.innerWidth > 1400;
+
+  function isNarrow(){
+    return window.innerWidth <= 1400;
+  }
+
+  function setSidebar(nextOpen){
+    open = nextOpen;
+
+    tog.setAttribute('aria-expanded', open ? 'true' : 'false');
+    tog.classList.toggle('open', open);
+
+    if (open) {
+      sb.classList.remove('collapsed');
+
+      if (isNarrow()) {
+        app.classList.add('sidebar-hidden');
+        if (ovl) ovl.classList.add('show');
+      } else {
+        app.classList.remove('sidebar-hidden');
+        if (ovl) ovl.classList.remove('show');
+      }
+    } else {
+      sb.classList.add('collapsed');
+      app.classList.add('sidebar-hidden');
+      if (ovl) ovl.classList.remove('show');
+    }
+  }
+
+  tog.addEventListener('click', () => {
+    setSidebar(!open);
+  });
+
+  if (ovl) {
+    ovl.addEventListener('click', () => {
+      setSidebar(false);
+    });
+  }
+
+  document.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape' && open && isNarrow()) {
+      setSidebar(false);
+    }
+  });
+
+  document.querySelectorAll('.nav a[href^="#"]').forEach(a => {
+    a.addEventListener('click', () => {
+      if (isNarrow()) setSidebar(false);
+    });
+  });
+
+  let resizeTimer = null;
+  window.addEventListener('resize', () => {
+    clearTimeout(resizeTimer);
+    resizeTimer = setTimeout(() => {
+      if (isNarrow()) setSidebar(false);
+      else setSidebar(true);
+    }, 120);
+  });
+
+  setSidebar(open);
+})();
+
+// -------------- SCROLL-SPY ----------------------------------------
+(function scrollSpyModule(){
+  const sections = $$('section[id]');
+  const navLinks = $$('.nav a[href^="#"]');
+  const contentEl = $('.content');
+  if (!contentEl) return;
+
+  function updateNav() {
+    let cur = '';
+    for (const s of sections) {
+      if (s.getBoundingClientRect().top < 180) cur = s.id;
+    }
+    for (const a of navLinks) {
+      a.classList.toggle('active', a.getAttribute('href') === '#' + cur);
+    }
+  }
+  contentEl.addEventListener('scroll', updateNav);
+  window.addEventListener('load', updateNav);
+  updateNav();
+})();
+</script>
+<script>
+function ruGo(){var n=Math.max(1,Math.floor(+document.getElementById('ruN').value));var L=[];for(var k=0;k<n;k++){var a=2*Math.PI*k/n;L.push('k='+k+': angle '+(360*k/n).toFixed(1)+'\u00b0  ('+Math.cos(a).toFixed(3)+', '+Math.sin(a).toFixed(3)+')');}document.getElementById('ruOut').textContent=L.join('\n');}if(document.getElementById('ruN'))ruGo();
+</script>
+</body>
+</html>

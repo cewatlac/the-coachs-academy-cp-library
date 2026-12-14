@@ -1,0 +1,563 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8"/>
+<meta content="width=device-width,initial-scale=1" name="viewport"/>
+<title>Coach Academy — 09 — Miller–Rabin and Pollard Rho</title>
+<style>
+:root{
+  --bg:#f7f8fb; --panel:#ffffff; --panel2:#f1f4ff;
+  --text:#0b1220; --muted:#334155; --border:#d6d9e6;
+  --accent:#1e40af; --accent2:#2563eb;
+  --good:#0f766e; --warn:#b45309; --bad:#b91c1c;
+  --codebg:#0b1220; --codetext:#e5e7eb;
+  --shadow:0 12px 30px rgba(2,6,23,.12);
+  --chip:#e8edff; --link:#1d4ed8;
+  --focus:0 0 0 6px rgba(37,99,235,.22);
+  --fs-base:26px; --fs-sm:22px;
+  --fs-h1:54px; --fs-h2:38px; --fs-h3:30px;
+  --radius:18px;
+  --hl-node:rgba(37,99,235,.30);
+  --hl-edge:rgba(180,83,9,.30);
+  --hl-cell:rgba(15,118,110,.30);
+  --hl-path:rgba(234,179,8,.40);
+  --unvisit:#e2e8f0; --current:#fbbf24; --visited:#34d399; --stale:#f87171;
+}
+[data-theme="dark"]{
+  --bg:#070a12; --panel:#0c1220; --panel2:#0b162f;
+  --text:#f1f5ff; --muted:#cbd5ff; --border:#24304c;
+  --accent:#7aa2ff; --accent2:#4f8cff;
+  --good:#34d399; --warn:#fbbf24; --bad:#fb7185;
+  --codebg:#050812; --codetext:#e5e7eb;
+  --shadow:0 18px 40px rgba(0,0,0,.5);
+  --chip:#0f2347; --link:#93c5fd;
+  --unvisit:#1e293b; --current:#d97706; --visited:#059669; --stale:#dc2626;
+}
+*{box-sizing:border-box} html,body{height:100%}
+body{margin:0;font-family:system-ui,-apple-system,Segoe UI,Roboto,Arial,sans-serif;font-size:var(--fs-base);line-height:1.35;background:var(--bg);color:var(--text);}
+a{color:var(--link);text-decoration:none} a:hover{text-decoration:underline}
+.app{display:grid;grid-template-columns:420px 1fr;height:100vh;}
+.sidebar{background:linear-gradient(180deg,var(--panel2),var(--panel));border-right:3px solid var(--border);padding:22px 18px;overflow:auto;transition:transform .45s cubic-bezier(.4,0,.2,1),opacity .35s ease;z-index:150;}
+.content{overflow:auto;padding:26px 30px 90px;}
+.brand{display:flex;align-items:center;gap:14px;padding:10px 10px 18px;border-bottom:3px solid var(--border);position:sticky;top:0;background:linear-gradient(180deg,var(--panel2),var(--panel));z-index:5;}
+.logoBox{width:72px;height:72px;border-radius:18px;background:linear-gradient(135deg,#0B2D72,#1e40af);box-shadow:var(--shadow);border:2px solid rgba(255,255,255,.18);display:flex;align-items:center;justify-content:center;color:white;font-weight:900;font-size:36px;flex:0 0 auto;user-select:none;}
+.brandTitle{display:flex;flex-direction:column;gap:4px;min-width:0;}
+.brandTitle .t1{font-weight:900;font-size:30px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+.brandTitle .t2{font-size:var(--fs-sm);color:var(--muted);font-weight:700;}
+.by-line{font-size:15px;font-weight:800;color:var(--muted);margin-top:2px;letter-spacing:.03em;}
+.nav{padding:14px 6px 0;}
+.nav .groupTitle{font-weight:900;color:var(--muted);margin:16px 8px 10px;text-transform:uppercase;letter-spacing:.06em;font-size:18px;}
+.nav a{display:block;padding:12px 14px;border-radius:14px;border:2px solid transparent;font-weight:800;color:var(--text);margin:6px 6px;background:rgba(0,0,0,0);}
+.nav a small{display:block;font-weight:700;color:var(--muted);font-size:18px;margin-top:2px;}
+.nav a.active,.nav a:hover{border-color:rgba(37,99,235,.35);background:rgba(37,99,235,.10);box-shadow:0 8px 18px rgba(37,99,235,.12);}
+.sub{margin-left:18px;border-left:3px dashed rgba(37,99,235,.35);padding-left:8px;}
+.sub a{font-weight:800;font-size:22px;padding:10px 12px;}
+.topbar{display:flex;align-items:center;justify-content:space-between;gap:18px;flex-wrap:wrap;margin-bottom:18px;}
+h1{margin:4px 0 0;font-size:var(--fs-h1);letter-spacing:-.02em;line-height:1.05;}
+.subtitle{color:var(--muted);font-weight:750;font-size:24px;margin-top:8px;max-width:1200px;}
+.btnRow{display:flex;align-items:center;gap:12px;flex-wrap:wrap;}
+.btn{border:3px solid var(--border);background:var(--panel);color:var(--text);padding:14px 18px;border-radius:16px;font-weight:900;cursor:pointer;font-size:22px;box-shadow:0 10px 22px rgba(2,6,23,.08);user-select:none;}
+.btn:hover{transform:translateY(-1px)} .btn:active{transform:translateY(0)}
+.btn.primary{background:linear-gradient(180deg,var(--accent2),var(--accent));color:white;border-color:rgba(255,255,255,.18);}
+.pill{display:inline-flex;align-items:center;gap:10px;border:3px solid var(--border);background:var(--panel);padding:10px 14px;border-radius:999px;font-weight:900;font-size:20px;}
+.switch{width:72px;height:40px;border-radius:999px;border:3px solid var(--border);background:var(--panel2);position:relative;cursor:pointer;flex:0 0 auto;}
+.switch::after{content:"";position:absolute;top:4px;left:4px;width:28px;height:28px;border-radius:50%;background:linear-gradient(180deg,var(--accent2),var(--accent));transition:all .2s ease;box-shadow:0 10px 22px rgba(37,99,235,.22);}
+[data-theme="dark"] .switch::after{left:36px;}
+.card{background:var(--panel);border:3px solid var(--border);border-radius:var(--radius);padding:18px 18px 16px;box-shadow:var(--shadow);margin:18px 0;}
+.card h2{margin:0 0 10px;font-size:var(--fs-h2);letter-spacing:-.02em;}
+.card h3{margin:18px 0 10px;font-size:var(--fs-h3);letter-spacing:-.01em;}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:18px;}
+.grid3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:18px;}
+@media(max-width:1400px){.app{grid-template-columns:1fr}.grid2,.grid3{grid-template-columns:1fr}}
+.note{color:var(--muted);font-weight:750;font-size:22px;}
+.chips{display:flex;flex-wrap:wrap;gap:10px;margin:10px 0 0;}
+.chip{background:var(--chip);border:2px solid rgba(37,99,235,.18);padding:8px 12px;border-radius:999px;font-weight:900;font-size:18px;}
+.chip.good{background:rgba(15,118,110,.12);border-color:rgba(15,118,110,.30);color:var(--good);}
+.chip.warn{background:rgba(180,83,9,.12);border-color:rgba(180,83,9,.30);color:var(--warn);}
+.chip.bad{background:rgba(185,28,28,.12);border-color:rgba(185,28,28,.30);color:var(--bad);}
+details{border-radius:var(--radius);border:3px solid var(--border);background:var(--panel);box-shadow:var(--shadow);margin:18px 0;overflow:hidden;}
+summary{list-style:none;cursor:pointer;padding:16px 18px;font-weight:950;font-size:30px;display:flex;align-items:center;justify-content:space-between;gap:16px;background:linear-gradient(180deg,rgba(37,99,235,.10),rgba(37,99,235,.02));}
+summary::-webkit-details-marker{display:none}
+summary .rightHint{font-size:20px;color:var(--muted);font-weight:850;}
+.detailsBody{padding:16px 18px 18px;}
+pre{margin:12px 0 0;background:var(--codebg);color:var(--codetext);border-radius:18px;padding:16px;overflow:auto;border:2px solid rgba(255,255,255,.10);font-size:20px;line-height:1.45;}
+pre.ascii{background:var(--panel2);color:var(--text);border:2px solid var(--border);font-weight:700;}
+.asciidiagram{background:var(--panel2);border:2px solid var(--border);border-radius:14px;padding:10px 12px;margin:12px 0;overflow-x:auto;}
+svg.asciisvg{display:block}
+code{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace}
+.diagramWrap{border-radius:18px;border:3px solid var(--border);background:linear-gradient(180deg,rgba(37,99,235,.06),rgba(0,0,0,0));padding:14px;}
+.diagramHeader{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-bottom:10px;}
+.diagramTitle{font-weight:950;font-size:26px;}
+.diagramTools{display:flex;gap:10px;flex-wrap:wrap;}
+.miniBtn{border:3px solid var(--border);background:var(--panel);color:var(--text);padding:10px 14px;border-radius:14px;font-weight:950;cursor:pointer;font-size:20px;user-select:none;}
+.miniBtn.active{background:linear-gradient(180deg,var(--accent2),var(--accent));color:white;border-color:rgba(255,255,255,.18);}
+svg.graphsvg{width:100%;height:470px;border-radius:16px;background:rgba(0,0,0,0);}
+.dsBox{background:var(--panel2);border:3px solid var(--border);border-radius:16px;padding:18px;font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:20px;font-weight:700;overflow-x:auto;}
+table{width:100%;border-collapse:separate;border-spacing:0;overflow:hidden;border-radius:18px;border:3px solid var(--border);margin-top:10px;font-weight:850;font-size:22px;}
+th,td{padding:12px 12px;border-bottom:2px solid var(--border);vertical-align:top;}
+th{background:rgba(37,99,235,.10);font-weight:950;}
+tr:last-child td{border-bottom:none}
+section{scroll-margin-top:16px}
+.tooltip{position:fixed;pointer-events:none;background:var(--panel);border:3px solid var(--border);border-radius:14px;padding:10px 12px;font-weight:900;font-size:20px;box-shadow:var(--shadow);transform:translate(12px,12px);opacity:0;transition:opacity .08s ease;z-index:50;max-width:520px;}
+.tooltip.show{opacity:1}
+.sidebar-toggle{position:fixed;top:18px;left:18px;z-index:200;width:48px;height:48px;border-radius:12px;border:2.5px solid var(--border);background:var(--panel);color:var(--text);display:flex;align-items:center;justify-content:center;cursor:pointer;box-shadow:0 4px 16px rgba(0,0,0,.12);transition:all .35s cubic-bezier(.4,0,.2,1);user-select:none;padding:0;}
+.sidebar-toggle:hover{background:linear-gradient(135deg,var(--accent2),var(--accent));color:white;border-color:rgba(255,255,255,.2);box-shadow:0 6px 24px rgba(37,99,235,.3);transform:scale(1.06);}
+.burger-icon{width:22px;height:16px;position:relative;display:flex;flex-direction:column;justify-content:space-between;}
+.burger-icon span{display:block;height:2.5px;width:100%;background:currentColor;border-radius:2px;transition:all .35s cubic-bezier(.4,0,.2,1);transform-origin:center;}
+.sidebar-toggle.open .burger-icon span:nth-child(1){transform:translateY(6.75px) rotate(45deg);}
+.sidebar-toggle.open .burger-icon span:nth-child(2){opacity:0;transform:scaleX(0);}
+.sidebar-toggle.open .burger-icon span:nth-child(3){transform:translateY(-6.75px) rotate(-45deg);}
+.sidebar.collapsed{transform:translateX(-100%);opacity:0;pointer-events:none;}
+.sidebar-overlay{position:fixed;inset:0;z-index:140;background:rgba(0,0,0,.35);backdrop-filter:blur(3px);opacity:0;pointer-events:none;transition:opacity .35s ease;}
+.sidebar-overlay.show{opacity:1;pointer-events:auto;}
+.app.sidebar-hidden{grid-template-columns:1fr !important;}
+.app.sidebar-hidden .sidebar{position:fixed;top:0;left:0;bottom:0;width:420px;border-right:3px solid var(--border);}
+.app.sidebar-hidden .sidebar:not(.collapsed){transform:translateX(0);opacity:1;pointer-events:auto;box-shadow:20px 0 60px rgba(0,0,0,.35);}
+.app.sidebar-hidden .content{padding-top:80px;}
+.statusPanel{border:3px solid var(--border);border-radius:16px;padding:14px 16px;background:linear-gradient(180deg,rgba(37,99,235,.06),rgba(0,0,0,0));font-weight:850;}
+.legend{display:flex;gap:14px;flex-wrap:wrap;margin-top:10px;font-weight:900;font-size:20px;color:var(--muted);}
+.legend span{display:inline-flex;align-items:center;gap:8px;background:rgba(2,6,23,.04);padding:8px 12px;border-radius:999px;border:2px solid rgba(2,6,23,.08);}
+.swatch{width:16px;height:16px;border-radius:50%;display:inline-block;border:2px solid rgba(0,0,0,.12);}
+.nodeLabel{font-weight:950;font-size:24px;pointer-events:none;}
+.edgeLabel{font-weight:900;font-size:20px;pointer-events:none;}
+.page-footer{margin-top:40px;padding:24px 20px;border-top:3px solid var(--border);text-align:center;}
+.footer-brand{font-weight:950;font-size:22px;color:var(--accent2);margin-bottom:4px;}
+.footer-by{font-weight:800;font-size:17px;color:var(--muted);margin-bottom:8px;}
+.tag{display:inline-block;background:linear-gradient(135deg,var(--accent2),var(--accent));color:white;border-radius:10px;padding:4px 12px;font-size:18px;font-weight:950;margin-right:10px;}
+.sidebar-footer{margin-top:20px;padding-top:16px;border-top:3px solid var(--border);text-align:center;}
+.sidebar-footer .sf-text{font-size:14px;font-weight:800;color:var(--muted);line-height:1.4;}
+.callout{border-radius:14px;border:3px solid rgba(37,99,235,.25);background:rgba(37,99,235,.05);padding:14px 18px;margin:12px 0;font-size:22px;}
+.callout.good{border-color:rgba(15,118,110,.30);background:rgba(15,118,110,.06);}
+.callout.warn{border-color:rgba(180,83,9,.30);background:rgba(180,83,9,.06);color:var(--warn);font-weight:800;}
+.callout.bad{border-color:rgba(185,28,28,.30);background:rgba(185,28,28,.06);}
+.contactSection{background:linear-gradient(135deg,rgba(37,99,235,.10),rgba(37,99,235,.03));border:3px solid var(--border);border-radius:var(--radius);padding:24px 28px;margin:30px 0;text-align:center;}
+.contactSection h2{margin:0 0 14px;font-size:34px;}
+.contactSection .contactInfo{font-size:22px;font-weight:800;line-height:1.8;color:var(--text);}
+.contactSection .contactInfo a{color:var(--accent2);font-weight:950;}
+
+.math{font-family:"Latin Modern Math","STIX Two Math","Cambria Math",Georgia,serif;}
+.math i,.mathblock i{font-family:inherit;font-style:italic;}
+.mathblock{font-family:"Latin Modern Math","STIX Two Math","Cambria Math",Georgia,serif;
+  text-align:center;font-size:24px;line-height:1.8;margin:14px 0;padding:8px 10px;color:var(--text);overflow-x:auto;}
+.mathrm{font-style:normal;}
+.frac{display:inline-flex;flex-direction:column;vertical-align:-0.55em;text-align:center;margin:0 .18em;}
+.frac .fnum{display:block;padding:0 .35em;border-bottom:1.6px solid currentColor;line-height:1.3;}
+.frac .fden{display:block;padding:0 .35em;line-height:1.3;}
+.sqrt{display:inline-flex;align-items:flex-start;}
+.sqrt .sqsign{font-size:1.05em;}
+.sqrt .sqbody{border-top:1.6px solid currentColor;padding:0 .18em;margin-top:.12em;}
+.mboxed{display:inline-block;border:2px solid var(--accent2);border-radius:8px;padding:2px 10px;margin:0 .15em;}
+.moverline{border-top:1.5px solid currentColor;}
+.binom{display:inline-flex;align-items:center;}
+.binom .binp{font-size:1.9em;line-height:0.9;}
+.binom .binstack{display:inline-flex;flex-direction:column;text-align:center;padding:0 .15em;}
+.cases{display:inline-flex;align-items:center;vertical-align:middle;}
+.cases .casesbrace{font-size:2.2em;line-height:0.9;margin-right:.15em;}
+.cases .casesrows{display:inline-flex;flex-direction:column;gap:2px;}
+.cases .casesrow{display:flex;gap:1.2em;text-align:left;}
+.mnot{position:relative;display:inline-block;}
+.mnot::after{content:"\2215";position:absolute;left:0;right:0;text-align:center;}
+.math sub,.math sup,.mathblock sub,.mathblock sup{font-size:0.72em;line-height:0;}
+.noteblock{background:var(--panel2);color:var(--text);border:2px dashed var(--border);font-weight:600;}
+.codecard{margin:12px 0;}
+.codecard .codelang{display:inline-block;font-weight:900;font-size:15px;letter-spacing:.05em;color:var(--muted);
+  background:var(--chip);border:2px solid rgba(37,99,235,.18);border-bottom:none;border-radius:10px 10px 0 0;
+  padding:5px 14px;margin:0;text-transform:uppercase;}
+.codecard pre{margin-top:0;border-top-left-radius:0;}
+.card ul,.card ol{font-size:21px;line-height:1.7;margin:10px 0 10px 1.2em;}
+.card li{margin:4px 0;}
+</style>
+</head>
+<body>
+<button aria-label="Toggle sidebar" aria-controls="sidebar" aria-expanded="false" class="sidebar-toggle" id="sidebarToggle" title="Toggle Menu">
+<div class="burger-icon"><span></span><span></span><span></span></div>
+</button>
+<div class="sidebar-overlay" id="sidebarOverlay"></div>
+<div class="app" id="app">
+<aside class="sidebar" id="sidebar">
+<div class="brand">
+<div class="logoBox">&#8484;</div>
+<div class="brandTitle">
+<div class="t1">Coach Academy</div>
+<div class="t2">NT 09 &amp;middot; Miller&amp;ndash;Rabin &amp;amp; Pollard Rho</div>
+<div class="by-line">Prepared by The Coach (Dr. Wahab) &amp; Ashraf</div>
+</div>
+</div>
+<nav class="nav" id="nav">
+<div class="groupTitle">Contents</div>
+<a class="navlink" href="#overview">Overview</a>
+<a class="navlink" href="#course-material-contract-for-this-file">Course-material contract for this file</a>
+<a class="navlink" href="#full-tutorial-structure-checklist">Full tutorial structure checklist</a>
+<a class="navlink" href="#how-to-read-this-tutorial">How to read this tutorial</a>
+<a class="navlink" href="#1-why-sieve-is-not-enough">1. Why sieve is not enough</a>
+<a class="navlink" href="#2-modular-exponentiation-invariant">2. Modular exponentiation invariant</a>
+<a class="navlink" href="#3-fermat-idea">3. Fermat idea</a>
+<a class="navlink" href="#4-miller-rabin-derivation-idea">4. Miller–Rabin derivation idea</a>
+<a class="navlink" href="#5-pollard-rho-idea">5. Pollard Rho idea</a>
+<a class="navlink" href="#6-required-prerequisite-functional-graphs-cycles">6. Required prerequisite: functional graphs, cycles, <code>μ</code>,...</a>
+<a class="navlink" href="#7-floyd-cycle-finding-tortoise-and-hare">7. Floyd cycle finding: tortoise and hare</a>
+<a class="navlink" href="#8-how-cycle-finding-enters-pollard-rho">8. How cycle finding enters Pollard Rho</a>
+<a class="navlink" href="#9-birthday-paradox-why-collision-happens-around">9. Birthday paradox: why collision happens around square ...</a>
+<a class="navlink" href="#10-probability-and-confidence-pollard-rho-vs-mil">10. Probability and confidence: Pollard Rho vs Miller–Rabin</a>
+<a class="navlink" href="#11-updated-mental-model-before-implementation">11. Updated mental model before implementation</a>
+<a class="navlink" href="#12-master-template">12. Master template</a>
+<a class="navlink" href="#13-correctness-notes">13. Correctness notes</a>
+<a class="navlink" href="#14-complexity">14. Complexity</a>
+<a class="navlink" href="#15-edge-cases">15. Edge cases</a>
+<a class="navlink" href="#16-practice-problems">16. Practice problems</a>
+<a class="navlink" href="#17-line-by-line-template-explanation">17. Line-by-line template explanation</a>
+<a class="navlink" href="#18-common-mistakes">18. Common mistakes</a>
+<a class="navlink" href="#final-checklist-before-solving-problems">Final checklist before solving problems</a>
+<a class="navlink" href="#foundation-lemmas-used-in-this-tutorial">Foundation lemmas used in this tutorial</a>
+<a class="navlink" href="#deep-derivation-bank-miller-rabin-and-pollard-rh">Deep derivation bank: Miller-Rabin and Pollard Rho</a>
+<a class="navlink" href="#decision-guide">Decision guide</a>
+<a class="navlink" href="#problem-based-learning">Problem-based learning</a>
+<a class="navlink" href="#missing-ideas-and-extensions">Missing ideas and extensions</a>
+<a class="navlink" href="#final-summary">Final summary</a>
+<a class="navlink" href="#full-derivation-repair-pass-randomized-foundatio">Full Derivation Repair Pass — Randomized Foundations, Flo...</a>
+<a class="navlink" href="#a-functional-graph-model">A. Functional graph model</a>
+<a class="navlink" href="#b-floyd-tortoise-hare-cycle-finding">B. Floyd tortoise-hare cycle finding</a>
+<a class="navlink" href="#c-how-pollard-rho-uses-floyd">C. How Pollard Rho uses Floyd</a>
+<a class="navlink" href="#d-birthday-paradox-derivation">D. Birthday paradox derivation</a>
+<a class="navlink" href="#e-miller-rabin-is-different">E. Miller–Rabin is different</a>
+<a class="navlink" href="#f-correct-summary">F. Correct summary</a>
+<a class="navlink" href="#contact">Contact<small>Get in touch</small></a>
+</nav>
+<div class="sidebar-footer">
+<div class="sf-text">Coach Academy<br/>Prepared by The Coach (Dr. Wahab) &amp; Ashraf<br/>&copy; 2025 All rights reserved.</div>
+</div>
+</aside>
+<main class="content" id="content">
+<div class="topbar">
+<div>
+<h1>09 — Miller–Rabin and Pollard Rho</h1>
+<div class="subtitle">Probabilistic primality and factorization: witnesses, Floyd cycle finding, and the birthday bound.</div>
+</div>
+<div class="btnRow">
+<div class="pill">Theme <div aria-checked="false" class="switch" id="themeSwitch" role="switch" tabindex="0"></div></div>
+</div>
+</div>
+<section class="card" id="overview"><h2>Overview</h2></section>
+<section class="card" id="course-material-contract-for-this-file"><h2>Course-material contract for this file</h2><p>This Markdown file is a complete learner-facing tutorial. It does not require the reader to open any other source, code archive, or previous note. Every template needed for the topic is embedded directly here.</p><p>The teaching rule used in this file is:</p><pre class="noteblock">Beginner-friendly changes the explanation, not the depth.</pre><p>So this file deliberately includes definitions, derivations, proofs, invariants, edge cases, variants, and implementation subtleties. The explanations are slow because the intended learner may be new to mathematical reasoning, logic, discrete mathematics, and proof-based thinking.</p><h3>The proof pattern used repeatedly</h3><p>For every important formula, read the explanation in this order:</p><pre class="noteblock">definition
+→ plain-language meaning
+→ tiny numerical example
+→ lemma
+→ proof of lemma
+→ derived formula
+→ algorithm consequence
+→ code consequence</pre><p>This is why the tutorial may repeat simple ideas. Repetition is intentional: it trains the reader to justify formulas instead of memorizing them.</p></section>
+<section class="card" id="full-tutorial-structure-checklist"><h2>Full tutorial structure checklist</h2><p>This file is meant to satisfy the following complete tutorial structure:</p><ol><li>Problem Definition</li><li>Intuition</li><li>Visual Mental Model</li><li>Abstraction</li><li>Model Construction</li><li>Key Observations</li><li>Invariants</li><li>Algorithm Explanation</li><li>Proof</li><li>Complexity</li><li>When NOT to use</li><li>Edge-case audit</li><li>Recognition rules</li><li>Comparison</li><li>Pitfalls</li><li>Final summary</li><li>Variants</li><li>Decision guide</li><li>Problem-based learning</li><li>Missing ideas and extensions</li></ol><p>Some headings may be grouped together when the mathematical flow is clearer that way, but all items are covered.</p><div class="callout">This tutorial is written for a learner who is not yet comfortable with mathematical reasoning.
+We will not use formulas as magic. Every important formula is built from definitions, then proved, then connected to code.
+
+All code is embedded directly below. You do not need any external material to understand or use the template.</div></section>
+<section class="card" id="how-to-read-this-tutorial"><h2>How to read this tutorial</h2><p>Whenever a formula appears, read it in this order:</p><ol><li><b>Definition.</b> What does every symbol mean?</li><li><b>Small lemma.</b> What tiny fact are we allowed to use?</li><li><b>Derivation.</b> How do we move from the definition to the formula?</li><li><b>Algorithm consequence.</b> Why does this make the algorithm safe?</li><li><b>Code consequence.</b> Which line of code is justified by the formula?</li></ol><p>The most important habit is this:</p><pre class="noteblock">Never memorize a formula before you know why it is true.</pre></section>
+<section class="card" id="1-why-sieve-is-not-enough"><h2>1. Why sieve is not enough</h2><p>A sieve up to <code>N</code> needs memory proportional to <code>N</code>.</p><p>If <code>N = 10^18</code>, this is impossible.</p><p>So for 64-bit numbers we need two tools:</p><ol><li><b>Miller–Rabin</b> to test whether a number is prime.</li><li><b>Pollard Rho</b> to find a nontrivial factor of a composite number.</li></ol></section>
+<section class="card" id="2-modular-exponentiation-invariant"><h2>2. Modular exponentiation invariant</h2><p>To compute:</p><div class="mathblock"><i>a</i><sup><i>e</i></sup> <span class="mathrm"> mod </span> <i>m</i>,</div><p>binary exponentiation keeps:</p><pre class="noteblock">result * base^remaining_exponent ≡ original_power (mod m)</pre><p>When the current exponent bit is <code>1</code>, we multiply <code>result</code> by <code>base</code>. Then we square the base and halve the exponent.</p><p>This works because:</p><div class="mathblock"><i>a</i><sup><i>e</i></sup> = <i>a</i><sup><i>b</i><i>i</i><i>t</i></sup>&middot; (<i>a</i><sup>2</sup>)<sup>&lfloor; <i>e</i>/2&rfloor;</sup>.</div></section>
+<section class="card" id="3-fermat-idea"><h2>3. Fermat idea</h2><p>If <code>p</code> is prime and <code>a</code> is not divisible by <code>p</code>, Fermat's theorem says:</p><div class="mathblock"><i>a</i><sup><i>p</i>-1</sup>&equiv; 1 <span class="mathrm">(mod </span><i>p</i><span class="mathrm">)</span>.</div><p>This gives a primality test idea: if this fails, <code>p</code> is definitely composite.</p><p>But if it passes, the number may still be composite. Miller–Rabin strengthens the test.</p></section>
+<section class="card" id="4-miller-rabin-derivation-idea"><h2>4. Miller–Rabin derivation idea</h2><p>For odd <code>n</code>, write:</p><div class="mathblock"><i>n</i>-1=2<sup><i>s</i></sup> <i>d</i></div><p>where <code>d</code> is odd.</p><p>If <code>n</code> is prime, and <code>a</code> is not divisible by <code>n</code>, then:</p><div class="mathblock"><i>a</i><sup><i>n</i>-1</sup>&equiv; 1 <span class="mathrm">(mod </span><i>n</i><span class="mathrm">)</span>.</div><p>So:</p><div class="mathblock">(<i>a</i><sup><i>d</i></sup>)<sup>2<sup><i>s</i></sup></sup>&equiv; 1 <span class="mathrm">(mod </span><i>n</i><span class="mathrm">)</span>.</div><p>In a prime modulus, the only square roots of <code>1</code> are:</p><div class="mathblock">1 <span class="mathrm"> and </span> -1.</div><p>Therefore, while repeatedly squaring:</p><div class="mathblock"><i>a</i><sup><i>d</i></sup>, <i>a</i><sup>2<i>d</i></sup>, <i>a</i><sup>4<i>d</i></sup>, &hellip;, <i>a</i><sup>2<sup><i>s</i></sup> <i>d</i></sup>,</div><p>we must either start at <code>1</code>, or eventually hit <code>-1 mod n</code> before reaching <code>1</code>.</p><p>If this does not happen, <code>a</code> is a witness that <code>n</code> is composite.</p></section>
+<section class="card" id="5-pollard-rho-idea"><h2>5. Pollard Rho idea</h2><p>Pollard Rho tries to find a factor of composite <code>n</code> without checking all divisors.</p><p>It generates a sequence:</p><div class="mathblock"><i>x</i><sub><i>i</i>+1</sub>=<i>f</i>(<i>x</i><sub><i>i</i></sub>)<span class="mathrm"> mod </span> <i>n</i></div><p>usually:</p><div class="mathblock"><i>f</i>(<i>x</i>)=<i>x</i><sup>2</sup>+<i>c</i>.</div><p>If two values become equal modulo an unknown factor <code>p</code>, then:</p><div class="mathblock"><i>x</i><sub><i>i</i></sub>&equiv; <i>x</i><sub><i>j</i></sub> <span class="mathrm">(mod </span><i>p</i><span class="mathrm">)</span>.</div><p>So:</p><div class="mathblock"><i>p</i> &#8739; |<i>x</i><sub><i>i</i></sub>-<i>x</i><sub><i>j</i></sub>|.</div><p>Then:</p><div class="mathblock"><i>g</i><i>c</i><i>d</i>(|<i>x</i><sub><i>i</i></sub>-<i>x</i><sub><i>j</i></sub>|, <i>n</i>)</div><p>may reveal a nontrivial factor.</p></section>
+<section class="card" id="6-required-prerequisite-functional-graphs-cycles"><h2>6. Required prerequisite: functional graphs, cycles, <code>μ</code>, and <code>λ</code></h2><p>Before Pollard Rho makes sense, we must understand one very small graph idea.</p><p>Suppose we have a function:</p><div class="mathblock"><i>f</i>(<i>x</i>)</div><p>and we start from one value:</p><div class="mathblock"><i>x</i><sub>0</sub>.</div><p>Then we repeatedly apply the function:</p><div class="mathblock"><i>x</i><sub>1</sub>=<i>f</i>(<i>x</i><sub>0</sub>),</div><div class="mathblock"><i>x</i><sub>2</sub>=<i>f</i>(<i>x</i><sub>1</sub>),</div><div class="mathblock"><i>x</i><sub>3</sub>=<i>f</i>(<i>x</i><sub>2</sub>),</div><p>and so on.</p><p>This creates a sequence:</p><pre class="noteblock">x0 -&gt; x1 -&gt; x2 -&gt; x3 -&gt; x4 -&gt; ...</pre><p>If the possible values are finite, the sequence must eventually repeat.</p><p>Why?</p><p>Because if there are only <code>M</code> possible values, then after generating <code>M+1</code> values, at least two of them must be equal. This is the pigeonhole principle.</p><p>Once a value repeats, the future repeats too, because the next value is determined only by the current value.</p><p>If:</p><div class="mathblock"><i>x</i><sub><i>i</i></sub>=<i>x</i><sub><i>j</i></sub> &emsp; (<i>i</i>&lt;<i>j</i>),</div><p>then:</p><div class="mathblock"><i>f</i>(<i>x</i><sub><i>i</i></sub>)=<i>f</i>(<i>x</i><sub><i>j</i></sub>),</div><p>so:</p><div class="mathblock"><i>x</i><sub><i>i</i>+1</sub>=<i>x</i><sub><i>j</i>+1</sub>.</div><p>Repeating this argument gives:</p><div class="mathblock"><i>x</i><sub><i>i</i>+<i>t</i></sub>=<i>x</i><sub><i>j</i>+<i>t</i></sub></div><p>for all <code>t &gt;= 0</code>.</p><p>So the shape is always:</p><pre class="noteblock">tail first, then cycle
+
+x0 -&gt; x1 -&gt; x2 -&gt; ... -&gt; x_mu -&gt; x_{mu+1} -&gt; ...
+                         ^                         |
+                         |_________________________|</pre><p>Two standard symbols are used:</p><div style="overflow-x:auto;margin:10px 0"><table><thead><tr><th>Symbol</th><th>Meaning</th></tr></thead><tbody><tr><td><code>μ</code></td><td>the length of the tail before the cycle starts</td></tr><tr><td><code>λ</code></td><td>the length of the cycle itself</td></tr></tbody></table></div><p>So:</p><pre class="noteblock">μ = number of steps before entering the loop
+λ = number of distinct states inside the loop</pre><h3>Tiny example</h3><p>Let:</p><div class="mathblock"><i>f</i>(<i>x</i>)=(<i>x</i><sup>2</sup>+1) <span class="mathrm"> mod </span> 10</div><p>and start with:</p><div class="mathblock"><i>x</i><sub>0</sub>=2.</div><p>Then:</p><pre class="noteblock">x0 = 2
+x1 = (2^2 + 1) mod 10 = 5
+x2 = (5^2 + 1) mod 10 = 6
+x3 = (6^2 + 1) mod 10 = 7
+x4 = (7^2 + 1) mod 10 = 0
+x5 = (0^2 + 1) mod 10 = 1
+x6 = (1^2 + 1) mod 10 = 2</pre><p>Now <code>2</code> repeated, so the cycle is:</p><pre class="noteblock">2 -&gt; 5 -&gt; 6 -&gt; 7 -&gt; 0 -&gt; 1 -&gt; 2</pre><p>Here:</p><pre class="noteblock">μ = 0
+λ = 6</pre><p>because the cycle starts immediately at <code>x0</code>.</p></section>
+<section class="card" id="7-floyd-cycle-finding-tortoise-and-hare"><h2>7. Floyd cycle finding: tortoise and hare</h2><p>Floyd's algorithm is often called the <b>tortoise and hare</b> algorithm.</p><p>The idea is simple:</p><pre class="noteblock">tortoise moves 1 step each time
+hare moves 2 steps each time</pre><p>If both are inside the same cycle, the hare must eventually catch the tortoise.</p><h3>Why must the hare catch the tortoise?</h3><p>Assume both pointers are inside a cycle of length <code>λ</code>.</p><p>At each iteration:</p><ul><li>tortoise moves forward by <code>1</code></li><li>hare moves forward by <code>2</code></li></ul><p>So relative to the tortoise, the hare gains:</p><div class="mathblock">2-1=1</div><p>position per iteration.</p><p>Inside a cycle of length <code>λ</code>, positions are considered modulo <code>λ</code>.</p><p>So the distance between hare and tortoise changes like:</p><div class="mathblock">0,1,2,3,&hellip;  <span class="mathrm">(mod </span>&lambda;<span class="mathrm">)</span>.</div><p>After at most <code>λ</code> changes, the relative distance becomes <code>0</code> modulo <code>λ</code>.</p><p>Relative distance <code>0</code> means they are at the same node.</p><p>So they meet.</p><h3>Floyd template that explicitly finds <code>μ</code> and <code>λ</code></h3><p>This is not the Pollard Rho template yet. It is the pure cycle-finding idea.</p><div class="codecard"><div class="codelang">C++</div><pre><code>pair&lt;long long, long long&gt; floyd_cycle(long long x0, function&lt;long long(long long)&gt; f) {
+    long long tortoise = f(x0);
+    long long hare = f(f(x0));
+
+    while (tortoise != hare) {
+        tortoise = f(tortoise);
+        hare = f(f(hare));
+    }
+
+    long long mu = 0;
+    tortoise = x0;
+    while (tortoise != hare) {
+        tortoise = f(tortoise);
+        hare = f(hare);
+        mu++;
+    }
+
+    long long lambda = 1;
+    hare = f(tortoise);
+    while (tortoise != hare) {
+        hare = f(hare);
+        lambda++;
+    }
+
+    return {mu, lambda};
+}</code></pre></div><h3>Line-by-line meaning</h3><div class="codecard"><div class="codelang">C++</div><pre><code>tortoise = f(x0);
+hare = f(f(x0));</code></pre></div><p>The tortoise starts one step after <code>x0</code>; the hare starts two steps after <code>x0</code>.</p><div class="codecard"><div class="codelang">C++</div><pre><code>while (tortoise != hare)</code></pre></div><p>As long as they have not met, keep moving.</p><div class="codecard"><div class="codelang">C++</div><pre><code>tortoise = f(tortoise);
+hare = f(f(hare));</code></pre></div><p>The tortoise moves one edge. The hare moves two edges.</p><p>After they meet, we find the cycle entry.</p><div class="codecard"><div class="codelang">C++</div><pre><code>mu = 0;
+tortoise = x0;</code></pre></div><p>Put one pointer back at the start.</p><div class="codecard"><div class="codelang">C++</div><pre><code>while (tortoise != hare) {
+    tortoise = f(tortoise);
+    hare = f(hare);
+    mu++;
+}</code></pre></div><p>Move both at the same speed. When they meet again, they meet at the first node of the cycle. The number of moves is <code>μ</code>.</p><p>Then find <code>λ</code>:</p><div class="codecard"><div class="codelang">C++</div><pre><code>lambda = 1;
+hare = f(tortoise);
+while (tortoise != hare) {
+    hare = f(hare);
+    lambda++;
+}</code></pre></div><p>Start one pointer at the cycle entry, move the other pointer until it returns. The number of moves is the cycle length <code>λ</code>.</p></section>
+<section class="card" id="8-how-cycle-finding-enters-pollard-rho"><h2>8. How cycle finding enters Pollard Rho</h2><p>Pollard Rho uses a sequence:</p><div class="mathblock"><i>x</i><sub><i>i</i>+1</sub>=<i>f</i>(<i>x</i><sub><i>i</i></sub>) <span class="mathrm"> mod </span> <i>n</i></div><p>where usually:</p><div class="mathblock"><i>f</i>(<i>x</i>)=<i>x</i><sup>2</sup>+<i>c</i>.</div><p>If <code>n</code> is composite and has a hidden prime factor <code>p</code>, then the same sequence also exists modulo <code>p</code>:</p><div class="mathblock"><i>x</i><sub><i>i</i>+1</sub>&equiv; <i>f</i>(<i>x</i><sub><i>i</i></sub>)  <span class="mathrm">(mod </span><i>p</i><span class="mathrm">)</span>.</div><p>The important point is:</p><pre class="noteblock">We do not know p, but the sequence modulo p still exists.</pre><p>The sequence modulo <code>n</code> may look complicated, but modulo the smaller hidden factor <code>p</code>, it has fewer possible states. Since there are only <code>p</code> possible residues modulo <code>p</code>, a collision modulo <code>p</code> is much easier than a collision modulo <code>n</code>.</p><p>If for some <code>i</code> and <code>j</code>:</p><div class="mathblock"><i>x</i><sub><i>i</i></sub> &equiv; <i>x</i><sub><i>j</i></sub>  <span class="mathrm">(mod </span><i>p</i><span class="mathrm">)</span>,</div><p>then by the definition of congruence:</p><div class="mathblock"><i>p</i> &#8739; (<i>x</i><sub><i>i</i></sub>-<i>x</i><sub><i>j</i></sub>).</div><p>Also, because <code>p</code> is a factor of <code>n</code>:</p><div class="mathblock"><i>p</i> &#8739; <i>n</i>.</div><p>Therefore <code>p</code> is a common divisor of:</p><div class="mathblock">|<i>x</i><sub><i>i</i></sub>-<i>x</i><sub><i>j</i></sub>|</div><p>and:</p><div class="mathblock"><i>n</i>.</div><p>So:</p><div class="mathblock"><i>p</i> &#8739; <i>g</i><i>c</i><i>d</i>(|<i>x</i><sub><i>i</i></sub>-<i>x</i><sub><i>j</i></sub>|,<i>n</i>).</div><p>This justifies the Pollard Rho line:</p><div class="codecard"><div class="codelang">C++</div><pre><code>d = gcd(abs(x - y), n);</code></pre></div><p>If the gcd is neither <code>1</code> nor <code>n</code>, then it is a nontrivial factor.</p><h3>Why Floyd is enough inside Pollard Rho</h3><p>Pollard Rho does not need to explicitly compute <code>μ</code> and <code>λ</code>.</p><p>It only needs two values <code>x</code> and <code>y</code> such that they are likely to collide modulo some hidden factor.</p><p>So it uses the same tortoise/hare movement:</p><div class="codecard"><div class="codelang">C++</div><pre><code>x = f(x);
+y = f(f(y));</code></pre></div><p>Then it checks:</p><div class="codecard"><div class="codelang">C++</div><pre><code>gcd(abs(x - y), n)</code></pre></div><p>This is Floyd's idea adapted to factorization.</p></section>
+<section class="card" id="9-birthday-paradox-why-collision-happens-around"><h2>9. Birthday paradox: why collision happens around square root size</h2><p>The name <b>birthday paradox</b> comes from this question:</p><div class="callout">How many people do we need in a room before two people probably share a birthday?</div><p>There are <code>365</code> possible birthdays. A beginner may guess we need around <code>365</code> people. Surprisingly, around <code>23</code> people already gives about a 50% chance.</p><p>The important CP lesson is:</p><pre class="noteblock">To get a collision among M possible values, we usually need about sqrt(M) random samples, not M samples.</pre><h3>Probability derivation</h3><p>Suppose there are <code>M</code> equally likely buckets.</p><p>We take <code>k</code> random samples.</p><p>The probability of no collision is:</p><div class="mathblock"><span class="frac"><span class="fnum"><i>M</i></span><span class="fden"><i>M</i></span></span>&middot; <span class="frac"><span class="fnum"><i>M</i>-1</span><span class="fden"><i>M</i></span></span>&middot; <span class="frac"><span class="fnum"><i>M</i>-2</span><span class="fden"><i>M</i></span></span>&middot;&middot;&middot; <span class="frac"><span class="fnum"><i>M</i>-<i>k</i>+1</span><span class="fden"><i>M</i></span></span>.</div><p>That is:</p><div class="mathblock"><i>P</i>(<span class="mathrm">no collision</span>)= &prod;<sub><i>i</i>=0</sub><sup><i>k</i>-1</sup>(1-<span class="frac"><span class="fnum"><i>i</i></span><span class="fden"><i>M</i></span></span>).</div><p>For small <code>x</code>, we use the approximation:</p><div class="mathblock">1-<i>x</i>&asymp; <i>e</i><sup>-<i>x</i></sup>.</div><p>So:</p><div class="mathblock"><i>P</i>(<span class="mathrm">no collision</span>) &asymp; &prod;<sub><i>i</i>=0</sub><sup><i>k</i>-1</sup> <i>e</i><sup>-<i>i</i>/<i>M</i></sup>.</div><p>A product of exponentials becomes an exponential of a sum:</p><div class="mathblock"><i>P</i>(<span class="mathrm">no collision</span>) &asymp;  <i>e</i><sup>-&sum;<sub><i>i</i>=0</sub><sup><i>k</i>-1</sup> <i>i</i>/<i>M</i></sup>.</div><p>The sum is:</p><div class="mathblock">&sum;<sub><i>i</i>=0</sub><sup><i>k</i>-1</sup> <i>i</i> = <span class="frac"><span class="fnum"><i>k</i>(<i>k</i>-1)</span><span class="fden">2</span></span>.</div><p>Therefore:</p><div class="mathblock"><i>P</i>(<span class="mathrm">no collision</span>) &asymp;  <i>e</i><sup>-<i>k</i>(<i>k</i>-1)/(2<i>M</i>)</sup>.</div><p>So:</p><div class="mathblock"><i>P</i>(<span class="mathrm">collision</span>) &asymp; 1-<i>e</i><sup>-<i>k</i>(<i>k</i>-1)/(2<i>M</i>)</sup>.</div><p>When <code>k</code> is about <code>sqrt(M)</code>, the exponent becomes a constant-size value, so the collision probability becomes noticeable.</p><h3>How this explains Pollard Rho</h3><p>Modulo a hidden factor <code>p</code>, there are only <code>p</code> possible residues.</p><p>So Pollard Rho expects a collision modulo <code>p</code> after roughly:</p><div class="mathblock"><i>O</i>(<span class="sqrt"><span class="sqsign">&radic;</span><span class="sqbody"><i>p</i></span></span>)</div><p>steps.</p><p>If <code>n = pq</code> is a semiprime and <code>p &lt;= q</code>, then:</p><div class="mathblock"><i>p</i> &le; <span class="sqrt"><span class="sqsign">&radic;</span><span class="sqbody"><i>n</i></span></span>.</div><p>So:</p><div class="mathblock"><span class="sqrt"><span class="sqsign">&radic;</span><span class="sqbody"><i>p</i></span></span> &le; <i>n</i><sup>1/4</sup>.</div><p>This is the source of the common heuristic statement:</p><pre class="noteblock">Pollard Rho often finds a factor of a hard 64-bit semiprime in about n^(1/4) work.</pre><p>This is not a worst-case proof. It is a randomized heuristic based on collision behavior.</p></section>
+<section class="card" id="10-probability-and-confidence-pollard-rho-vs-mil"><h2>10. Probability and confidence: Pollard Rho vs Miller–Rabin</h2><p>Both Miller–Rabin and Pollard Rho may use randomness, but their probability meanings are different.</p><h3>Pollard Rho probability</h3><p>Pollard Rho randomness controls whether we quickly find a useful collision modulo a hidden factor.</p><p>Bad things can happen:</p><ol><li>The polynomial creates an unhelpful cycle.</li><li>The gcd becomes <code>n</code>, meaning the collision happened modulo all of <code>n</code>, not just one proper factor.</li><li>The sequence is unlucky and takes longer than expected.</li></ol><p>The fix is simple:</p><pre class="noteblock">change c, change starting x, and try again</pre><p>So Pollard Rho confidence is operational:</p><pre class="noteblock">If one random walk fails, restart with another random walk.</pre><h3>Miller–Rabin probability</h3><p>Miller–Rabin is different.</p><p>For an odd composite number <code>n</code>, many bases <code>a</code> reveal that <code>n</code> is composite. Such a base is called a <b>witness</b>.</p><p>Some bases may fail to reveal compositeness. Such bases are called <b>strong liars</b>.</p><p>A key theorem says:</p><pre class="noteblock">For every odd composite n, at most 1/4 of possible bases are strong liars.</pre><p>So if we choose one random base, the chance of accidentally choosing a liar is at most:</p><div class="mathblock"><span class="frac"><span class="fnum">1</span><span class="fden">4</span></span>.</div><p>If we choose <code>k</code> independent random bases, the error probability is at most:</p><div class="mathblock">(<span class="frac"><span class="fnum">1</span><span class="fden">4</span></span>)<sup><i>k</i></sup>.</div><p>Examples:</p><div style="overflow-x:auto;margin:10px 0"><table><thead><tr><th>Random bases <code>k</code></th><th>Error upper bound</th></tr></thead><tbody><tr><td>1</td><td><code>1/4</code></td></tr><tr><td>2</td><td><code>1/16</code></td></tr><tr><td>5</td><td><code>1/1024</code></td></tr><tr><td>10</td><td><code>1/1,048,576</code></td></tr><tr><td>20</td><td>about <code>1 / 10^12</code></td></tr></tbody></table></div><p>But in this tutorial's 64-bit template, we do not rely on random confidence for Miller–Rabin. We use fixed bases selected so that the test is deterministic for unsigned 64-bit contest integers.</p><p>So the important distinction is:</p><div style="overflow-x:auto;margin:10px 0"><table><thead><tr><th>Algorithm</th><th>What randomness means</th></tr></thead><tbody><tr><td>Pollard Rho</td><td>randomness helps find a useful collision faster</td></tr><tr><td>Miller–Rabin random version</td><td>randomness reduces probability of accepting a composite as prime</td></tr><tr><td>Miller–Rabin fixed 64-bit version</td><td>no probability for 64-bit input range; the chosen bases make it deterministic</td></tr></tbody></table></div></section>
+<section class="card" id="11-updated-mental-model-before-implementation"><h2>11. Updated mental model before implementation</h2><p>Before reading the code, hold this picture:</p><pre class="noteblock">Miller–Rabin:
+    Try bases a.
+    Each base asks: does n behave like a prime under repeated squaring?
+    If a contradiction appears, n is composite.
+
+Pollard Rho:
+    Walk through x -&gt; f(x) -&gt; f(f(x)) -&gt; ... modulo n.
+    Unknown to us, this also walks modulo each hidden factor p.
+    Birthday paradox says a collision modulo p should happen around sqrt(p).
+    Floyd's tortoise/hare gives two positions likely to expose that collision.
+    gcd(|x-y|, n) tries to extract the hidden factor.</pre></section>
+<section class="card" id="12-master-template"><h2>12. Master template</h2><div class="codecard"><div class="codelang">C++</div><pre><code>#include &lt;bits/stdc++.h&gt;
+using namespace std;
+
+using u64 = uint64_t;
+using u128 = __uint128_t;
+using int64 = long long;
+
+u64 mul_mod_u64(u64 a, u64 b, u64 mod) {
+    return (u64)((u128)a * b % mod);
+}
+
+u64 pow_mod_u64(u64 a, u64 e, u64 mod) {
+    u64 r = 1;
+    while (e &gt; 0) {
+        if (e &amp; 1) r = mul_mod_u64(r, a, mod);
+        a = mul_mod_u64(a, a, mod);
+        e &gt;&gt;= 1;
+    }
+    return r;
+}
+
+bool is_prime_u64(u64 n) {
+    if (n &lt; 2) return false;
+    for (u64 p : {2ULL, 3ULL, 5ULL, 7ULL, 11ULL, 13ULL, 17ULL, 19ULL, 23ULL, 29ULL, 31ULL, 37ULL}) {
+        if (n == p) return true;
+        if (n % p == 0) return false;
+    }
+
+    u64 d = n - 1;
+    int s = 0;
+    while ((d &amp; 1) == 0) {
+        d &gt;&gt;= 1;
+        s++;
+    }
+
+    auto witness = [&amp;](u64 a) {
+        if (a % n == 0) return false;
+        u64 x = pow_mod_u64(a, d, n);
+        if (x == 1 || x == n - 1) return false;
+        for (int r = 1; r &lt; s; r++) {
+            x = mul_mod_u64(x, x, n);
+            if (x == n - 1) return false;
+        }
+        return true;
+    };
+
+    for (u64 a : {2ULL, 3ULL, 5ULL, 7ULL, 11ULL, 13ULL, 17ULL,
+                  19ULL, 23ULL, 29ULL, 31ULL, 37ULL}) {
+        if (witness(a)) return false;
+    }
+    return true;
+}
+
+mt19937_64 rng(chrono::steady_clock::now().time_since_epoch().count());
+
+u64 pollard_rho(u64 n) {
+    if (n % 2ULL == 0) return 2;
+    if (n % 3ULL == 0) return 3;
+
+    while (true) {
+        u64 c = uniform_int_distribution&lt;u64&gt;(1, n - 1)(rng);
+        u64 x = uniform_int_distribution&lt;u64&gt;(0, n - 1)(rng);
+        u64 y = x;
+        u64 d = 1;
+
+        auto f = [&amp;](u64 v) {
+            return (mul_mod_u64(v, v, n) + c) % n;
+        };
+
+        while (d == 1) {
+            x = f(x);
+            y = f(f(y));
+            u64 diff = x &gt; y ? x - y : y - x;
+            d = std::gcd(diff, n);
+        }
+
+        if (d != n) return d;
+    }
+}
+
+void factor_rec(u64 n, vector&lt;u64&gt; &amp;fac) {
+    if (n == 1) return;
+    if (is_prime_u64(n)) {
+        fac.push_back(n);
+        return;
+    }
+    u64 d = pollard_rho(n);
+    factor_rec(d, fac);
+    factor_rec(n / d, fac);
+}
+
+vector&lt;u64&gt; factorize_u64(u64 n) {
+    vector&lt;u64&gt; fac;
+    factor_rec(n, fac);
+    sort(fac.begin(), fac.end());
+    return fac;
+}
+
+int main() {
+    u64 n = 1000000007ULL * 1000000009ULL;
+    auto f = factorize_u64(n);
+    for (u64 p : f) cout &lt;&lt; p &lt;&lt; ' ';
+    cout &lt;&lt; '\n';
+}</code></pre></div></section>
+<section class="card" id="13-correctness-notes"><h2>13. Correctness notes</h2><h3>Miller–Rabin correctness idea</h3><p>If the template returns <code>false</code>, it found a base <code>a</code> whose repeated-squaring chain contradicts what must happen modulo a prime. Therefore <code>n</code> is composite.</p><p>If the template returns <code>true</code>, then for 64-bit contest integers it has checked the fixed bases embedded in the code. These bases are chosen to make the test deterministic over the intended 64-bit range.</p><p>So the code consequence is:</p><pre class="noteblock">false =&gt; definitely composite
+true  =&gt; prime for the 64-bit range covered by the fixed-base template</pre><h3>Pollard Rho correctness idea</h3><p>Pollard Rho does not prove primality. It only tries to find a factor.</p><p>If it returns <code>d</code>, the code only accepts it when:</p><div class="mathblock">1 &lt; <i>d</i> &lt; <i>n</i>.</div><p>Since:</p><div class="mathblock"><i>d</i> = <i>g</i><i>c</i><i>d</i>(|<i>x</i>-<i>y</i>|, <i>n</i>),</div><p>we know by definition of gcd that:</p><div class="mathblock"><i>d</i> &#8739; <i>n</i>.</div><p>So <code>d</code> is truly a divisor of <code>n</code>.</p><p>Then recursive factorization calls the same procedure on:</p><div class="mathblock"><i>d</i></div><p>and:</p><div class="mathblock"><span class="frac"><span class="fnum"><i>n</i></span><span class="fden"><i>d</i></span></span>.</div><p>The recursion stops only when Miller–Rabin says the remaining part is prime.</p><p>Therefore the final factor list contains only prime factors.</p></section>
+<section class="card" id="14-complexity"><h2>14. Complexity</h2><h3>Miller–Rabin</h3><p>For one base, the algorithm computes:</p><div class="mathblock"><i>a</i><sup><i>d</i></sup> <span class="mathrm"> mod </span> <i>n</i></div><p>using binary exponentiation.</p><p>Binary exponentiation needs:</p><div class="mathblock"><i>O</i>(<span class="mathrm">log</span> <i>n</i>)</div><p>modular multiplications.</p><p>Then Miller–Rabin performs at most <code>s</code> squarings, where:</p><div class="mathblock"><i>n</i>-1=2<sup><i>s</i></sup> <i>d</i>.</div><p>Since <code>s &lt;= log2(n)</code>, this is also bounded by:</p><div class="mathblock"><i>O</i>(<span class="mathrm">log</span> <i>n</i>).</div><p>If we test <code>B</code> bases, the total time is:</p><div class="mathblock"><i>O</i>(<i>B</i><span class="mathrm">log</span> <i>n</i>)</div><p>modular multiplications.</p><p>In the 64-bit fixed-base template, <code>B</code> is a small constant, so we usually describe the runtime as:</p><pre class="noteblock">O(log n) with a larger constant</pre><h3>Pollard Rho</h3><p>Pollard Rho is randomized.</p><p>If <code>p</code> is the smallest hidden prime factor of <code>n</code>, the birthday paradox suggests a useful collision modulo <code>p</code> after about:</p><div class="mathblock"><i>O</i>(<span class="sqrt"><span class="sqsign">&radic;</span><span class="sqbody"><i>p</i></span></span>)</div><p>steps.</p><p>For a hard semiprime:</p><div class="mathblock"><i>n</i>=<i>p</i><i>q</i>, &emsp; <i>p</i>&le; <i>q</i>,</div><p>we have:</p><div class="mathblock"><i>p</i>&le; <span class="sqrt"><span class="sqsign">&radic;</span><span class="sqbody"><i>n</i></span></span>.</div><p>Therefore:</p><div class="mathblock"><span class="sqrt"><span class="sqsign">&radic;</span><span class="sqbody"><i>p</i></span></span> &le; <i>n</i><sup>1/4</sup>.</div><p>So the common practical heuristic is:</p><pre class="noteblock">Pollard Rho often behaves around O(n^(1/4)) for hard semiprimes.</pre><p>This is a heuristic, not a strict worst-case guarantee.</p><h3>Full factorization</h3><p>The full factorization recursively splits <code>n</code> into smaller factors. Each split uses Pollard Rho, and each terminal piece is verified by Miller–Rabin.</p><p>For 64-bit contest integers, this is usually fast enough.</p></section>
+<section class="card" id="15-edge-cases"><h2>15. Edge cases</h2><ul><li><code>n &lt; 2</code> is not prime.</li><li><code>2</code> and <code>3</code> are prime and should be handled before odd-composite logic.</li><li>Even numbers are composite except <code>2</code>.</li><li>Multiplication modulo <code>n</code> must not overflow; use <code>__int128</code>.</li><li>In Pollard Rho, <code>diff = 0</code> gives <code>gcd(0,n)=n</code>; this means the attempt failed and must restart.</li><li>Pollard Rho may choose a bad polynomial <code>x^2+c</code>; change <code>c</code> and starting <code>x</code>.</li><li>If <code>n</code> is already prime, do not call Pollard Rho; check Miller–Rabin first.</li><li>If the returned factor is composite, recursively factor it.</li><li>Sort factors at the end if the problem expects ordered output.</li></ul></section>
+<section class="card" id="16-practice-problems"><h2>16. Practice problems</h2><ul><li>Test primality of small numbers and compare with trial division.</li><li>Factor a product of two large primes.</li><li>Compress the factor list into <code>(prime, exponent)</code> pairs.</li></ul></section>
+<section class="card" id="17-line-by-line-template-explanation"><h2>17. Line-by-line template explanation</h2><div class="codecard"><div class="codelang">C++</div><pre><code>u64 mul_mod_u64(u64 a, u64 b, u64 mod)</code></pre></div><p>This prevents overflow by multiplying in 128-bit space.</p><div class="codecard"><div class="codelang">C++</div><pre><code>while ((d &amp; 1) == 0) { d &gt;&gt;= 1; s++; }</code></pre></div><p>This writes:</p><div class="mathblock"><i>n</i>-1=2<sup><i>s</i></sup> <i>d</i></div><p>with odd <code>d</code>.</p><div class="codecard"><div class="codelang">C++</div><pre><code>x = pow_mod_u64(a, d, n);</code></pre></div><p>This computes the first value in the Miller chain:</p><div class="mathblock"><i>a</i><sup><i>d</i></sup>.</div><div class="codecard"><div class="codelang">C++</div><pre><code>if (x == 1 || x == n - 1) return false;</code></pre></div><p>These are acceptable values for a prime modulus.</p><div class="codecard"><div class="codelang">C++</div><pre><code>x = mul_mod_u64(x, x, n);</code></pre></div><p>This moves along:</p><div class="mathblock"><i>a</i><sup><i>d</i></sup>,<i>a</i><sup>2<i>d</i></sup>,<i>a</i><sup>4<i>d</i></sup>,&hellip;</div><p>For Pollard Rho:</p><div class="codecard"><div class="codelang">C++</div><pre><code>d = gcd(|x-y|, n);</code></pre></div><p>If <code>x</code> and <code>y</code> collide modulo a hidden factor, the gcd can reveal that factor.</p></section>
+<section class="card" id="18-common-mistakes"><h2>18. Common mistakes</h2><ol><li>Using ordinary multiplication inside modular multiplication for 64-bit numbers.</li><li>Treating Fermat test as a deterministic primality test.</li><li>Forgetting that Pollard Rho is randomized and may need retries.</li><li>Thinking Floyd cycle finding directly gives the factor. It does not; the factor comes from <code>gcd(|x-y|, n)</code>.</li><li>Confusing Pollard Rho probability with Miller–Rabin probability. Pollard Rho uses birthday-style collision behavior; Miller–Rabin uses witness/strong-liar probability.</li><li>Saying Pollard Rho is always <code>O(n^(1/4))</code>. That is a practical heuristic, not a worst-case guarantee.</li><li>Not recursively factoring both <code>d</code> and <code>n/d</code>.</li><li>Forgetting to sort and compress factors after recursion.</li></ol></section>
+<section class="card" id="final-checklist-before-solving-problems"><h2>Final checklist before solving problems</h2><ul><li>Did I write the exact mathematical definition first?</li><li>Did I check the zero cases?</li><li>Did I check whether negative numbers can appear?</li><li>Did I normalize C++ modulo values when a value may be negative?</li><li>Did I avoid overflow when multiplying two <code>long long</code> values?</li><li>Did I test the smallest examples by hand?</li><li>Did I know whether the problem asks for existence, construction, counting, or optimization?</li></ul></section>
+<section class="card" id="foundation-lemmas-used-in-this-tutorial"><h2>Foundation lemmas used in this tutorial</h2><p>These lemmas are intentionally written from first principles. They are reused throughout number theory.</p><h3>Lemma A: Meaning of divisibility</h3><p>For integers <code>d</code> and <code>n</code>, with <code>d ≠ 0</code>,</p><div class="mathblock"><i>d</i> &#8739; <i>n</i></div><p>means:</p><div class="mathblock">&exist; <i>q</i> &isin; &#8484;: <i>n</i> = <i>q</i><i>d</i>.</div><p>If we write the division form:</p><div class="mathblock"><i>n</i> = <i>q</i><i>d</i> + <i>r</i>,</div><p>then exact divisibility is the special case:</p><div class="mathblock"><i>r</i> = 0.</div><p>So:</p><div class="mathblock"><i>d</i> &#8739; <i>n</i> &#10234; <i>n</i> = <i>q</i><i>d</i> + 0 <span class="mathrm"> for some </span> <i>q</i> &isin; &#8484;.</div><p>This is the definition, not a theorem. We are allowed to use it because it tells us what the symbol <code>|</code> means.</p><h3>Lemma B: Divisibility is closed under integer multiples</h3><p>If:</p><div class="mathblock"><i>d</i> &#8739; <i>a</i>,</div><p>then for every integer <code>t</code>:</p><div class="mathblock"><i>d</i> &#8739; <i>t</i><i>a</i>.</div><p><b>Proof.</b> From <code>d | a</code>, there exists an integer <code>q</code> such that:</p><div class="mathblock"><i>a</i> = <i>q</i><i>d</i>.</div><p>Multiply both sides by <code>t</code>:</p><div class="mathblock"><i>t</i><i>a</i> = <i>t</i>(<i>q</i><i>d</i>) = (<i>t</i><i>q</i>)<i>d</i>.</div><p>Since <code>tq</code> is also an integer, <code>ta</code> is an integer multiple of <code>d</code>. Therefore:</p><div class="mathblock"><i>d</i> &#8739; <i>t</i><i>a</i>.</div><h3>Lemma C: Divisibility is closed under addition and subtraction</h3><p>If:</p><div class="mathblock"><i>d</i> &#8739; <i>a</i></div><p>and:</p><div class="mathblock"><i>d</i> &#8739; <i>b</i>,</div><p>then:</p><div class="mathblock"><i>d</i> &#8739; (<i>a</i>+<i>b</i>)</div><p>and:</p><div class="mathblock"><i>d</i> &#8739; (<i>a</i>-<i>b</i>).</div><p><b>Proof.</b> From the definition, there exist integers <code>u</code> and <code>v</code> such that:</p><div class="mathblock"><i>a</i> = <i>u</i><i>d</i>,</div><div class="mathblock"><i>b</i> = <i>v</i><i>d</i>.</div><p>Then:</p><div class="mathblock"><i>a</i>+<i>b</i> = <i>u</i><i>d</i> + <i>v</i><i>d</i> = (<i>u</i>+<i>v</i>)<i>d</i>.</div><p>Because <code>u+v</code> is an integer, <code>d | (a+b)</code>.</p><p>Also:</p><div class="mathblock"><i>a</i>-<i>b</i> = <i>u</i><i>d</i> - <i>v</i><i>d</i> = (<i>u</i>-<i>v</i>)<i>d</i>.</div><p>Because <code>u-v</code> is an integer, <code>d | (a-b)</code>.</p><p>This tiny lemma justifies many later transformations, including Euclid, CRT consistency, and linear equation shifts.</p></section>
+<section class="card" id="deep-derivation-bank-miller-rabin-and-pollard-rh"><h2>Deep derivation bank: Miller-Rabin and Pollard Rho</h2><h3>1. Why trial division fails for 64-bit numbers</h3><p>Trial division up to <code>sqrt(n)</code> is correct because any composite has a factor at most its square root. But if:</p><div class="mathblock"><i>n</i>&asymp; 10<sup>18</sup>,</div><p>then:</p><div class="mathblock"><span class="sqrt"><span class="sqsign">&radic;</span><span class="sqbody"><i>n</i></span></span>&asymp; 10<sup>9</sup>.</div><p>Trying one billion divisors per number is too slow.</p><h3>2. Fermat idea</h3><p>For prime <code>p</code> and <code>a</code> not divisible by <code>p</code>, Fermat's theorem says:</p><div class="mathblock"><i>a</i><sup><i>p</i>-1</sup>&equiv; 1 <span class="mathrm">(mod </span><i>p</i><span class="mathrm">)</span>.</div><p>So if for some <code>a</code>:</p><div class="mathblock"><i>a</i><sup><i>n</i>-1</sup>&#8802; 1 <span class="mathrm">(mod </span><i>n</i><span class="mathrm">)</span>,</div><p>then <code>n</code> is definitely composite.</p><p>But the reverse is not always true: some composite numbers pass Fermat tests. Miller-Rabin strengthens the test by looking at square roots of <code>1</code> during exponent halving.</p><h3>3. Miller-Rabin witness chain</h3><p>Write:</p><div class="mathblock"><i>n</i>-1=<i>d</i>2<sup><i>s</i></sup></div><p>with <code>d</code> odd.</p><p>Compute:</p><div class="mathblock"><i>x</i>=<i>a</i><sup><i>d</i></sup><span class="mathrm"> mod </span> <i>n</i>.</div><p>Then repeatedly square:</p><div class="mathblock"><i>x</i>,<i>x</i><sup>2</sup>,<i>x</i><sup>4</sup>,&hellip;,<i>x</i><sup>2<sup><i>s</i></sup></sup>=<i>a</i><sup><i>n</i>-1</sup>.</div><p>For an odd prime, the chain must either start at <code>1</code> or hit <code>n-1</code> before reaching <code>1</code>. If not, the base <code>a</code> is a witness that <code>n</code> is composite.</p><h3>4. Pollard Rho gcd extraction</h3><p>Pollard Rho generates values:</p><div class="mathblock"><i>x</i><sub><i>i</i>+1</sub>=<i>f</i>(<i>x</i><sub><i>i</i></sub>)<span class="mathrm"> mod </span> <i>n</i>.</div><p>If two generated values are equal modulo an unknown factor <code>p</code>, then:</p><div class="mathblock"><i>x</i><sub><i>i</i></sub>&equiv; <i>x</i><sub><i>j</i></sub> <span class="mathrm">(mod </span><i>p</i><span class="mathrm">)</span>.</div><p>So:</p><div class="mathblock"><i>p</i>&#8739; (<i>x</i><sub><i>i</i></sub>-<i>x</i><sub><i>j</i></sub>).</div><p>Then:</p><div class="mathblock"><i>g</i><i>c</i><i>d</i>(|<i>x</i><sub><i>i</i></sub>-<i>x</i><sub><i>j</i></sub>|,<i>n</i>)</div><p>may reveal <code>p</code> or a multiple of <code>p</code>.</p><p>That is why the algorithm repeatedly computes a gcd of a difference with <code>n</code>.</p><h3>5. Why randomness is allowed</h3><p>Pollard Rho is not a proof system by itself. It is a randomized factor-finding method. If one polynomial or starting point fails, we retry with another. Correctness of the final factorization is protected by checking factors with Miller-Rabin and recursively factoring composites.</p></section>
+<section class="card" id="decision-guide"><h2>Decision guide</h2><p>Use this topic when the problem statement contains clues matching the mathematical object taught here. Do not decide by keywords alone; first translate the story into equations, divisibility, remainders, primes, or counting constraints.</p><div style="overflow-x:auto;margin:10px 0"><table><thead><tr><th>Question to ask</th><th>Why it matters</th></tr></thead><tbody><tr><td>Is the problem asking for existence, construction, counting, or optimization?</td><td>The same formula may solve existence but not counting.</td></tr><tr><td>Are variables required to be integers?</td><td>Integer constraints create gcd, modulo, and divisibility conditions.</td></tr><tr><td>Can values be negative?</td><td>C++ modulo and formula bounds may change.</td></tr><tr><td>Can multiplication overflow <code>long long</code>?</td><td>Use <code>__int128</code> before taking modulo.</td></tr><tr><td>Is the modulus prime?</td><td>Prime modulus allows tools that composite modulus may not allow.</td></tr><tr><td>Are there many queries?</td><td>Precomputation may be better than per-query computation.</td></tr></tbody></table></div></section>
+<section class="card" id="problem-based-learning"><h2>Problem-based learning</h2><p>For each problem below, the goal is not only to get accepted. The goal is to identify the abstraction, write the equations, select the right invariant, and then use the template safely.</p><div style="overflow-x:auto;margin:10px 0"><table><thead><tr><th>Problem</th><th>Why it is here</th><th>VJudge</th></tr></thead><tbody><tr><td>SPOJ PON</td><td>Practice the main modeling decision of this tutorial.</td><td><a href="https://vjudge.net/problem/SPOJ-PON" target="_blank" rel="noopener">https://vjudge.net/problem/SPOJ-PON</a></td></tr><tr><td>Library Checker primality_test</td><td>Practice the main modeling decision of this tutorial.</td><td><a href="https://vjudge.net/problem/Yosupo-primality_test" target="_blank" rel="noopener">https://vjudge.net/problem/Yosupo-primality_test</a></td></tr><tr><td>Library Checker factorize</td><td>Practice the main modeling decision of this tutorial.</td><td><a href="https://vjudge.net/problem/Yosupo-factorize" target="_blank" rel="noopener">https://vjudge.net/problem/Yosupo-factorize</a></td></tr></tbody></table></div><h3>How to study each problem</h3><p>For every problem, write the following before coding:</p><pre class="noteblock">1. What is the mathematical object?
+2. What are the variables?
+3. What constraints are integer constraints?
+4. Which formula applies, and why has it been proved?
+5. Which edge case can break the formula?
+6. What is the maximum value, and can multiplication overflow?</pre></section>
+<section class="card" id="missing-ideas-and-extensions"><h2>Missing ideas and extensions</h2><p>The master template in this file is intentionally the main contest-ready version. After mastering it, study these extensions:</p><ul><li>randomized stress testing against brute force for small values;</li><li>overflow-safe implementations using <code>__int128</code> or arbitrary precision;</li><li>multiple-query versions using precomputation;</li><li>proof-writing practice: restate every formula from definitions;</li><li>problem-specific optimizations when constraints are much larger than the template target.</li></ul></section>
+<section class="card" id="final-summary"><h2>Final summary</h2><p>The important skill is not memorizing the final code. The important skill is knowing why each line is forced by a definition, lemma, invariant, or derived formula. When the problem changes, this understanding tells you exactly what part of the template may be reused and what part must be adapted.</p></section>
+<section class="card" id="full-derivation-repair-pass-randomized-foundatio"><h2>Full Derivation Repair Pass — Randomized Foundations, Floyd, Birthday Paradox, and Confidence</h2><p>This section makes explicit which randomized ideas affect Pollard Rho and which affect Miller–Rabin.</p></section>
+<section class="card" id="a-functional-graph-model"><h2>A. Functional graph model</h2><p>Suppose we repeatedly apply a function:</p><div class="mathblock"><i>x</i><sub><i>i</i>+1</sub>=<i>f</i>(<i>x</i><sub><i>i</i></sub>)</div><p>over a finite set of size <span class="math"><i>M</i></span>. Because there are only <span class="math"><i>M</i></span> possible values, the sequence:</p><div class="mathblock"><i>x</i><sub>0</sub>,<i>x</i><sub>1</sub>,<i>x</i><sub>2</sub>,&hellip;</div><p>must eventually repeat.</p><p>Once a value repeats, the future repeats forever, because the next value is determined by the current value.</p><p>So the sequence has this shape:</p><pre class="noteblock">tail of length μ  →  cycle of length λ</pre><p>The parameter <span class="math">&mu;</span> is the number of steps before entering the cycle. The parameter <span class="math">&lambda;</span> is the cycle length.</p></section>
+<section class="card" id="b-floyd-tortoise-hare-cycle-finding"><h2>B. Floyd tortoise-hare cycle finding</h2><p>Floyd uses two walkers:</p><pre class="noteblock">tortoise: moves one step each iteration
+hare:     moves two steps each iteration</pre><p>In formulas:</p><div class="mathblock"><i>x</i>&larr; <i>f</i>(<i>x</i>),</div><div class="mathblock"><i>y</i>&larr; <i>f</i>(<i>f</i>(<i>y</i>)).</div><p>Once both are inside the cycle, their distance around the cycle changes by one each iteration modulo <span class="math">&lambda;</span>. Therefore, after at most <span class="math">&lambda;</span> more iterations, they meet.</p><p>Pure Floyd code:</p><div class="codecard"><div class="codelang">C++</div><pre><code>template&lt;class F&gt;
+long long floyd_meeting_point(long long x0, F f) {
+    long long tortoise = f(x0);
+    long long hare = f(f(x0));
+    while (tortoise != hare) {
+        tortoise = f(tortoise);
+        hare = f(f(hare));
+    }
+    return tortoise;
+}</code></pre></div></section>
+<section class="card" id="c-how-pollard-rho-uses-floyd"><h2>C. How Pollard Rho uses Floyd</h2><p>Pollard Rho generates:</p><div class="mathblock"><i>x</i><sub><i>i</i>+1</sub>=<i>f</i>(<i>x</i><sub><i>i</i></sub>)<span class="mathrm"> mod </span> <i>n</i>.</div><p>If <span class="math"><i>n</i></span> has a hidden factor <span class="math"><i>p</i></span>, the same sequence also exists modulo <span class="math"><i>p</i></span>:</p><div class="mathblock"><i>x</i><sub><i>i</i>+1</sub>=<i>f</i>(<i>x</i><sub><i>i</i></sub>)<span class="mathrm"> mod </span> <i>p</i>.</div><p>If two values collide modulo <span class="math"><i>p</i></span>:</p><div class="mathblock"><i>x</i><sub><i>i</i></sub>&equiv; <i>x</i><sub><i>j</i></sub> <span class="mathrm">(mod </span><i>p</i><span class="mathrm">)</span>,</div><p>then:</p><div class="mathblock"><i>p</i>&#8739;(<i>x</i><sub><i>i</i></sub>-<i>x</i><sub><i>j</i></sub>).</div><p>So:</p><div class="mathblock"><i>g</i><i>c</i><i>d</i>(|<i>x</i><sub><i>i</i></sub>-<i>x</i><sub><i>j</i></sub>|,<i>n</i>)</div><p>may reveal a nontrivial factor.</p><p>Floyd gives pairs <span class="math">(<i>x</i>,<i>y</i>)</span>. The gcd extracts the factor.</p></section>
+<section class="card" id="d-birthday-paradox-derivation"><h2>D. Birthday paradox derivation</h2><p>Assume we sample <span class="math"><i>k</i></span> values uniformly from a set of size <span class="math"><i>M</i></span>. The probability of no collision is approximately:</p><div class="mathblock">(1-<span class="frac"><span class="fnum">1</span><span class="fden"><i>M</i></span></span>) (1-<span class="frac"><span class="fnum">2</span><span class="fden"><i>M</i></span></span>) &middot;&middot;&middot; (1-<span class="frac"><span class="fnum"><i>k</i>-1</span><span class="fden"><i>M</i></span></span>).</div><p>Using <span class="math">1-<i>z</i>&asymp; <i>e</i><sup>-<i>z</i></sup></span> for small <span class="math"><i>z</i></span>:</p><div class="mathblock"><i>P</i>(<span class="mathrm">no collision</span>)&asymp; <span class="mathrm">exp</span>(-<span class="frac"><span class="fnum">1+2+&middot;&middot;&middot;+(<i>k</i>-1)</span><span class="fden"><i>M</i></span></span>).</div><p>Since:</p><div class="mathblock">1+2+&middot;&middot;&middot;+(<i>k</i>-1)=<span class="frac"><span class="fnum"><i>k</i>(<i>k</i>-1)</span><span class="fden">2</span></span>,</div><p>we get:</p><div class="mathblock"><i>P</i>(<span class="mathrm">no collision</span>)&asymp; <i>e</i><sup>-<i>k</i>(<i>k</i>-1)/(2<i>M</i>)</sup>.</div><p>Thus:</p><div class="mathblock"><i>P</i>(<span class="mathrm">collision</span>)&asymp;1-<i>e</i><sup>-<i>k</i>(<i>k</i>-1)/(2<i>M</i>)</sup>.</div><p>Collision becomes likely when:</p><div class="mathblock"><i>k</i><sup>2</sup>&asymp; <i>M</i>,</div><p>so:</p><div class="mathblock"><i>k</i>&asymp;<span class="sqrt"><span class="sqsign">&radic;</span><span class="sqbody"><i>M</i></span></span>.</div><p>For Pollard Rho, <span class="math"><i>M</i></span> is heuristically the hidden factor <span class="math"><i>p</i></span>, so it expects useful collision after:</p><div class="mathblock"><i>O</i>(<span class="sqrt"><span class="sqsign">&radic;</span><span class="sqbody"><i>p</i></span></span>).</div><p>For a hard semiprime <span class="math"><i>n</i>=<i>p</i><i>q</i></span> with <span class="math"><i>p</i>&asymp; <i>q</i>&asymp;<span class="sqrt"><span class="sqsign">&radic;</span><span class="sqbody"><i>n</i></span></span></span>:</p><div class="mathblock"><span class="sqrt"><span class="sqsign">&radic;</span><span class="sqbody"><i>p</i></span></span>&asymp; <i>n</i><sup>1/4</sup>.</div><p>That gives the famous heuristic:</p><div class="mathblock"><i>O</i>(<i>n</i><sup>1/4</sup>).</div></section>
+<section class="card" id="e-miller-rabin-is-different"><h2>E. Miller–Rabin is different</h2><p>Miller–Rabin does not use Floyd cycle finding. It does not search for repeated values in a long pseudo-random sequence.</p><p>Miller–Rabin chooses a base <span class="math"><i>a</i></span> and checks whether the modular powers behave as they must for a prime.</p><p>For an odd composite number, at most one quarter of bases are strong liars. Therefore, if bases are chosen randomly and independently:</p><div class="mathblock"><i>P</i>(<span class="mathrm">wrong after </span><i>k</i><span class="mathrm"> rounds</span>)&le;(<span class="frac"><span class="fnum">1</span><span class="fden">4</span></span>)<sup><i>k</i></sup>.</div><p>For 64-bit integers, we normally use a known deterministic base set. In that range, the test is deterministic, not probabilistic.</p></section>
+<section class="card" id="f-correct-summary"><h2>F. Correct summary</h2><pre class="noteblock">Floyd affects Pollard Rho directly:
+- O(1) memory
+- sequence-pair generation
+- collision mechanism modulo hidden factor
+- loop structure
+
+Floyd does not affect Miller–Rabin:
+- Miller–Rabin confidence comes from witness/liar theory.</pre></section>
+<section class="contactSection" id="contact">
+<h2>Contact Information</h2>
+<p style="margin:14px 0 10px;font-size:24px;font-weight:800;color:var(--muted)">Have questions or feedback? Reach us at:</p>
+<div class="contactInfo">
+&#128231; <a href="mailto:coach@coach-academy.net">coach@coach-academy.net</a> &mdash; Dr. Mohamed Mahmoud Abd El-Wahab (The Coach)<br/>
+&#128231; <a href="mailto:a.ashraf@coach-academy.net">a.ashraf@coach-academy.net</a> &mdash; Ashraf
+</div>
+<p style="margin-top:16px;font-size:21px;font-weight:750;color:var(--muted)">We are here to help you master number theory from first principles.</p>
+</section>
+<div class="page-footer">
+<div class="footer-brand">Coach Academy</div>
+<div class="footer-by">Prepared by The Coach (Dr. Wahab) &amp; Ashraf</div>
+<div style="font-size:15px;font-weight:700;color:var(--muted)">&copy; 2025 All rights reserved. All content is the property of Coach Academy.</div>
+</div>
+</main>
+</div><!-- end .app -->
+<div class="tooltip" id="tooltip"></div>
+<script>
+
+const $ = s => document.querySelector(s);
+const $$ = s => [...document.querySelectorAll(s)];
+const app = $('#app'), sidebar = $('#sidebar'), overlay = $('#sidebarOverlay');
+const toggle = $('#sidebarToggle');
+const themeSwitch = $('#themeSwitch');
+
+(function initTheme() {
+  const saved = localStorage.getItem('ca-theme');
+  let theme = 'light';
+  if (saved === 'dark' || saved === 'light') {
+    theme = saved;
+  } else if (window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches) {
+    theme = 'dark';
+  }
+  document.body.setAttribute('data-theme', theme);
+  themeSwitch.setAttribute('aria-checked', String(theme === 'dark'));
+})();
+
+function toggleTheme() {
+  const isDark = document.body.getAttribute('data-theme') === 'dark';
+  const next = isDark ? 'light' : 'dark';
+  document.body.setAttribute('data-theme', next);
+  themeSwitch.setAttribute('aria-checked', String(next === 'dark'));
+  localStorage.setItem('ca-theme', next);
+}
+themeSwitch.addEventListener('click', toggleTheme);
+themeSwitch.addEventListener('keydown', e => {
+  if (e.key === ' ' || e.key === 'Enter') { e.preventDefault(); toggleTheme(); }
+});
+
+function isNarrow() { return window.innerWidth <= 1400; }
+function syncSidebar(open) {
+  sidebar.classList.toggle('collapsed', !open);
+  toggle.classList.toggle('open', open);
+  toggle.setAttribute('aria-expanded', String(open));
+  if (isNarrow()) {
+    app.classList.add('sidebar-hidden');
+    overlay.classList.toggle('show', open);
+  } else {
+    app.classList.toggle('sidebar-hidden', !open);
+    overlay.classList.remove('show');
+  }
+}
+syncSidebar(!isNarrow());
+window.addEventListener('resize', () => { syncSidebar(!isNarrow()); });
+toggle.addEventListener('click', () => {
+  const opening = sidebar.classList.contains('collapsed');
+  syncSidebar(opening);
+});
+overlay.addEventListener('click', () => { syncSidebar(false); });
+document.addEventListener('keydown', e => {
+  if (e.key === 'Escape' && isNarrow() && !sidebar.classList.contains('collapsed')) {
+    syncSidebar(false);
+  }
+});
+
+const navLinks = $$('.navlink');
+const sections = $$('section[id]');
+const io = new IntersectionObserver(entries => {
+  entries.forEach(e => {
+    if (e.isIntersecting) {
+      navLinks.forEach(a => a.classList.remove('active'));
+      const a = document.querySelector(`.navlink[href="#${e.target.id}"]`);
+      if (a) a.classList.add('active');
+    }
+  });
+}, { rootMargin: '-30% 0px -60% 0px' });
+sections.forEach(s => io.observe(s));
+
+</script>
+</body>
+</html>

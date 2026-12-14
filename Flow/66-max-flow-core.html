@@ -1,0 +1,934 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8"/>
+<meta content="width=device-width,initial-scale=1" name="viewport"/>
+<title>Coach Academy &mdash; Maximum Flow: Core Engines</title>
+<style>
+:root{
+  --bg:#f7f8fb; --panel:#ffffff; --panel2:#f1f4ff;
+  --text:#0b1220; --muted:#334155; --border:#d6d9e6;
+  --accent:#1e40af; --accent2:#2563eb;
+  --good:#0f766e; --warn:#b45309; --bad:#b91c1c;
+  --codebg:#0b1220; --codetext:#e5e7eb;
+  --shadow:0 12px 30px rgba(2,6,23,.12);
+  --chip:#e8edff; --link:#1d4ed8;
+  --focus:0 0 0 6px rgba(37,99,235,.22);
+  --fs-base:26px; --fs-sm:22px;
+  --fs-h1:54px; --fs-h2:38px; --fs-h3:30px;
+  --radius:18px;
+  --hl-node:rgba(37,99,235,.30);
+  --hl-edge:rgba(180,83,9,.30);
+  --hl-cell:rgba(15,118,110,.30);
+  --hl-path:rgba(234,179,8,.40);
+  --unvisit:#e2e8f0; --current:#fbbf24; --visited:#34d399; --stale:#f87171;
+}
+[data-theme="dark"]{
+  --bg:#070a12; --panel:#0c1220; --panel2:#0b162f;
+  --text:#f1f5ff; --muted:#cbd5ff; --border:#24304c;
+  --accent:#7aa2ff; --accent2:#4f8cff;
+  --good:#34d399; --warn:#fbbf24; --bad:#fb7185;
+  --codebg:#050812; --codetext:#e5e7eb;
+  --shadow:0 18px 40px rgba(0,0,0,.5);
+  --chip:#0f2347; --link:#93c5fd;
+  --unvisit:#1e293b; --current:#d97706; --visited:#059669; --stale:#dc2626;
+}
+*{box-sizing:border-box} html,body{height:100%}
+body{margin:0;font-family:system-ui,-apple-system,Segoe UI,Roboto,Arial,sans-serif;font-size:var(--fs-base);line-height:1.35;background:var(--bg);color:var(--text);}
+a{color:var(--link);text-decoration:none} a:hover{text-decoration:underline}
+.app{display:grid;grid-template-columns:420px 1fr;height:100vh;}
+.sidebar{background:linear-gradient(180deg,var(--panel2),var(--panel));border-right:3px solid var(--border);padding:22px 18px;overflow:auto;transition:transform .45s cubic-bezier(.4,0,.2,1),opacity .35s ease;z-index:150;}
+.content{overflow:auto;padding:26px 30px 90px;}
+.brand{display:flex;align-items:center;gap:14px;padding:10px 10px 18px;border-bottom:3px solid var(--border);position:sticky;top:0;background:linear-gradient(180deg,var(--panel2),var(--panel));z-index:5;}
+.logoBox{width:72px;height:72px;border-radius:18px;background:linear-gradient(135deg,#0B2D72,#1e40af);box-shadow:var(--shadow);border:2px solid rgba(255,255,255,.18);display:flex;align-items:center;justify-content:center;color:white;font-weight:900;font-size:36px;flex:0 0 auto;user-select:none;}
+.brandTitle{display:flex;flex-direction:column;gap:4px;min-width:0;}
+.brandTitle .t1{font-weight:900;font-size:30px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+.brandTitle .t2{font-size:var(--fs-sm);color:var(--muted);font-weight:700;}
+.by-line{font-size:15px;font-weight:800;color:var(--muted);margin-top:2px;letter-spacing:.03em;}
+.nav{padding:14px 6px 0;}
+.nav .groupTitle{font-weight:900;color:var(--muted);margin:16px 8px 10px;text-transform:uppercase;letter-spacing:.06em;font-size:18px;}
+.nav a{display:block;padding:12px 14px;border-radius:14px;border:2px solid transparent;font-weight:800;color:var(--text);margin:6px 6px;background:rgba(0,0,0,0);}
+.nav a small{display:block;font-weight:700;color:var(--muted);font-size:18px;margin-top:2px;}
+.nav a.active,.nav a:hover{border-color:rgba(37,99,235,.35);background:rgba(37,99,235,.10);box-shadow:0 8px 18px rgba(37,99,235,.12);}
+.sub{margin-left:18px;border-left:3px dashed rgba(37,99,235,.35);padding-left:8px;}
+.sub a{font-weight:800;font-size:22px;padding:10px 12px;}
+.topbar{display:flex;align-items:center;justify-content:space-between;gap:18px;flex-wrap:wrap;margin-bottom:18px;}
+h1{margin:4px 0 0;font-size:var(--fs-h1);letter-spacing:-.02em;line-height:1.05;}
+.subtitle{color:var(--muted);font-weight:750;font-size:24px;margin-top:8px;max-width:1200px;}
+.btnRow{display:flex;align-items:center;gap:12px;flex-wrap:wrap;}
+.btn{border:3px solid var(--border);background:var(--panel);color:var(--text);padding:14px 18px;border-radius:16px;font-weight:900;cursor:pointer;font-size:22px;box-shadow:0 10px 22px rgba(2,6,23,.08);user-select:none;}
+.btn:hover{transform:translateY(-1px)} .btn:active{transform:translateY(0)}
+.btn.primary{background:linear-gradient(180deg,var(--accent2),var(--accent));color:white;border-color:rgba(255,255,255,.18);}
+.pill{display:inline-flex;align-items:center;gap:10px;border:3px solid var(--border);background:var(--panel);padding:10px 14px;border-radius:999px;font-weight:900;font-size:20px;}
+.switch{width:72px;height:40px;border-radius:999px;border:3px solid var(--border);background:var(--panel2);position:relative;cursor:pointer;flex:0 0 auto;}
+.switch::after{content:"";position:absolute;top:4px;left:4px;width:28px;height:28px;border-radius:50%;background:linear-gradient(180deg,var(--accent2),var(--accent));transition:all .2s ease;box-shadow:0 10px 22px rgba(37,99,235,.22);}
+[data-theme="dark"] .switch::after{left:36px;}
+.card{background:var(--panel);border:3px solid var(--border);border-radius:var(--radius);padding:18px 18px 16px;box-shadow:var(--shadow);margin:18px 0;}
+.card h2{margin:0 0 10px;font-size:var(--fs-h2);letter-spacing:-.02em;}
+.card h3{margin:18px 0 10px;font-size:var(--fs-h3);letter-spacing:-.01em;}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:18px;}
+.grid3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:18px;}
+@media(max-width:1400px){.app{grid-template-columns:1fr}.grid2,.grid3{grid-template-columns:1fr}}
+.note{color:var(--muted);font-weight:750;font-size:22px;}
+.chips{display:flex;flex-wrap:wrap;gap:10px;margin:10px 0 0;}
+.chip{background:var(--chip);border:2px solid rgba(37,99,235,.18);padding:8px 12px;border-radius:999px;font-weight:900;font-size:18px;}
+.chip.good{background:rgba(15,118,110,.12);border-color:rgba(15,118,110,.30);color:var(--good);}
+.chip.warn{background:rgba(180,83,9,.12);border-color:rgba(180,83,9,.30);color:var(--warn);}
+.chip.bad{background:rgba(185,28,28,.12);border-color:rgba(185,28,28,.30);color:var(--bad);}
+details{border-radius:var(--radius);border:3px solid var(--border);background:var(--panel);box-shadow:var(--shadow);margin:18px 0;overflow:hidden;}
+summary{list-style:none;cursor:pointer;padding:16px 18px;font-weight:950;font-size:30px;display:flex;align-items:center;justify-content:space-between;gap:16px;background:linear-gradient(180deg,rgba(37,99,235,.10),rgba(37,99,235,.02));}
+summary::-webkit-details-marker{display:none}
+summary .rightHint{font-size:20px;color:var(--muted);font-weight:850;}
+.detailsBody{padding:16px 18px 18px;}
+pre{margin:12px 0 0;background:var(--codebg);color:var(--codetext);border-radius:18px;padding:16px;overflow:auto;border:2px solid rgba(255,255,255,.10);font-size:20px;line-height:1.45;}
+pre.ascii{background:var(--panel2);color:var(--text);border:2px solid var(--border);font-weight:700;}
+.asciidiagram{background:var(--panel2);border:2px solid var(--border);border-radius:14px;padding:10px 12px;margin:12px 0;overflow-x:auto;}
+svg.asciisvg{display:block}
+code{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace}
+.diagramWrap{border-radius:18px;border:3px solid var(--border);background:linear-gradient(180deg,rgba(37,99,235,.06),rgba(0,0,0,0));padding:14px;}
+.diagramHeader{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-bottom:10px;}
+.diagramTitle{font-weight:950;font-size:26px;}
+.diagramTools{display:flex;gap:10px;flex-wrap:wrap;}
+.miniBtn{border:3px solid var(--border);background:var(--panel);color:var(--text);padding:10px 14px;border-radius:14px;font-weight:950;cursor:pointer;font-size:20px;user-select:none;}
+.miniBtn.active{background:linear-gradient(180deg,var(--accent2),var(--accent));color:white;border-color:rgba(255,255,255,.18);}
+svg.graphsvg{width:100%;height:470px;border-radius:16px;background:rgba(0,0,0,0);}
+.dsBox{background:var(--panel2);border:3px solid var(--border);border-radius:16px;padding:18px;font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:20px;font-weight:700;overflow-x:auto;}
+table{width:100%;border-collapse:separate;border-spacing:0;overflow:hidden;border-radius:18px;border:3px solid var(--border);margin-top:10px;font-weight:850;font-size:22px;}
+th,td{padding:12px 12px;border-bottom:2px solid var(--border);vertical-align:top;}
+th{background:rgba(37,99,235,.10);font-weight:950;}
+tr:last-child td{border-bottom:none}
+section{scroll-margin-top:16px}
+.tooltip{position:fixed;pointer-events:none;background:var(--panel);border:3px solid var(--border);border-radius:14px;padding:10px 12px;font-weight:900;font-size:20px;box-shadow:var(--shadow);transform:translate(12px,12px);opacity:0;transition:opacity .08s ease;z-index:50;max-width:520px;}
+.tooltip.show{opacity:1}
+.sidebar-toggle{position:fixed;top:18px;left:18px;z-index:200;width:48px;height:48px;border-radius:12px;border:2.5px solid var(--border);background:var(--panel);color:var(--text);display:flex;align-items:center;justify-content:center;cursor:pointer;box-shadow:0 4px 16px rgba(0,0,0,.12);transition:all .35s cubic-bezier(.4,0,.2,1);user-select:none;padding:0;}
+.sidebar-toggle:hover{background:linear-gradient(135deg,var(--accent2),var(--accent));color:white;border-color:rgba(255,255,255,.2);box-shadow:0 6px 24px rgba(37,99,235,.3);transform:scale(1.06);}
+.burger-icon{width:22px;height:16px;position:relative;display:flex;flex-direction:column;justify-content:space-between;}
+.burger-icon span{display:block;height:2.5px;width:100%;background:currentColor;border-radius:2px;transition:all .35s cubic-bezier(.4,0,.2,1);transform-origin:center;}
+.sidebar-toggle.open .burger-icon span:nth-child(1){transform:translateY(6.75px) rotate(45deg);}
+.sidebar-toggle.open .burger-icon span:nth-child(2){opacity:0;transform:scaleX(0);}
+.sidebar-toggle.open .burger-icon span:nth-child(3){transform:translateY(-6.75px) rotate(-45deg);}
+.sidebar.collapsed{transform:translateX(-100%);opacity:0;pointer-events:none;}
+.sidebar-overlay{position:fixed;inset:0;z-index:140;background:rgba(0,0,0,.35);backdrop-filter:blur(3px);opacity:0;pointer-events:none;transition:opacity .35s ease;}
+.sidebar-overlay.show{opacity:1;pointer-events:auto;}
+.app.sidebar-hidden{grid-template-columns:1fr !important;}
+.app.sidebar-hidden .sidebar{position:fixed;top:0;left:0;bottom:0;width:420px;border-right:3px solid var(--border);}
+.app.sidebar-hidden .sidebar:not(.collapsed){transform:translateX(0);opacity:1;pointer-events:auto;box-shadow:20px 0 60px rgba(0,0,0,.35);}
+.app.sidebar-hidden .content{padding-top:80px;}
+.statusPanel{border:3px solid var(--border);border-radius:16px;padding:14px 16px;background:linear-gradient(180deg,rgba(37,99,235,.06),rgba(0,0,0,0));font-weight:850;}
+.legend{display:flex;gap:14px;flex-wrap:wrap;margin-top:10px;font-weight:900;font-size:20px;color:var(--muted);}
+.legend span{display:inline-flex;align-items:center;gap:8px;background:rgba(2,6,23,.04);padding:8px 12px;border-radius:999px;border:2px solid rgba(2,6,23,.08);}
+.swatch{width:16px;height:16px;border-radius:50%;display:inline-block;border:2px solid rgba(0,0,0,.12);}
+.nodeLabel{font-weight:950;font-size:24px;pointer-events:none;}
+.edgeLabel{font-weight:900;font-size:20px;pointer-events:none;}
+.page-footer{margin-top:40px;padding:24px 20px;border-top:3px solid var(--border);text-align:center;}
+.footer-brand{font-weight:950;font-size:22px;color:var(--accent2);margin-bottom:4px;}
+.footer-by{font-weight:800;font-size:17px;color:var(--muted);margin-bottom:8px;}
+.tag{display:inline-block;background:linear-gradient(135deg,var(--accent2),var(--accent));color:white;border-radius:10px;padding:4px 12px;font-size:18px;font-weight:950;margin-right:10px;}
+.sidebar-footer{margin-top:20px;padding-top:16px;border-top:3px solid var(--border);text-align:center;}
+.sidebar-footer .sf-text{font-size:14px;font-weight:800;color:var(--muted);line-height:1.4;}
+.callout{border-radius:14px;border:3px solid rgba(37,99,235,.25);background:rgba(37,99,235,.05);padding:14px 18px;margin:12px 0;font-size:22px;}
+.callout.good{border-color:rgba(15,118,110,.30);background:rgba(15,118,110,.06);}
+.callout.warn{border-color:rgba(180,83,9,.30);background:rgba(180,83,9,.06);color:var(--warn);font-weight:800;}
+.callout.bad{border-color:rgba(185,28,28,.30);background:rgba(185,28,28,.06);}
+.contactSection{background:linear-gradient(135deg,rgba(37,99,235,.10),rgba(37,99,235,.03));border:3px solid var(--border);border-radius:var(--radius);padding:24px 28px;margin:30px 0;text-align:center;}
+.contactSection h2{margin:0 0 14px;font-size:34px;}
+.contactSection .contactInfo{font-size:22px;font-weight:800;line-height:1.8;color:var(--text);}
+.contactSection .contactInfo a{color:var(--accent2);font-weight:950;}
+</style>
+</head>
+<body>
+<button aria-label="Toggle sidebar" aria-controls="sidebar" aria-expanded="false" class="sidebar-toggle" id="sidebarToggle" title="Toggle Menu">
+<div class="burger-icon"><span></span><span></span><span></span></div>
+</button>
+<div class="sidebar-overlay" id="sidebarOverlay"></div>
+<div class="app" id="app">
+<aside class="sidebar" id="sidebar">
+<div class="brand">
+<div class="logoBox">&#127754;</div>
+<div class="brandTitle">
+<div class="t1">Coach Academy</div>
+<div class="t2">Flow 01 &middot; Core Max Flow</div>
+<div class="by-line">Prepared by The Coach (Dr. Wahab) &amp; Ashraf</div>
+</div>
+</div>
+<nav class="nav" id="nav">
+<div class="groupTitle">Part 0 — From Absolute Zero</div><a class="navlink" href="#zero">The Water-Pipe Story<small>Three laws &middot; why greedy fails</small></a><a class="navlink" href="#residual">Residual Graph &amp; Back Edge<small>The single most important idea</small></a><a class="navlink" href="#skeleton">Forward-Star Skeleton<small>e ^ 1 reverse-edge trick</small></a><div class="groupTitle">Part I — The Engines</div><a class="navlink" href="#aug-theorem">Augmenting Path Theorem<small>When do we stop?</small></a><a class="navlink" href="#ford-fulkerson">Ford-Fulkerson<small>Any path &middot; O(EF)</small></a><a class="navlink" href="#capacity-scaling">Capacity Scaling<small>Big edges first</small></a><a class="navlink" href="#edmonds-karp">Edmonds-Karp<small>Shortest path &middot; O(VE^2)</small></a><a class="navlink" href="#dinic">Dinic — Main Template<small>Level graph + blocking flow</small></a><a class="navlink" href="#push-relabel">Push-Relabel<small>Preflow &middot; heights</small></a><a class="navlink" href="#isap">ISAP<small>Distance labels + gap</small></a><div class="groupTitle">Interactive</div><a class="navlink" href="#simulator">Augmenting-Path Simulator<small>Watch a back edge repair a mistake</small></a>
+<a class="navlink" href="#contact">Contact<small>Get in touch</small></a>
+</nav>
+<div class="sidebar-footer">
+<div class="sf-text">Coach Academy<br/>Prepared by The Coach (Dr. Wahab) &amp; Ashraf<br/>&copy; 2025 All rights reserved.</div>
+</div>
+</aside>
+<main class="content" id="content">
+<div class="topbar">
+<div>
+<h1>Maximum Flow &mdash; Core Engines</h1>
+<div class="subtitle">From the water-pipe story to Dinic. Residual graphs, the backward-edge undo trick, the augmenting-path theorem, and six engines (Ford-Fulkerson, capacity scaling, Edmonds-Karp, Dinic, push-relabel, ISAP) in forward-star style &mdash; with a live simulator of a back edge repairing a greedy mistake.</div>
+</div>
+<div class="btnRow">
+<div class="pill">Theme <div aria-checked="false" class="switch" id="themeSwitch" role="switch" tabindex="0"></div></div>
+</div>
+</div>
+<section class="card" id="zero"><h2>Part 0 &mdash; The Water-Pipe Story</h2><p class="note">Imagine water pipes. Water starts at the source <code>s</code> and wants to reach the sink <code>t</code>. Each pipe has a maximum capacity. The maximum-flow question is simply: <b>what is the largest amount of water we can push from s to t?</b></p><div class="asciidiagram"><svg class="asciisvg" viewBox="0 0 181 160" style="width:100%;max-width:181px;height:auto" xmlns="http://www.w3.org/2000/svg" role="img"><title>       3
+s ----------&gt; a
+|             |
+| 2           | 2
+v             v
+b ----------&gt; t
+       4</title><line x1="33.1" y1="40.0" x2="129.9" y2="40.0" stroke="var(--muted)" stroke-width="2.0" stroke-linecap="round"/><polygon points="129.9,40.0 121.9,44.5 121.9,35.5" fill="var(--muted)"/><line x1="33.1" y1="120.0" x2="129.9" y2="120.0" stroke="var(--muted)" stroke-width="2.0" stroke-linecap="round"/><polygon points="129.9,120.0 121.9,124.5 121.9,115.5" fill="var(--muted)"/><line x1="18.5" y1="52.0" x2="18.5" y2="108.0" stroke="var(--muted)" stroke-width="2.0" stroke-linecap="round"/><polygon points="18.5,108.0 14.0,100.0 23.0,100.0" fill="var(--muted)"/><line x1="144.5" y1="52.0" x2="144.5" y2="108.0" stroke="var(--muted)" stroke-width="2.0" stroke-linecap="round"/><polygon points="144.5,108.0 140.0,100.0 149.0,100.0" fill="var(--muted)"/><text x="77.0" y="25.0" font-family="ui-monospace,SFMono-Regular,Consolas,monospace" font-size="15" font-weight="700" fill="var(--text)" xml:space="preserve">3</text><text x="14.0" y="45.0" font-family="ui-monospace,SFMono-Regular,Consolas,monospace" font-size="15" font-weight="700" fill="var(--text)" xml:space="preserve">s</text><text x="140.0" y="45.0" font-family="ui-monospace,SFMono-Regular,Consolas,monospace" font-size="15" font-weight="700" fill="var(--text)" xml:space="preserve">a</text><text x="32.0" y="85.0" font-family="ui-monospace,SFMono-Regular,Consolas,monospace" font-size="15" font-weight="700" fill="var(--text)" xml:space="preserve">2</text><text x="158.0" y="85.0" font-family="ui-monospace,SFMono-Regular,Consolas,monospace" font-size="15" font-weight="700" fill="var(--text)" xml:space="preserve">2</text><text x="14.0" y="125.0" font-family="ui-monospace,SFMono-Regular,Consolas,monospace" font-size="15" font-weight="700" fill="var(--text)" xml:space="preserve">b</text><text x="140.0" y="125.0" font-family="ui-monospace,SFMono-Regular,Consolas,monospace" font-size="15" font-weight="700" fill="var(--text)" xml:space="preserve">t</text><text x="77.0" y="145.0" font-family="ui-monospace,SFMono-Regular,Consolas,monospace" font-size="15" font-weight="700" fill="var(--text)" xml:space="preserve">4</text></svg></div><p>This little network reads as: <code>s&rarr;a</code> carries at most 3, <code>s&rarr;b</code> at most 2, <code>a&rarr;t</code> at most 2, <code>b&rarr;t</code> at most 4.</p><div class="callout">In competitive programming the &ldquo;water&rdquo; is rarely water. It may be people assigned to jobs, edge-disjoint paths, bandwidth, selected projects, tasks through machines, or roads removed to disconnect cities. <b>Flow is a modeling language</b> &mdash; learn the laws once, reuse them everywhere.</div><h3>The three laws of flow</h3><div class="grid2"><div class="statusPanel"><h3>Law 1 &mdash; Capacity</h3><p>You can never exceed a pipe&rsquo;s capacity.</p><div class="asciidiagram"><svg class="asciisvg" viewBox="0 0 289 40" style="width:100%;max-width:289px;height:auto" xmlns="http://www.w3.org/2000/svg" role="img"><title>0 &lt;= flow on edge &lt;= capacity</title><text x="14.0" y="25.0" font-family="ui-monospace,SFMono-Regular,Consolas,monospace" font-size="15" font-weight="700" fill="var(--text)" xml:space="preserve">0</text><text x="32.0" y="25.0" font-family="ui-monospace,SFMono-Regular,Consolas,monospace" font-size="15" font-weight="700" fill="var(--text)" xml:space="preserve">&lt;=</text><text x="59.0" y="25.0" font-family="ui-monospace,SFMono-Regular,Consolas,monospace" font-size="15" font-weight="700" fill="var(--text)" xml:space="preserve">flow</text><text x="104.0" y="25.0" font-family="ui-monospace,SFMono-Regular,Consolas,monospace" font-size="15" font-weight="700" fill="var(--text)" xml:space="preserve">on</text><text x="131.0" y="25.0" font-family="ui-monospace,SFMono-Regular,Consolas,monospace" font-size="15" font-weight="700" fill="var(--text)" xml:space="preserve">edge</text><text x="176.0" y="25.0" font-family="ui-monospace,SFMono-Regular,Consolas,monospace" font-size="15" font-weight="700" fill="var(--text)" xml:space="preserve">&lt;=</text><text x="203.0" y="25.0" font-family="ui-monospace,SFMono-Regular,Consolas,monospace" font-size="15" font-weight="700" fill="var(--text)" xml:space="preserve">capacity</text></svg></div><p>If an edge has capacity 5 you may send 0&hellip;5, but never 6.</p></div><div class="statusPanel"><h3>Law 2 &mdash; Conservation</h3><p>For every ordinary node, what enters must leave. If 4 units enter node <code>a</code>, then 4 must leave it.</p><div class="asciidiagram"><svg class="asciisvg" viewBox="0 0 208 80" style="width:100%;max-width:208px;height:auto" xmlns="http://www.w3.org/2000/svg" role="img"><title>source creates flow
+sink   absorbs flow
+others conserve flow</title><text x="14.0" y="25.0" font-family="ui-monospace,SFMono-Regular,Consolas,monospace" font-size="15" font-weight="700" fill="var(--text)" xml:space="preserve">source</text><text x="77.0" y="25.0" font-family="ui-monospace,SFMono-Regular,Consolas,monospace" font-size="15" font-weight="700" fill="var(--text)" xml:space="preserve">creates</text><text x="149.0" y="25.0" font-family="ui-monospace,SFMono-Regular,Consolas,monospace" font-size="15" font-weight="700" fill="var(--text)" xml:space="preserve">flow</text><text x="14.0" y="45.0" font-family="ui-monospace,SFMono-Regular,Consolas,monospace" font-size="15" font-weight="700" fill="var(--text)" xml:space="preserve">sink</text><text x="77.0" y="45.0" font-family="ui-monospace,SFMono-Regular,Consolas,monospace" font-size="15" font-weight="700" fill="var(--text)" xml:space="preserve">absorbs</text><text x="149.0" y="45.0" font-family="ui-monospace,SFMono-Regular,Consolas,monospace" font-size="15" font-weight="700" fill="var(--text)" xml:space="preserve">flow</text><text x="14.0" y="65.0" font-family="ui-monospace,SFMono-Regular,Consolas,monospace" font-size="15" font-weight="700" fill="var(--text)" xml:space="preserve">others</text><text x="77.0" y="65.0" font-family="ui-monospace,SFMono-Regular,Consolas,monospace" font-size="15" font-weight="700" fill="var(--text)" xml:space="preserve">conserve</text><text x="158.0" y="65.0" font-family="ui-monospace,SFMono-Regular,Consolas,monospace" font-size="15" font-weight="700" fill="var(--text)" xml:space="preserve">flow</text></svg></div></div></div><div class="statusPanel"><h3>Law 3 &mdash; Objective</h3><p>Maximize how much flow reaches the sink.</p></div><h3>Why greedy is not enough</h3><p>A beginner thinks: <i>&ldquo;just take the biggest path each time.&rdquo;</i> That is dangerous &mdash; an early path choice can block a better global solution. Flow algorithms succeed because they are allowed to <b>undo</b> earlier choices. The undo mechanism is the residual graph, and we build it next.</p><div class="chips"><div class="chip">people &rarr; jobs</div><div class="chip">edge-disjoint paths</div><div class="chip">bandwidth</div><div class="chip">project selection</div><div class="chip">roads to remove = min cut</div><div class="chip">scheduling</div></div></section><section class="card" id="residual"><h2>The Residual Graph &amp; the Backward Edge</h2><div class="callout good">This is the most important idea in the whole tutorial. Master it and everything else is just modeling.</div><p>When we add a real edge <code>u &rarr; v</code> with capacity <code>c</code>, we secretly also add a <b>backward edge</b> <code>v &rarr; u</code> with capacity <code>0</code>.</p><div class="asciidiagram"><svg class="asciisvg" viewBox="0 0 478 60" style="width:100%;max-width:478px;height:auto" xmlns="http://www.w3.org/2000/svg" role="img"><title>u ---------------------&gt; v        forward cap = c
+u &lt;--------------------- v        backward cap = 0</title><line x1="33.1" y1="20.0" x2="228.9" y2="20.0" stroke="var(--muted)" stroke-width="2.0" stroke-linecap="round"/><polygon points="228.9,20.0 220.9,24.5 220.9,15.5" fill="var(--muted)"/><line x1="33.1" y1="40.0" x2="228.9" y2="40.0" stroke="var(--muted)" stroke-width="2.0" stroke-linecap="round"/><polygon points="33.1,40.0 41.1,35.5 41.1,44.5" fill="var(--muted)"/><line x1="243.5" y1="12.0" x2="243.5" y2="48.0" stroke="var(--muted)" stroke-width="2.0" stroke-linecap="round"/><polygon points="243.5,48.0 239.0,40.0 248.0,40.0" fill="var(--muted)"/><text x="14.0" y="25.0" font-family="ui-monospace,SFMono-Regular,Consolas,monospace" font-size="15" font-weight="700" fill="var(--text)" xml:space="preserve">u</text><text x="320.0" y="25.0" font-family="ui-monospace,SFMono-Regular,Consolas,monospace" font-size="15" font-weight="700" fill="var(--text)" xml:space="preserve">forward</text><text x="392.0" y="25.0" font-family="ui-monospace,SFMono-Regular,Consolas,monospace" font-size="15" font-weight="700" fill="var(--text)" xml:space="preserve">cap</text><text x="428.0" y="25.0" font-family="ui-monospace,SFMono-Regular,Consolas,monospace" font-size="15" font-weight="700" fill="var(--text)" xml:space="preserve">=</text><text x="446.0" y="25.0" font-family="ui-monospace,SFMono-Regular,Consolas,monospace" font-size="15" font-weight="700" fill="var(--text)" xml:space="preserve">c</text><text x="14.0" y="45.0" font-family="ui-monospace,SFMono-Regular,Consolas,monospace" font-size="15" font-weight="700" fill="var(--text)" xml:space="preserve">u</text><text x="320.0" y="45.0" font-family="ui-monospace,SFMono-Regular,Consolas,monospace" font-size="15" font-weight="700" fill="var(--text)" xml:space="preserve">backward</text><text x="401.0" y="45.0" font-family="ui-monospace,SFMono-Regular,Consolas,monospace" font-size="15" font-weight="700" fill="var(--text)" xml:space="preserve">cap</text><text x="437.0" y="45.0" font-family="ui-monospace,SFMono-Regular,Consolas,monospace" font-size="15" font-weight="700" fill="var(--text)" xml:space="preserve">=</text><text x="455.0" y="45.0" font-family="ui-monospace,SFMono-Regular,Consolas,monospace" font-size="15" font-weight="700" fill="var(--text)" xml:space="preserve">0</text></svg></div><p>The backward capacity starts at 0 because no flow has been sent yet &mdash; there is nothing to undo.</p><h3>After sending f units</h3><div class="grid2"><div class="asciidiagram"><svg class="asciisvg" viewBox="0 0 262 120" style="width:100%;max-width:262px;height:auto" xmlns="http://www.w3.org/2000/svg" role="img"><title>u ---------------------&gt; v
+     forward cap = c - f
+
+u &lt;--------------------- v
+     backward cap = f</title><line x1="33.1" y1="20.0" x2="228.9" y2="20.0" stroke="var(--muted)" stroke-width="2.0" stroke-linecap="round"/><polygon points="228.9,20.0 220.9,24.5 220.9,15.5" fill="var(--muted)"/><line x1="33.1" y1="80.0" x2="228.9" y2="80.0" stroke="var(--muted)" stroke-width="2.0" stroke-linecap="round"/><polygon points="33.1,80.0 41.1,75.5 41.1,84.5" fill="var(--muted)"/><text x="14.0" y="25.0" font-family="ui-monospace,SFMono-Regular,Consolas,monospace" font-size="15" font-weight="700" fill="var(--text)" xml:space="preserve">u</text><text x="239.0" y="25.0" font-family="ui-monospace,SFMono-Regular,Consolas,monospace" font-size="15" font-weight="700" fill="var(--text)" xml:space="preserve">v</text><text x="59.0" y="45.0" font-family="ui-monospace,SFMono-Regular,Consolas,monospace" font-size="15" font-weight="700" fill="var(--text)" xml:space="preserve">forward</text><text x="131.0" y="45.0" font-family="ui-monospace,SFMono-Regular,Consolas,monospace" font-size="15" font-weight="700" fill="var(--text)" xml:space="preserve">cap</text><text x="167.0" y="45.0" font-family="ui-monospace,SFMono-Regular,Consolas,monospace" font-size="15" font-weight="700" fill="var(--text)" xml:space="preserve">=</text><text x="185.0" y="45.0" font-family="ui-monospace,SFMono-Regular,Consolas,monospace" font-size="15" font-weight="700" fill="var(--text)" xml:space="preserve">c</text><text x="203.0" y="45.0" font-family="ui-monospace,SFMono-Regular,Consolas,monospace" font-size="15" font-weight="700" fill="var(--text)" xml:space="preserve">-</text><text x="221.0" y="45.0" font-family="ui-monospace,SFMono-Regular,Consolas,monospace" font-size="15" font-weight="700" fill="var(--text)" xml:space="preserve">f</text><text x="14.0" y="85.0" font-family="ui-monospace,SFMono-Regular,Consolas,monospace" font-size="15" font-weight="700" fill="var(--text)" xml:space="preserve">u</text><text x="239.0" y="85.0" font-family="ui-monospace,SFMono-Regular,Consolas,monospace" font-size="15" font-weight="700" fill="var(--text)" xml:space="preserve">v</text><text x="59.0" y="105.0" font-family="ui-monospace,SFMono-Regular,Consolas,monospace" font-size="15" font-weight="700" fill="var(--text)" xml:space="preserve">backward</text><text x="140.0" y="105.0" font-family="ui-monospace,SFMono-Regular,Consolas,monospace" font-size="15" font-weight="700" fill="var(--text)" xml:space="preserve">cap</text><text x="176.0" y="105.0" font-family="ui-monospace,SFMono-Regular,Consolas,monospace" font-size="15" font-weight="700" fill="var(--text)" xml:space="preserve">=</text><text x="194.0" y="105.0" font-family="ui-monospace,SFMono-Regular,Consolas,monospace" font-size="15" font-weight="700" fill="var(--text)" xml:space="preserve">f</text></svg></div><div class="statusPanel"><h3>Meaning</h3><ul style="font-size:21px;line-height:1.8;margin-left:1.2em"><li>we can still send <code>c &minus; f</code> more units <b>forward</b>;</li><li>we can <b>undo</b> up to <code>f</code> units by pushing flow backward.</li></ul><p>The backward edge is not a real road. It says: <i>&ldquo;I previously sent flow this way, so I am allowed to cancel some of it later.&rdquo;</i></p></div></div><h3>The classic &ldquo;wrong path&rdquo; example</h3><p>Five unit-capacity edges. The best answer is 2 routes: <code>s&rarr;a&rarr;t</code> and <code>s&rarr;b&rarr;t</code>.</p><div class="asciidiagram"><svg class="asciisvg" viewBox="0 0 649 120" style="width:100%;max-width:649px;height:auto" xmlns="http://www.w3.org/2000/svg" role="img"><title>s --1--&gt; a --1--&gt; t
+|        |
+1        1
+v        v
+b --1--&gt; t          edges: s-&gt;a, s-&gt;b, a-&gt;t, a-&gt;b, b-&gt;t   (all cap 1)</title><line x1="33.1" y1="20.0" x2="48.9" y2="20.0" stroke="var(--muted)" stroke-width="2.0" stroke-linecap="round"/><line x1="60.1" y1="20.0" x2="84.9" y2="20.0" stroke="var(--muted)" stroke-width="2.0" stroke-linecap="round"/><polygon points="84.9,20.0 76.9,24.5 76.9,15.5" fill="var(--muted)"/><line x1="114.1" y1="20.0" x2="129.9" y2="20.0" stroke="var(--muted)" stroke-width="2.0" stroke-linecap="round"/><line x1="141.1" y1="20.0" x2="165.9" y2="20.0" stroke="var(--muted)" stroke-width="2.0" stroke-linecap="round"/><polygon points="165.9,20.0 157.9,24.5 157.9,15.5" fill="var(--muted)"/><line x1="33.1" y1="100.0" x2="48.9" y2="100.0" stroke="var(--muted)" stroke-width="2.0" stroke-linecap="round"/><line x1="60.1" y1="100.0" x2="84.9" y2="100.0" stroke="var(--muted)" stroke-width="2.0" stroke-linecap="round"/><polygon points="84.9,100.0 76.9,104.5 76.9,95.5" fill="var(--muted)"/><line x1="267.1" y1="100.0" x2="282.9" y2="100.0" stroke="var(--muted)" stroke-width="2.0" stroke-linecap="round"/><polygon points="282.9,100.0 274.9,104.5 274.9,95.5" fill="var(--muted)"/><line x1="321.1" y1="100.0" x2="336.9" y2="100.0" stroke="var(--muted)" stroke-width="2.0" stroke-linecap="round"/><polygon points="336.9,100.0 328.9,104.5 328.9,95.5" fill="var(--muted)"/><line x1="375.1" y1="100.0" x2="390.9" y2="100.0" stroke="var(--muted)" stroke-width="2.0" stroke-linecap="round"/><polygon points="390.9,100.0 382.9,104.5 382.9,95.5" fill="var(--muted)"/><line x1="429.1" y1="100.0" x2="444.9" y2="100.0" stroke="var(--muted)" stroke-width="2.0" stroke-linecap="round"/><polygon points="444.9,100.0 436.9,104.5 436.9,95.5" fill="var(--muted)"/><line x1="483.1" y1="100.0" x2="498.9" y2="100.0" stroke="var(--muted)" stroke-width="2.0" stroke-linecap="round"/><polygon points="498.9,100.0 490.9,104.5 490.9,95.5" fill="var(--muted)"/><line x1="18.5" y1="32.0" x2="18.5" y2="48.0" stroke="var(--muted)" stroke-width="2.0" stroke-linecap="round"/><line x1="99.5" y1="32.0" x2="99.5" y2="48.0" stroke="var(--muted)" stroke-width="2.0" stroke-linecap="round"/><text x="14.0" y="25.0" font-family="ui-monospace,SFMono-Regular,Consolas,monospace" font-size="15" font-weight="700" fill="var(--text)" xml:space="preserve">s</text><text x="50.0" y="25.0" font-family="ui-monospace,SFMono-Regular,Consolas,monospace" font-size="15" font-weight="700" fill="var(--text)" xml:space="preserve">1</text><text x="95.0" y="25.0" font-family="ui-monospace,SFMono-Regular,Consolas,monospace" font-size="15" font-weight="700" fill="var(--text)" xml:space="preserve">a</text><text x="131.0" y="25.0" font-family="ui-monospace,SFMono-Regular,Consolas,monospace" font-size="15" font-weight="700" fill="var(--text)" xml:space="preserve">1</text><text x="176.0" y="25.0" font-family="ui-monospace,SFMono-Regular,Consolas,monospace" font-size="15" font-weight="700" fill="var(--text)" xml:space="preserve">t</text><text x="14.0" y="65.0" font-family="ui-monospace,SFMono-Regular,Consolas,monospace" font-size="15" font-weight="700" fill="var(--text)" xml:space="preserve">1</text><text x="95.0" y="65.0" font-family="ui-monospace,SFMono-Regular,Consolas,monospace" font-size="15" font-weight="700" fill="var(--text)" xml:space="preserve">1</text><text x="14.0" y="85.0" font-family="ui-monospace,SFMono-Regular,Consolas,monospace" font-size="15" font-weight="700" fill="var(--text)" xml:space="preserve">v</text><text x="95.0" y="85.0" font-family="ui-monospace,SFMono-Regular,Consolas,monospace" font-size="15" font-weight="700" fill="var(--text)" xml:space="preserve">v</text><text x="14.0" y="105.0" font-family="ui-monospace,SFMono-Regular,Consolas,monospace" font-size="15" font-weight="700" fill="var(--text)" xml:space="preserve">b</text><text x="50.0" y="105.0" font-family="ui-monospace,SFMono-Regular,Consolas,monospace" font-size="15" font-weight="700" fill="var(--text)" xml:space="preserve">1</text><text x="95.0" y="105.0" font-family="ui-monospace,SFMono-Regular,Consolas,monospace" font-size="15" font-weight="700" fill="var(--text)" xml:space="preserve">t</text><text x="194.0" y="105.0" font-family="ui-monospace,SFMono-Regular,Consolas,monospace" font-size="15" font-weight="700" fill="var(--text)" xml:space="preserve">edges:</text><text x="257.0" y="105.0" font-family="ui-monospace,SFMono-Regular,Consolas,monospace" font-size="15" font-weight="700" fill="var(--text)" xml:space="preserve">s</text><text x="284.0" y="105.0" font-family="ui-monospace,SFMono-Regular,Consolas,monospace" font-size="15" font-weight="700" fill="var(--text)" xml:space="preserve">a,</text><text x="311.0" y="105.0" font-family="ui-monospace,SFMono-Regular,Consolas,monospace" font-size="15" font-weight="700" fill="var(--text)" xml:space="preserve">s</text><text x="338.0" y="105.0" font-family="ui-monospace,SFMono-Regular,Consolas,monospace" font-size="15" font-weight="700" fill="var(--text)" xml:space="preserve">b,</text><text x="365.0" y="105.0" font-family="ui-monospace,SFMono-Regular,Consolas,monospace" font-size="15" font-weight="700" fill="var(--text)" xml:space="preserve">a</text><text x="392.0" y="105.0" font-family="ui-monospace,SFMono-Regular,Consolas,monospace" font-size="15" font-weight="700" fill="var(--text)" xml:space="preserve">t,</text><text x="419.0" y="105.0" font-family="ui-monospace,SFMono-Regular,Consolas,monospace" font-size="15" font-weight="700" fill="var(--text)" xml:space="preserve">a</text><text x="446.0" y="105.0" font-family="ui-monospace,SFMono-Regular,Consolas,monospace" font-size="15" font-weight="700" fill="var(--text)" xml:space="preserve">b,</text><text x="473.0" y="105.0" font-family="ui-monospace,SFMono-Regular,Consolas,monospace" font-size="15" font-weight="700" fill="var(--text)" xml:space="preserve">b</text><text x="500.0" y="105.0" font-family="ui-monospace,SFMono-Regular,Consolas,monospace" font-size="15" font-weight="700" fill="var(--text)" xml:space="preserve">t</text><text x="536.0" y="105.0" font-family="ui-monospace,SFMono-Regular,Consolas,monospace" font-size="15" font-weight="700" fill="var(--text)" xml:space="preserve">(all</text><text x="581.0" y="105.0" font-family="ui-monospace,SFMono-Regular,Consolas,monospace" font-size="15" font-weight="700" fill="var(--text)" xml:space="preserve">cap</text><text x="617.0" y="105.0" font-family="ui-monospace,SFMono-Regular,Consolas,monospace" font-size="15" font-weight="700" fill="var(--text)" xml:space="preserve">1)</text></svg></div><p>Suppose the algorithm first greedily chooses the bad path <code>s &rarr; a &rarr; b &rarr; t</code>. Using edge <code>a&rarr;b</code> creates a backward edge <code>b&rarr;a</code> with capacity 1. Now a second residual path exists:</p><div class="asciidiagram"><svg class="asciisvg" viewBox="0 0 631 40" style="width:100%;max-width:631px;height:auto" xmlns="http://www.w3.org/2000/svg" role="img"><title>s -&gt; b -&gt; a -&gt; t          the step b-&gt;a CANCELS the old use of a-&gt;b</title><line x1="33.1" y1="20.0" x2="48.9" y2="20.0" stroke="var(--muted)" stroke-width="2.0" stroke-linecap="round"/><polygon points="48.9,20.0 40.9,24.5 40.9,15.5" fill="var(--muted)"/><line x1="78.1" y1="20.0" x2="93.9" y2="20.0" stroke="var(--muted)" stroke-width="2.0" stroke-linecap="round"/><polygon points="93.9,20.0 85.9,24.5 85.9,15.5" fill="var(--muted)"/><line x1="123.1" y1="20.0" x2="138.9" y2="20.0" stroke="var(--muted)" stroke-width="2.0" stroke-linecap="round"/><polygon points="138.9,20.0 130.9,24.5 130.9,15.5" fill="var(--muted)"/><line x1="339.1" y1="20.0" x2="354.9" y2="20.0" stroke="var(--muted)" stroke-width="2.0" stroke-linecap="round"/><polygon points="354.9,20.0 346.9,24.5 346.9,15.5" fill="var(--muted)"/><line x1="591.1" y1="20.0" x2="606.9" y2="20.0" stroke="var(--muted)" stroke-width="2.0" stroke-linecap="round"/><polygon points="606.9,20.0 598.9,24.5 598.9,15.5" fill="var(--muted)"/><text x="14.0" y="25.0" font-family="ui-monospace,SFMono-Regular,Consolas,monospace" font-size="15" font-weight="700" fill="var(--text)" xml:space="preserve">s</text><text x="59.0" y="25.0" font-family="ui-monospace,SFMono-Regular,Consolas,monospace" font-size="15" font-weight="700" fill="var(--text)" xml:space="preserve">b</text><text x="104.0" y="25.0" font-family="ui-monospace,SFMono-Regular,Consolas,monospace" font-size="15" font-weight="700" fill="var(--text)" xml:space="preserve">a</text><text x="149.0" y="25.0" font-family="ui-monospace,SFMono-Regular,Consolas,monospace" font-size="15" font-weight="700" fill="var(--text)" xml:space="preserve">t</text><text x="248.0" y="25.0" font-family="ui-monospace,SFMono-Regular,Consolas,monospace" font-size="15" font-weight="700" fill="var(--text)" xml:space="preserve">the</text><text x="284.0" y="25.0" font-family="ui-monospace,SFMono-Regular,Consolas,monospace" font-size="15" font-weight="700" fill="var(--text)" xml:space="preserve">step</text><text x="329.0" y="25.0" font-family="ui-monospace,SFMono-Regular,Consolas,monospace" font-size="15" font-weight="700" fill="var(--text)" xml:space="preserve">b</text><text x="356.0" y="25.0" font-family="ui-monospace,SFMono-Regular,Consolas,monospace" font-size="15" font-weight="700" fill="var(--text)" xml:space="preserve">a</text><text x="374.0" y="25.0" font-family="ui-monospace,SFMono-Regular,Consolas,monospace" font-size="15" font-weight="700" fill="var(--text)" xml:space="preserve">CANCELS</text><text x="446.0" y="25.0" font-family="ui-monospace,SFMono-Regular,Consolas,monospace" font-size="15" font-weight="700" fill="var(--text)" xml:space="preserve">the</text><text x="482.0" y="25.0" font-family="ui-monospace,SFMono-Regular,Consolas,monospace" font-size="15" font-weight="700" fill="var(--text)" xml:space="preserve">old</text><text x="518.0" y="25.0" font-family="ui-monospace,SFMono-Regular,Consolas,monospace" font-size="15" font-weight="700" fill="var(--text)" xml:space="preserve">use</text><text x="554.0" y="25.0" font-family="ui-monospace,SFMono-Regular,Consolas,monospace" font-size="15" font-weight="700" fill="var(--text)" xml:space="preserve">of</text><text x="581.0" y="25.0" font-family="ui-monospace,SFMono-Regular,Consolas,monospace" font-size="15" font-weight="700" fill="var(--text)" xml:space="preserve">a</text><text x="608.0" y="25.0" font-family="ui-monospace,SFMono-Regular,Consolas,monospace" font-size="15" font-weight="700" fill="var(--text)" xml:space="preserve">b</text></svg></div><p>After both augmentations the flow is exactly the optimum &mdash; the wrong first choice was repaired. <b>This is why backward edges are mandatory.</b> The simulator at the bottom of this page animates exactly this repair.</p></section><section class="card" id="skeleton"><h2>Forward-Star Implementation &amp; the <code>e ^ 1</code> Trick</h2><p>If every real edge is inserted together with its reverse edge, the edge array pairs up perfectly:</p><div class="asciidiagram"><svg class="asciisvg" viewBox="0 0 397 80" style="width:100%;max-width:397px;height:auto" xmlns="http://www.w3.org/2000/svg" role="img"><title>edge 0: forward      edge 1: reverse of 0
+edge 2: forward      edge 3: reverse of 2
+edge 4: forward      edge 5: reverse of 4</title><line x1="297.5" y1="12.0" x2="297.5" y2="68.0" stroke="var(--muted)" stroke-width="2.0" stroke-linecap="round"/><polygon points="297.5,68.0 293.0,60.0 302.0,60.0" fill="var(--muted)"/><text x="14.0" y="25.0" font-family="ui-monospace,SFMono-Regular,Consolas,monospace" font-size="15" font-weight="700" fill="var(--text)" xml:space="preserve">edge</text><text x="59.0" y="25.0" font-family="ui-monospace,SFMono-Regular,Consolas,monospace" font-size="15" font-weight="700" fill="var(--text)" xml:space="preserve">0:</text><text x="86.0" y="25.0" font-family="ui-monospace,SFMono-Regular,Consolas,monospace" font-size="15" font-weight="700" fill="var(--text)" xml:space="preserve">forward</text><text x="203.0" y="25.0" font-family="ui-monospace,SFMono-Regular,Consolas,monospace" font-size="15" font-weight="700" fill="var(--text)" xml:space="preserve">edge</text><text x="248.0" y="25.0" font-family="ui-monospace,SFMono-Regular,Consolas,monospace" font-size="15" font-weight="700" fill="var(--text)" xml:space="preserve">1:</text><text x="275.0" y="25.0" font-family="ui-monospace,SFMono-Regular,Consolas,monospace" font-size="15" font-weight="700" fill="var(--text)" xml:space="preserve">re</text><text x="302.0" y="25.0" font-family="ui-monospace,SFMono-Regular,Consolas,monospace" font-size="15" font-weight="700" fill="var(--text)" xml:space="preserve">erse</text><text x="347.0" y="25.0" font-family="ui-monospace,SFMono-Regular,Consolas,monospace" font-size="15" font-weight="700" fill="var(--text)" xml:space="preserve">of</text><text x="374.0" y="25.0" font-family="ui-monospace,SFMono-Regular,Consolas,monospace" font-size="15" font-weight="700" fill="var(--text)" xml:space="preserve">0</text><text x="14.0" y="45.0" font-family="ui-monospace,SFMono-Regular,Consolas,monospace" font-size="15" font-weight="700" fill="var(--text)" xml:space="preserve">edge</text><text x="59.0" y="45.0" font-family="ui-monospace,SFMono-Regular,Consolas,monospace" font-size="15" font-weight="700" fill="var(--text)" xml:space="preserve">2:</text><text x="86.0" y="45.0" font-family="ui-monospace,SFMono-Regular,Consolas,monospace" font-size="15" font-weight="700" fill="var(--text)" xml:space="preserve">forward</text><text x="203.0" y="45.0" font-family="ui-monospace,SFMono-Regular,Consolas,monospace" font-size="15" font-weight="700" fill="var(--text)" xml:space="preserve">edge</text><text x="248.0" y="45.0" font-family="ui-monospace,SFMono-Regular,Consolas,monospace" font-size="15" font-weight="700" fill="var(--text)" xml:space="preserve">3:</text><text x="275.0" y="45.0" font-family="ui-monospace,SFMono-Regular,Consolas,monospace" font-size="15" font-weight="700" fill="var(--text)" xml:space="preserve">re</text><text x="302.0" y="45.0" font-family="ui-monospace,SFMono-Regular,Consolas,monospace" font-size="15" font-weight="700" fill="var(--text)" xml:space="preserve">erse</text><text x="347.0" y="45.0" font-family="ui-monospace,SFMono-Regular,Consolas,monospace" font-size="15" font-weight="700" fill="var(--text)" xml:space="preserve">of</text><text x="374.0" y="45.0" font-family="ui-monospace,SFMono-Regular,Consolas,monospace" font-size="15" font-weight="700" fill="var(--text)" xml:space="preserve">2</text><text x="14.0" y="65.0" font-family="ui-monospace,SFMono-Regular,Consolas,monospace" font-size="15" font-weight="700" fill="var(--text)" xml:space="preserve">edge</text><text x="59.0" y="65.0" font-family="ui-monospace,SFMono-Regular,Consolas,monospace" font-size="15" font-weight="700" fill="var(--text)" xml:space="preserve">4:</text><text x="86.0" y="65.0" font-family="ui-monospace,SFMono-Regular,Consolas,monospace" font-size="15" font-weight="700" fill="var(--text)" xml:space="preserve">forward</text><text x="203.0" y="65.0" font-family="ui-monospace,SFMono-Regular,Consolas,monospace" font-size="15" font-weight="700" fill="var(--text)" xml:space="preserve">edge</text><text x="248.0" y="65.0" font-family="ui-monospace,SFMono-Regular,Consolas,monospace" font-size="15" font-weight="700" fill="var(--text)" xml:space="preserve">5:</text><text x="275.0" y="65.0" font-family="ui-monospace,SFMono-Regular,Consolas,monospace" font-size="15" font-weight="700" fill="var(--text)" xml:space="preserve">re</text><text x="302.0" y="65.0" font-family="ui-monospace,SFMono-Regular,Consolas,monospace" font-size="15" font-weight="700" fill="var(--text)" xml:space="preserve">erse</text><text x="347.0" y="65.0" font-family="ui-monospace,SFMono-Regular,Consolas,monospace" font-size="15" font-weight="700" fill="var(--text)" xml:space="preserve">of</text><text x="374.0" y="65.0" font-family="ui-monospace,SFMono-Regular,Consolas,monospace" font-size="15" font-weight="700" fill="var(--text)" xml:space="preserve">4</text></svg></div><div class="grid2"><div class="statusPanel"><h3>Reverse of e = e ^ 1</h3><div class="asciidiagram"><svg class="asciisvg" viewBox="0 0 235 60" style="width:100%;max-width:235px;height:auto" xmlns="http://www.w3.org/2000/svg" role="img"><title>0 ^ 1 = 1     1 ^ 1 = 0
+2 ^ 1 = 3     3 ^ 1 = 2</title><line x1="36.5" y1="12.0" x2="36.5" y2="48.0" stroke="var(--muted)" stroke-width="2.0" stroke-linecap="round"/><polygon points="36.5,12.0 41.0,20.0 32.0,20.0" fill="var(--muted)"/><line x1="162.5" y1="12.0" x2="162.5" y2="48.0" stroke="var(--muted)" stroke-width="2.0" stroke-linecap="round"/><polygon points="162.5,12.0 167.0,20.0 158.0,20.0" fill="var(--muted)"/><text x="14.0" y="25.0" font-family="ui-monospace,SFMono-Regular,Consolas,monospace" font-size="15" font-weight="700" fill="var(--text)" xml:space="preserve">0</text><text x="50.0" y="25.0" font-family="ui-monospace,SFMono-Regular,Consolas,monospace" font-size="15" font-weight="700" fill="var(--text)" xml:space="preserve">1</text><text x="68.0" y="25.0" font-family="ui-monospace,SFMono-Regular,Consolas,monospace" font-size="15" font-weight="700" fill="var(--text)" xml:space="preserve">=</text><text x="86.0" y="25.0" font-family="ui-monospace,SFMono-Regular,Consolas,monospace" font-size="15" font-weight="700" fill="var(--text)" xml:space="preserve">1</text><text x="140.0" y="25.0" font-family="ui-monospace,SFMono-Regular,Consolas,monospace" font-size="15" font-weight="700" fill="var(--text)" xml:space="preserve">1</text><text x="176.0" y="25.0" font-family="ui-monospace,SFMono-Regular,Consolas,monospace" font-size="15" font-weight="700" fill="var(--text)" xml:space="preserve">1</text><text x="194.0" y="25.0" font-family="ui-monospace,SFMono-Regular,Consolas,monospace" font-size="15" font-weight="700" fill="var(--text)" xml:space="preserve">=</text><text x="212.0" y="25.0" font-family="ui-monospace,SFMono-Regular,Consolas,monospace" font-size="15" font-weight="700" fill="var(--text)" xml:space="preserve">0</text><text x="14.0" y="45.0" font-family="ui-monospace,SFMono-Regular,Consolas,monospace" font-size="15" font-weight="700" fill="var(--text)" xml:space="preserve">2</text><text x="50.0" y="45.0" font-family="ui-monospace,SFMono-Regular,Consolas,monospace" font-size="15" font-weight="700" fill="var(--text)" xml:space="preserve">1</text><text x="68.0" y="45.0" font-family="ui-monospace,SFMono-Regular,Consolas,monospace" font-size="15" font-weight="700" fill="var(--text)" xml:space="preserve">=</text><text x="86.0" y="45.0" font-family="ui-monospace,SFMono-Regular,Consolas,monospace" font-size="15" font-weight="700" fill="var(--text)" xml:space="preserve">3</text><text x="140.0" y="45.0" font-family="ui-monospace,SFMono-Regular,Consolas,monospace" font-size="15" font-weight="700" fill="var(--text)" xml:space="preserve">3</text><text x="176.0" y="45.0" font-family="ui-monospace,SFMono-Regular,Consolas,monospace" font-size="15" font-weight="700" fill="var(--text)" xml:space="preserve">1</text><text x="194.0" y="45.0" font-family="ui-monospace,SFMono-Regular,Consolas,monospace" font-size="15" font-weight="700" fill="var(--text)" xml:space="preserve">=</text><text x="212.0" y="45.0" font-family="ui-monospace,SFMono-Regular,Consolas,monospace" font-size="15" font-weight="700" fill="var(--text)" xml:space="preserve">2</text></svg></div></div><div class="statusPanel"><h3>Pushing f units through edge e</h3><pre><code>cap[e]     -= f;
+cap[e ^ 1] += f;</code></pre><p>That is the <b>entire</b> residual-graph update, in two lines.</p></div></div><p>All the algorithms below share this forward-star layout:</p><pre><code>head[u] : first edge leaving u
+to[e]   : endpoint of edge e
+nxt[e]  : next edge leaving the same u
+cap[e]  : residual capacity of edge e
+cost[e] : edge cost (only for min-cost flow)
+reverse edge of e = e ^ 1</code></pre><details open><summary><span>Basic forward-star skeleton</span> <span class="rightHint">Never add a flow edge alone</span></summary><div class="detailsBody"><pre><code>struct FlowGraph {
+    int n, edgeCount;
+    vector&lt;int&gt; head, to, nxt;
+    vector&lt;long long&gt; cap;
+
+    FlowGraph(int n) : n(n), edgeCount(0), head(n, -1) {}
+
+    void addDirectedEdge(int u, int v, long long c) {
+        to.push_back(v);
+        cap.push_back(c);
+        nxt.push_back(head[u]);
+        head[u] = edgeCount++;
+    }
+
+    void addEdge(int u, int v, long long c) {
+        addDirectedEdge(u, v, c); // real residual forward edge
+        addDirectedEdge(v, u, 0); // backward undo edge
+    }
+};</code></pre><div class="callout warn">Never call <code>addDirectedEdge</code> alone for a normal flow edge. Normal flow edges must come in pairs, or the <code>e ^ 1</code> reverse-edge trick silently breaks.</div></div></details></section><section class="card" id="aug-theorem"><h2>1.1 &mdash; The Augmenting Path Theorem</h2><p>We need to know <b>when to stop</b>. If the algorithm keeps finding paths from source to sink it can keep increasing flow &mdash; but how do we know the current flow is already maximum?</p><div class="callout">A flow is maximum <b>if and only if</b> there is no augmenting path in the residual graph &mdash; that is, no <code>s &rarr; t</code> path using only edges with positive residual capacity.</div><h3>What is an augmenting path?</h3><p>A path from <code>s</code> to <code>t</code> where every edge has positive residual capacity. We push the <b>bottleneck</b> (the minimum residual capacity) along it.</p><div class="asciidiagram"><svg class="asciisvg" viewBox="0 0 658 40" style="width:100%;max-width:658px;height:auto" xmlns="http://www.w3.org/2000/svg" role="img"><title>s --3--&gt; a --2--&gt; t      bottleneck = min(3, 2) = 2   -&gt;  push 2 units</title><line x1="33.1" y1="20.0" x2="48.9" y2="20.0" stroke="var(--muted)" stroke-width="2.0" stroke-linecap="round"/><line x1="60.1" y1="20.0" x2="84.9" y2="20.0" stroke="var(--muted)" stroke-width="2.0" stroke-linecap="round"/><polygon points="84.9,20.0 76.9,24.5 76.9,15.5" fill="var(--muted)"/><line x1="114.1" y1="20.0" x2="129.9" y2="20.0" stroke="var(--muted)" stroke-width="2.0" stroke-linecap="round"/><line x1="141.1" y1="20.0" x2="165.9" y2="20.0" stroke="var(--muted)" stroke-width="2.0" stroke-linecap="round"/><polygon points="165.9,20.0 157.9,24.5 157.9,15.5" fill="var(--muted)"/><line x1="501.1" y1="20.0" x2="516.9" y2="20.0" stroke="var(--muted)" stroke-width="2.0" stroke-linecap="round"/><polygon points="516.9,20.0 508.9,24.5 508.9,15.5" fill="var(--muted)"/><text x="14.0" y="25.0" font-family="ui-monospace,SFMono-Regular,Consolas,monospace" font-size="15" font-weight="700" fill="var(--text)" xml:space="preserve">s</text><text x="50.0" y="25.0" font-family="ui-monospace,SFMono-Regular,Consolas,monospace" font-size="15" font-weight="700" fill="var(--text)" xml:space="preserve">3</text><text x="95.0" y="25.0" font-family="ui-monospace,SFMono-Regular,Consolas,monospace" font-size="15" font-weight="700" fill="var(--text)" xml:space="preserve">a</text><text x="131.0" y="25.0" font-family="ui-monospace,SFMono-Regular,Consolas,monospace" font-size="15" font-weight="700" fill="var(--text)" xml:space="preserve">2</text><text x="176.0" y="25.0" font-family="ui-monospace,SFMono-Regular,Consolas,monospace" font-size="15" font-weight="700" fill="var(--text)" xml:space="preserve">t</text><text x="239.0" y="25.0" font-family="ui-monospace,SFMono-Regular,Consolas,monospace" font-size="15" font-weight="700" fill="var(--text)" xml:space="preserve">bottleneck</text><text x="338.0" y="25.0" font-family="ui-monospace,SFMono-Regular,Consolas,monospace" font-size="15" font-weight="700" fill="var(--text)" xml:space="preserve">=</text><text x="356.0" y="25.0" font-family="ui-monospace,SFMono-Regular,Consolas,monospace" font-size="15" font-weight="700" fill="var(--text)" xml:space="preserve">min(3,</text><text x="419.0" y="25.0" font-family="ui-monospace,SFMono-Regular,Consolas,monospace" font-size="15" font-weight="700" fill="var(--text)" xml:space="preserve">2)</text><text x="446.0" y="25.0" font-family="ui-monospace,SFMono-Regular,Consolas,monospace" font-size="15" font-weight="700" fill="var(--text)" xml:space="preserve">=</text><text x="464.0" y="25.0" font-family="ui-monospace,SFMono-Regular,Consolas,monospace" font-size="15" font-weight="700" fill="var(--text)" xml:space="preserve">2</text><text x="536.0" y="25.0" font-family="ui-monospace,SFMono-Regular,Consolas,monospace" font-size="15" font-weight="700" fill="var(--text)" xml:space="preserve">push</text><text x="581.0" y="25.0" font-family="ui-monospace,SFMono-Regular,Consolas,monospace" font-size="15" font-weight="700" fill="var(--text)" xml:space="preserve">2</text><text x="599.0" y="25.0" font-family="ui-monospace,SFMono-Regular,Consolas,monospace" font-size="15" font-weight="700" fill="var(--text)" xml:space="preserve">units</text></svg></div><details open><summary><span>Proof (beginner version)</span> <span class="rightHint">Both directions</span></summary><div class="detailsBody"><h3>Direction 1 &mdash; if a path exists, flow is not maximum</h3><ol style="font-size:21px;line-height:1.9;margin-left:1.2em"><li>Take a residual path <code>s &rarr; &hellip; &rarr; t</code>; let <code>delta</code> be its smallest residual capacity.</li><li>Every edge is positive, so <code>delta &gt; 0</code>.</li><li>Push <code>delta</code>: at every internal vertex <code>delta</code> enters and <code>delta</code> leaves, so conservation holds.</li><li>Total flow grew by <code>delta</code> &mdash; the old flow was not maximum.</li></ol><h3>Direction 2 &mdash; if no path exists, flow is maximum</h3><ol style="font-size:21px;line-height:1.9;margin-left:1.2em"><li>Let <code>S</code> = all vertices reachable from <code>s</code> in the residual graph; since no augmenting path exists, <code>t &notin; S</code>.</li><li>This gives a cut (S contains s, T contains t).</li><li>Every original edge from <code>S</code> to <code>T</code> must be saturated &mdash; otherwise we could cross it and reach more nodes.</li><li>So the flow value equals this cut&rsquo;s capacity. No flow can exceed any cut, so the flow is maximum. &#8718;</li></ol></div></details></section><section class="card" id="ford-fulkerson"><h2>1.2 &mdash; Ford-Fulkerson</h2><p>The first algorithm to understand. The rule is tiny: <i>while there is still a path from source to sink, push as much as possible on it.</i> The only subtlety is that the path is found in the <b>residual</b> graph, not just the original one.</p><div class="grid2"><div class="statusPanel"><h3>Before sending f</h3><div class="asciidiagram"><svg class="asciisvg" viewBox="0 0 235 60" style="width:100%;max-width:235px;height:auto" xmlns="http://www.w3.org/2000/svg" role="img"><title>u --------&gt; v   cap = c
+u &lt;-------- v   cap = 0</title><line x1="33.1" y1="20.0" x2="111.9" y2="20.0" stroke="var(--muted)" stroke-width="2.0" stroke-linecap="round"/><polygon points="111.9,20.0 103.9,24.5 103.9,15.5" fill="var(--muted)"/><line x1="33.1" y1="40.0" x2="111.9" y2="40.0" stroke="var(--muted)" stroke-width="2.0" stroke-linecap="round"/><polygon points="33.1,40.0 41.1,35.5 41.1,44.5" fill="var(--muted)"/><line x1="126.5" y1="12.0" x2="126.5" y2="48.0" stroke="var(--muted)" stroke-width="2.0" stroke-linecap="round"/><polygon points="126.5,48.0 122.0,40.0 131.0,40.0" fill="var(--muted)"/><text x="14.0" y="25.0" font-family="ui-monospace,SFMono-Regular,Consolas,monospace" font-size="15" font-weight="700" fill="var(--text)" xml:space="preserve">u</text><text x="158.0" y="25.0" font-family="ui-monospace,SFMono-Regular,Consolas,monospace" font-size="15" font-weight="700" fill="var(--text)" xml:space="preserve">cap</text><text x="194.0" y="25.0" font-family="ui-monospace,SFMono-Regular,Consolas,monospace" font-size="15" font-weight="700" fill="var(--text)" xml:space="preserve">=</text><text x="212.0" y="25.0" font-family="ui-monospace,SFMono-Regular,Consolas,monospace" font-size="15" font-weight="700" fill="var(--text)" xml:space="preserve">c</text><text x="14.0" y="45.0" font-family="ui-monospace,SFMono-Regular,Consolas,monospace" font-size="15" font-weight="700" fill="var(--text)" xml:space="preserve">u</text><text x="158.0" y="45.0" font-family="ui-monospace,SFMono-Regular,Consolas,monospace" font-size="15" font-weight="700" fill="var(--text)" xml:space="preserve">cap</text><text x="194.0" y="45.0" font-family="ui-monospace,SFMono-Regular,Consolas,monospace" font-size="15" font-weight="700" fill="var(--text)" xml:space="preserve">=</text><text x="212.0" y="45.0" font-family="ui-monospace,SFMono-Regular,Consolas,monospace" font-size="15" font-weight="700" fill="var(--text)" xml:space="preserve">0</text></svg></div></div><div class="statusPanel"><h3>After sending f</h3><div class="asciidiagram"><svg class="asciisvg" viewBox="0 0 271 60" style="width:100%;max-width:271px;height:auto" xmlns="http://www.w3.org/2000/svg" role="img"><title>u --------&gt; v   cap = c - f
+u &lt;-------- v   cap = f</title><line x1="33.1" y1="20.0" x2="111.9" y2="20.0" stroke="var(--muted)" stroke-width="2.0" stroke-linecap="round"/><polygon points="111.9,20.0 103.9,24.5 103.9,15.5" fill="var(--muted)"/><line x1="33.1" y1="40.0" x2="111.9" y2="40.0" stroke="var(--muted)" stroke-width="2.0" stroke-linecap="round"/><polygon points="33.1,40.0 41.1,35.5 41.1,44.5" fill="var(--muted)"/><line x1="126.5" y1="12.0" x2="126.5" y2="48.0" stroke="var(--muted)" stroke-width="2.0" stroke-linecap="round"/><polygon points="126.5,48.0 122.0,40.0 131.0,40.0" fill="var(--muted)"/><text x="14.0" y="25.0" font-family="ui-monospace,SFMono-Regular,Consolas,monospace" font-size="15" font-weight="700" fill="var(--text)" xml:space="preserve">u</text><text x="158.0" y="25.0" font-family="ui-monospace,SFMono-Regular,Consolas,monospace" font-size="15" font-weight="700" fill="var(--text)" xml:space="preserve">cap</text><text x="194.0" y="25.0" font-family="ui-monospace,SFMono-Regular,Consolas,monospace" font-size="15" font-weight="700" fill="var(--text)" xml:space="preserve">=</text><text x="212.0" y="25.0" font-family="ui-monospace,SFMono-Regular,Consolas,monospace" font-size="15" font-weight="700" fill="var(--text)" xml:space="preserve">c</text><text x="230.0" y="25.0" font-family="ui-monospace,SFMono-Regular,Consolas,monospace" font-size="15" font-weight="700" fill="var(--text)" xml:space="preserve">-</text><text x="248.0" y="25.0" font-family="ui-monospace,SFMono-Regular,Consolas,monospace" font-size="15" font-weight="700" fill="var(--text)" xml:space="preserve">f</text><text x="14.0" y="45.0" font-family="ui-monospace,SFMono-Regular,Consolas,monospace" font-size="15" font-weight="700" fill="var(--text)" xml:space="preserve">u</text><text x="158.0" y="45.0" font-family="ui-monospace,SFMono-Regular,Consolas,monospace" font-size="15" font-weight="700" fill="var(--text)" xml:space="preserve">cap</text><text x="194.0" y="45.0" font-family="ui-monospace,SFMono-Regular,Consolas,monospace" font-size="15" font-weight="700" fill="var(--text)" xml:space="preserve">=</text><text x="212.0" y="45.0" font-family="ui-monospace,SFMono-Regular,Consolas,monospace" font-size="15" font-weight="700" fill="var(--text)" xml:space="preserve">f</text></svg></div></div></div><p>So if DFS later uses <code>v &rarr; u</code>, it is undoing old flow &mdash; exactly the wrong-path repair.</p><h3>Algorithm</h3><pre><code>flow = 0
+while there is an augmenting path:
+    find a path by DFS
+    bottleneck = min residual capacity on the path
+    subtract bottleneck from forward edges
+    add      bottleneck to   backward edges
+    flow += bottleneck</code></pre><div class="grid2"><div class="statusPanel"><h3>Correctness</h3><p>Each DFS path is a valid augmenting path, so pushing keeps a valid flow and raises its value. When DFS finds no <code>s&rarr;t</code> path, none exists &mdash; by the theorem the flow is maximum.</p></div><div class="statusPanel"><h3>Complexity</h3><p>With integer capacities each augmentation pushes &ge; 1 unit, so at most <code>F</code> augmentations; each DFS is <code>O(E)</code>.</p><div class="asciidiagram"><svg class="asciisvg" viewBox="0 0 163 60" style="width:100%;max-width:163px;height:auto" xmlns="http://www.w3.org/2000/svg" role="img"><title>Time:  O(E F)
+Space: O(V + E)</title><text x="14.0" y="25.0" font-family="ui-monospace,SFMono-Regular,Consolas,monospace" font-size="15" font-weight="700" fill="var(--text)" xml:space="preserve">Time:</text><text x="77.0" y="25.0" font-family="ui-monospace,SFMono-Regular,Consolas,monospace" font-size="15" font-weight="700" fill="var(--text)" xml:space="preserve">O(E</text><text x="113.0" y="25.0" font-family="ui-monospace,SFMono-Regular,Consolas,monospace" font-size="15" font-weight="700" fill="var(--text)" xml:space="preserve">F)</text><text x="14.0" y="45.0" font-family="ui-monospace,SFMono-Regular,Consolas,monospace" font-size="15" font-weight="700" fill="var(--text)" xml:space="preserve">Space:</text><text x="77.0" y="45.0" font-family="ui-monospace,SFMono-Regular,Consolas,monospace" font-size="15" font-weight="700" fill="var(--text)" xml:space="preserve">O(V</text><text x="113.0" y="45.0" font-family="ui-monospace,SFMono-Regular,Consolas,monospace" font-size="15" font-weight="700" fill="var(--text)" xml:space="preserve">+</text><text x="131.0" y="45.0" font-family="ui-monospace,SFMono-Regular,Consolas,monospace" font-size="15" font-weight="700" fill="var(--text)" xml:space="preserve">E)</text></svg></div></div></div><div class="callout warn">Because the bound depends on the flow value <code>F</code>, plain Ford-Fulkerson is not the template for large constraints &mdash; but it is the clearest mental model.</div><details><summary><span>Forward-star Ford-Fulkerson code</span> <span class="rightHint">DFS + timer visited</span></summary><div class="detailsBody"><pre><code>#include &lt;bits/stdc++.h&gt;
+using namespace std;
+
+struct FordFulkerson {
+    int n, edgeCount;
+    vector&lt;int&gt; head, to, nxt, vis;
+    vector&lt;long long&gt; cap;
+    int timer;
+
+    FordFulkerson(int n)
+        : n(n), edgeCount(0), head(n, -1), vis(n, 0), timer(1) {}
+
+    void addDirectedEdge(int u, int v, long long c) {
+        to.push_back(v);
+        cap.push_back(c);
+        nxt.push_back(head[u]);
+        head[u] = edgeCount++;
+    }
+
+    void addEdge(int u, int v, long long c) {
+        addDirectedEdge(u, v, c);
+        addDirectedEdge(v, u, 0);
+    }
+
+    long long dfs(int u, int t, long long pushed) {
+        if (u == t) return pushed;
+        if (vis[u] == timer) return 0;
+        vis[u] = timer;
+        for (int e = head[u]; e != -1; e = nxt[e]) {
+            int v = to[e];
+            if (cap[e] &lt;= 0) continue;
+            long long f = dfs(v, t, min(pushed, cap[e]));
+            if (f &gt; 0) {
+                cap[e] -= f;
+                cap[e ^ 1] += f;
+                return f;
+            }
+        }
+        return 0;
+    }
+
+    long long maxFlow(int s, int t) {
+        long long flow = 0;
+        const long long INF = (1LL &lt;&lt; 60);
+        while (true) {
+            ++timer;
+            long long pushed = dfs(s, t, INF);
+            if (!pushed) break;
+            flow += pushed;
+        }
+        return flow;
+    }
+};</code></pre></div></details></section><section class="card" id="capacity-scaling"><h2>1.3 &mdash; Capacity Scaling</h2><p>Plain Ford-Fulkerson can waste time pushing tiny amounts. Capacity scaling says: <b>first use only big residual edges, then gradually allow smaller ones.</b> The residual update is unchanged &mdash; the only new rule is a threshold.</p><pre><code>Do not use this edge unless cap &gt;= current threshold (Delta).</code></pre><h3>Algorithm</h3><pre><code>Delta = highest power of 2 &lt;= C        (C = largest capacity)
+while Delta &gt;= 1:
+    repeatedly augment using only edges with cap &gt;= Delta
+    when no such path remains: Delta = Delta / 2</code></pre><div class="grid2"><div class="statusPanel"><h3>Complexity</h3><div class="asciidiagram"><svg class="asciisvg" viewBox="0 0 280 140" style="width:100%;max-width:280px;height:auto" xmlns="http://www.w3.org/2000/svg" role="img"><title>phases:           O(log C)
+augment/phase:    O(E)
+DFS cost:         O(E)
+----------------------------
+Time:  O(E^2 log C)
+Space: O(V + E)</title><line x1="15.1" y1="80.0" x2="264.9" y2="80.0" stroke="var(--muted)" stroke-width="2.0" stroke-linecap="round"/><line x1="78.0" y1="48.0" x2="85.0" y2="32.0" stroke="var(--muted)" stroke-width="2.0" stroke-linecap="round"/><text x="14.0" y="25.0" font-family="ui-monospace,SFMono-Regular,Consolas,monospace" font-size="15" font-weight="700" fill="var(--text)" xml:space="preserve">phases:</text><text x="176.0" y="25.0" font-family="ui-monospace,SFMono-Regular,Consolas,monospace" font-size="15" font-weight="700" fill="var(--text)" xml:space="preserve">O(log</text><text x="230.0" y="25.0" font-family="ui-monospace,SFMono-Regular,Consolas,monospace" font-size="15" font-weight="700" fill="var(--text)" xml:space="preserve">C)</text><text x="14.0" y="45.0" font-family="ui-monospace,SFMono-Regular,Consolas,monospace" font-size="15" font-weight="700" fill="var(--text)" xml:space="preserve">augment</text><text x="86.0" y="45.0" font-family="ui-monospace,SFMono-Regular,Consolas,monospace" font-size="15" font-weight="700" fill="var(--text)" xml:space="preserve">phase:</text><text x="176.0" y="45.0" font-family="ui-monospace,SFMono-Regular,Consolas,monospace" font-size="15" font-weight="700" fill="var(--text)" xml:space="preserve">O(E)</text><text x="14.0" y="65.0" font-family="ui-monospace,SFMono-Regular,Consolas,monospace" font-size="15" font-weight="700" fill="var(--text)" xml:space="preserve">DFS</text><text x="50.0" y="65.0" font-family="ui-monospace,SFMono-Regular,Consolas,monospace" font-size="15" font-weight="700" fill="var(--text)" xml:space="preserve">cost:</text><text x="176.0" y="65.0" font-family="ui-monospace,SFMono-Regular,Consolas,monospace" font-size="15" font-weight="700" fill="var(--text)" xml:space="preserve">O(E)</text><text x="14.0" y="105.0" font-family="ui-monospace,SFMono-Regular,Consolas,monospace" font-size="15" font-weight="700" fill="var(--text)" xml:space="preserve">Time:</text><text x="77.0" y="105.0" font-family="ui-monospace,SFMono-Regular,Consolas,monospace" font-size="15" font-weight="700" fill="var(--text)" xml:space="preserve">O(E^2</text><text x="131.0" y="105.0" font-family="ui-monospace,SFMono-Regular,Consolas,monospace" font-size="15" font-weight="700" fill="var(--text)" xml:space="preserve">log</text><text x="167.0" y="105.0" font-family="ui-monospace,SFMono-Regular,Consolas,monospace" font-size="15" font-weight="700" fill="var(--text)" xml:space="preserve">C)</text><text x="14.0" y="125.0" font-family="ui-monospace,SFMono-Regular,Consolas,monospace" font-size="15" font-weight="700" fill="var(--text)" xml:space="preserve">Space:</text><text x="77.0" y="125.0" font-family="ui-monospace,SFMono-Regular,Consolas,monospace" font-size="15" font-weight="700" fill="var(--text)" xml:space="preserve">O(V</text><text x="113.0" y="125.0" font-family="ui-monospace,SFMono-Regular,Consolas,monospace" font-size="15" font-weight="700" fill="var(--text)" xml:space="preserve">+</text><text x="131.0" y="125.0" font-family="ui-monospace,SFMono-Regular,Consolas,monospace" font-size="15" font-weight="700" fill="var(--text)" xml:space="preserve">E)</text></svg></div></div><div class="statusPanel"><h3>Why it helps</h3><p>High thresholds force the algorithm to commit large chunks of flow early, so the number of small wasteful augmentations is bounded by a logarithmic number of phases.</p></div></div><details open><summary><span>Complete C++ &mdash; Capacity Scaling</span> <span class="rightHint">full forward-star struct + main</span></summary><div class="detailsBody"><pre><code>#include &lt;bits/stdc++.h&gt;
+using namespace std;
+
+// Capacity Scaling max-flow (forward-star).  Time O(E^2 log C), Space O(V+E).
+// Reads: n m, then m lines "u v c" (1-indexed). Prints max flow from 1 to n.
+struct CapacityScaling {
+    int n, edgeCount;
+    vector&lt;int&gt; head, to, nxt, vis;
+    vector&lt;long long&gt; cap;
+    long long maxCap;                 // largest inserted capacity -&gt; first threshold
+    int timer;
+    CapacityScaling(int n)
+        : n(n), edgeCount(0), head(n, -1), vis(n, 0), maxCap(0), timer(1) {}
+    void addDirectedEdge(int u, int v, long long c) {
+        to.push_back(v); cap.push_back(c);
+        nxt.push_back(head[u]); head[u] = edgeCount++;
+    }
+    void addEdge(int u, int v, long long c) {
+        addDirectedEdge(u, v, c);
+        addDirectedEdge(v, u, 0);
+        maxCap = max(maxCap, c);
+    }
+    long long dfs(int u, int t, long long pushed, long long limit) {
+        if (u == t) return pushed;
+        if (vis[u] == timer) return 0;
+        vis[u] = timer;
+        for (int e = head[u]; e != -1; e = nxt[e]) {
+            if (cap[e] &lt; limit) continue;          // only big-enough residual edges
+            long long f = dfs(to[e], t, min(pushed, cap[e]), limit);
+            if (f &gt; 0) { cap[e] -= f; cap[e ^ 1] += f; return f; }
+        }
+        return 0;
+    }
+    long long maxFlow(int s, int t) {
+        long long flow = 0;
+        if (maxCap == 0) return 0;
+        long long limit = 1;
+        while ((limit &lt;&lt; 1) &lt;= maxCap) limit &lt;&lt;= 1;  // highest power of two &lt;= maxCap
+        for (; limit &gt;= 1; limit &gt;&gt;= 1) {
+            while (true) {
+                ++timer;
+                long long pushed = dfs(s, t, LLONG_MAX, limit);
+                if (!pushed) break;
+                flow += pushed;
+            }
+        }
+        return flow;
+    }
+};
+
+int main() {
+    int n, m;
+    if (!(cin &gt;&gt; n &gt;&gt; m)) return 0;
+    CapacityScaling g(n);
+    for (int i = 0; i &lt; m; ++i) {
+        int u, v; long long c; cin &gt;&gt; u &gt;&gt; v &gt;&gt; c; --u; --v;
+        g.addEdge(u, v, c);
+    }
+    cout &lt;&lt; g.maxFlow(0, n - 1) &lt;&lt; "\n";
+    return 0;
+}</code></pre></div></details></section><section class="card" id="edmonds-karp"><h2>1.4 &mdash; Edmonds-Karp</h2><p>Ford-Fulkerson says &ldquo;choose any path.&rdquo; Edmonds-Karp says <b>choose the shortest augmenting path in number of edges</b>, found by BFS. This is not the fastest in practice, but it makes the complexity predictable &mdash; and BFS runs on the <i>residual</i> graph, so it may travel along a backward (undo) edge too.</p><h3>Algorithm</h3><pre><code>flow = 0
+while BFS can reach t:
+    remember the parent edge of every visited node
+    bottleneck = min capacity along the path
+    update all forward / backward edges
+    flow += bottleneck</code></pre><div class="grid2"><div class="statusPanel"><h3>Correctness</h3><p>It is still Ford-Fulkerson &mdash; every BFS path is a valid augmenting path; when BFS cannot reach the sink no augmenting path exists, so the flow is maximum.</p></div><div class="statusPanel"><h3>Complexity</h3><p>Because BFS always takes shortest paths, each edge becomes &ldquo;critical&rdquo; only <code>O(V)</code> times, giving <code>O(VE)</code> augmentations, each BFS <code>O(E)</code>.</p><div class="asciidiagram"><svg class="asciisvg" viewBox="0 0 163 60" style="width:100%;max-width:163px;height:auto" xmlns="http://www.w3.org/2000/svg" role="img"><title>Time:  O(V E^2)
+Space: O(V + E)</title><text x="14.0" y="25.0" font-family="ui-monospace,SFMono-Regular,Consolas,monospace" font-size="15" font-weight="700" fill="var(--text)" xml:space="preserve">Time:</text><text x="77.0" y="25.0" font-family="ui-monospace,SFMono-Regular,Consolas,monospace" font-size="15" font-weight="700" fill="var(--text)" xml:space="preserve">O(V</text><text x="113.0" y="25.0" font-family="ui-monospace,SFMono-Regular,Consolas,monospace" font-size="15" font-weight="700" fill="var(--text)" xml:space="preserve">E^2)</text><text x="14.0" y="45.0" font-family="ui-monospace,SFMono-Regular,Consolas,monospace" font-size="15" font-weight="700" fill="var(--text)" xml:space="preserve">Space:</text><text x="77.0" y="45.0" font-family="ui-monospace,SFMono-Regular,Consolas,monospace" font-size="15" font-weight="700" fill="var(--text)" xml:space="preserve">O(V</text><text x="113.0" y="45.0" font-family="ui-monospace,SFMono-Regular,Consolas,monospace" font-size="15" font-weight="700" fill="var(--text)" xml:space="preserve">+</text><text x="131.0" y="45.0" font-family="ui-monospace,SFMono-Regular,Consolas,monospace" font-size="15" font-weight="700" fill="var(--text)" xml:space="preserve">E)</text></svg></div></div></div><details open><summary><span>Complete C++ &mdash; Edmonds-Karp</span> <span class="rightHint">full forward-star struct + main</span></summary><div class="detailsBody"><pre><code>#include &lt;bits/stdc++.h&gt;
+using namespace std;
+
+// Edmonds-Karp max-flow (BFS shortest augmenting path).  Time O(V E^2).
+// Reads: n m, then m lines "u v c" (1-indexed). Prints max flow from 1 to n.
+struct EdmondsKarp {
+    int n, edgeCount;
+    vector&lt;int&gt; head, to, nxt;
+    vector&lt;long long&gt; cap;
+    EdmondsKarp(int n) : n(n), edgeCount(0), head(n, -1) {}
+    void addDirectedEdge(int u, int v, long long c) {
+        to.push_back(v); cap.push_back(c);
+        nxt.push_back(head[u]); head[u] = edgeCount++;
+    }
+    void addEdge(int u, int v, long long c) {
+        addDirectedEdge(u, v, c);
+        addDirectedEdge(v, u, 0);
+    }
+    long long bfs(int s, int t, vector&lt;int&gt;&amp; parentEdge) {
+        fill(parentEdge.begin(), parentEdge.end(), -1);
+        vector&lt;long long&gt; pathFlow(n, 0);
+        queue&lt;int&gt; q;
+        parentEdge[s] = -2; pathFlow[s] = LLONG_MAX; q.push(s);
+        while (!q.empty()) {
+            int u = q.front(); q.pop();
+            for (int e = head[u]; e != -1; e = nxt[e]) {
+                int v = to[e];
+                if (parentEdge[v] != -1 || cap[e] &lt;= 0) continue;
+                parentEdge[v] = e;
+                pathFlow[v] = min(pathFlow[u], cap[e]);
+                if (v == t) return pathFlow[v];
+                q.push(v);
+            }
+        }
+        return 0;
+    }
+    long long maxFlow(int s, int t) {
+        long long flow = 0;
+        vector&lt;int&gt; parentEdge(n);
+        while (long long pushed = bfs(s, t, parentEdge)) {
+            flow += pushed;
+            for (int v = t; v != s; v = to[parentEdge[v] ^ 1]) {
+                int e = parentEdge[v];
+                cap[e] -= pushed; cap[e ^ 1] += pushed;
+            }
+        }
+        return flow;
+    }
+};
+
+int main() {
+    int n, m;
+    if (!(cin &gt;&gt; n &gt;&gt; m)) return 0;
+    EdmondsKarp g(n);
+    for (int i = 0; i &lt; m; ++i) {
+        int u, v; long long c; cin &gt;&gt; u &gt;&gt; v &gt;&gt; c; --u; --v;
+        g.addEdge(u, v, c);
+    }
+    cout &lt;&lt; g.maxFlow(0, n - 1) &lt;&lt; "\n";
+    return 0;
+}</code></pre></div></details></section><section class="card" id="dinic"><h2>1.5 &mdash; Dinic: the Main CP Template</h2><div class="callout good">Edmonds-Karp does one BFS and sends one path. Dinic does one BFS and then sends <b>many</b> paths (a blocking flow) before rebuilding levels. This is the standard max-flow template in competitive programming.</div><h3>The level graph</h3><p>BFS labels every node with its distance from <code>s</code> using residual edges. DFS may then only move from level <code>x</code> to level <code>x + 1</code>, which prevents wandering in cycles.</p><div class="grid2"><div class="asciidiagram"><svg class="asciisvg" viewBox="0 0 172 220" style="width:100%;max-width:172px;height:auto" xmlns="http://www.w3.org/2000/svg" role="img"><title>s        level 0
+| \
+v  v
+a  b     level 1
+|  |
+v  v
+c  d     level 2
+ \ /
+  v
+t        level 3</title><line x1="18.5" y1="32.0" x2="18.5" y2="68.0" stroke="var(--muted)" stroke-width="2.0" stroke-linecap="round"/><polygon points="18.5,68.0 14.0,60.0 23.0,60.0" fill="var(--muted)"/><line x1="18.5" y1="92.0" x2="18.5" y2="128.0" stroke="var(--muted)" stroke-width="2.0" stroke-linecap="round"/><polygon points="18.5,128.0 14.0,120.0 23.0,120.0" fill="var(--muted)"/><line x1="45.5" y1="92.0" x2="45.5" y2="128.0" stroke="var(--muted)" stroke-width="2.0" stroke-linecap="round"/><polygon points="45.5,128.0 41.0,120.0 50.0,120.0" fill="var(--muted)"/><line x1="33.0" y1="32.0" x2="40.0" y2="48.0" stroke="var(--muted)" stroke-width="2.0" stroke-linecap="round"/><line x1="24.0" y1="152.0" x2="31.0" y2="168.0" stroke="var(--muted)" stroke-width="2.0" stroke-linecap="round"/><line x1="42.0" y1="168.0" x2="49.0" y2="152.0" stroke="var(--muted)" stroke-width="2.0" stroke-linecap="round"/><text x="14.0" y="25.0" font-family="ui-monospace,SFMono-Regular,Consolas,monospace" font-size="15" font-weight="700" fill="var(--text)" xml:space="preserve">s</text><text x="95.0" y="25.0" font-family="ui-monospace,SFMono-Regular,Consolas,monospace" font-size="15" font-weight="700" fill="var(--text)" xml:space="preserve">level</text><text x="149.0" y="25.0" font-family="ui-monospace,SFMono-Regular,Consolas,monospace" font-size="15" font-weight="700" fill="var(--text)" xml:space="preserve">0</text><text x="41.0" y="65.0" font-family="ui-monospace,SFMono-Regular,Consolas,monospace" font-size="15" font-weight="700" fill="var(--text)" xml:space="preserve">v</text><text x="14.0" y="85.0" font-family="ui-monospace,SFMono-Regular,Consolas,monospace" font-size="15" font-weight="700" fill="var(--text)" xml:space="preserve">a</text><text x="41.0" y="85.0" font-family="ui-monospace,SFMono-Regular,Consolas,monospace" font-size="15" font-weight="700" fill="var(--text)" xml:space="preserve">b</text><text x="95.0" y="85.0" font-family="ui-monospace,SFMono-Regular,Consolas,monospace" font-size="15" font-weight="700" fill="var(--text)" xml:space="preserve">level</text><text x="149.0" y="85.0" font-family="ui-monospace,SFMono-Regular,Consolas,monospace" font-size="15" font-weight="700" fill="var(--text)" xml:space="preserve">1</text><text x="14.0" y="145.0" font-family="ui-monospace,SFMono-Regular,Consolas,monospace" font-size="15" font-weight="700" fill="var(--text)" xml:space="preserve">c</text><text x="41.0" y="145.0" font-family="ui-monospace,SFMono-Regular,Consolas,monospace" font-size="15" font-weight="700" fill="var(--text)" xml:space="preserve">d</text><text x="95.0" y="145.0" font-family="ui-monospace,SFMono-Regular,Consolas,monospace" font-size="15" font-weight="700" fill="var(--text)" xml:space="preserve">level</text><text x="149.0" y="145.0" font-family="ui-monospace,SFMono-Regular,Consolas,monospace" font-size="15" font-weight="700" fill="var(--text)" xml:space="preserve">2</text><text x="32.0" y="185.0" font-family="ui-monospace,SFMono-Regular,Consolas,monospace" font-size="15" font-weight="700" fill="var(--text)" xml:space="preserve">v</text><text x="14.0" y="205.0" font-family="ui-monospace,SFMono-Regular,Consolas,monospace" font-size="15" font-weight="700" fill="var(--text)" xml:space="preserve">t</text><text x="95.0" y="205.0" font-family="ui-monospace,SFMono-Regular,Consolas,monospace" font-size="15" font-weight="700" fill="var(--text)" xml:space="preserve">level</text><text x="149.0" y="205.0" font-family="ui-monospace,SFMono-Regular,Consolas,monospace" font-size="15" font-weight="700" fill="var(--text)" xml:space="preserve">3</text></svg></div><div class="statusPanel"><h3>Blocking flow + work[]</h3><p>Inside one level graph, Dinic keeps pushing until no <code>s&rarr;t</code> path of the current length remains &mdash; a <b>blocking flow</b>.</p><p>The <code>work[u]</code> current-arc pointer remembers where to resume so a dead edge is never retried in the same phase. After every fresh BFS: <code>work = head;</code></p></div></div><div class="grid2"><div class="statusPanel"><h3>Correctness</h3><p>Every push uses a positive-residual edge and keeps the residual graph consistent via <code>cap[e] -= f; cap[e ^ 1] += f;</code>. When BFS can no longer reach <code>t</code>, no augmenting path exists &mdash; the flow is maximum.</p></div><div class="statusPanel"><h3>Complexity</h3><div class="asciidiagram"><svg class="asciisvg" viewBox="0 0 280 140" style="width:100%;max-width:280px;height:auto" xmlns="http://www.w3.org/2000/svg" role="img"><title>BFS:            O(E)
+blocking/phase: O(V E)
+phases:         O(V)
+----------------------------
+Time:  O(V^2 E)
+Space: O(V + E)</title><line x1="15.1" y1="80.0" x2="264.9" y2="80.0" stroke="var(--muted)" stroke-width="2.0" stroke-linecap="round"/><line x1="87.0" y1="48.0" x2="94.0" y2="32.0" stroke="var(--muted)" stroke-width="2.0" stroke-linecap="round"/><text x="14.0" y="25.0" font-family="ui-monospace,SFMono-Regular,Consolas,monospace" font-size="15" font-weight="700" fill="var(--text)" xml:space="preserve">BFS:</text><text x="158.0" y="25.0" font-family="ui-monospace,SFMono-Regular,Consolas,monospace" font-size="15" font-weight="700" fill="var(--text)" xml:space="preserve">O(E)</text><text x="14.0" y="45.0" font-family="ui-monospace,SFMono-Regular,Consolas,monospace" font-size="15" font-weight="700" fill="var(--text)" xml:space="preserve">blocking</text><text x="95.0" y="45.0" font-family="ui-monospace,SFMono-Regular,Consolas,monospace" font-size="15" font-weight="700" fill="var(--text)" xml:space="preserve">phase:</text><text x="158.0" y="45.0" font-family="ui-monospace,SFMono-Regular,Consolas,monospace" font-size="15" font-weight="700" fill="var(--text)" xml:space="preserve">O(V</text><text x="194.0" y="45.0" font-family="ui-monospace,SFMono-Regular,Consolas,monospace" font-size="15" font-weight="700" fill="var(--text)" xml:space="preserve">E)</text><text x="14.0" y="65.0" font-family="ui-monospace,SFMono-Regular,Consolas,monospace" font-size="15" font-weight="700" fill="var(--text)" xml:space="preserve">phases:</text><text x="158.0" y="65.0" font-family="ui-monospace,SFMono-Regular,Consolas,monospace" font-size="15" font-weight="700" fill="var(--text)" xml:space="preserve">O(V)</text><text x="14.0" y="105.0" font-family="ui-monospace,SFMono-Regular,Consolas,monospace" font-size="15" font-weight="700" fill="var(--text)" xml:space="preserve">Time:</text><text x="77.0" y="105.0" font-family="ui-monospace,SFMono-Regular,Consolas,monospace" font-size="15" font-weight="700" fill="var(--text)" xml:space="preserve">O(V^2</text><text x="131.0" y="105.0" font-family="ui-monospace,SFMono-Regular,Consolas,monospace" font-size="15" font-weight="700" fill="var(--text)" xml:space="preserve">E)</text><text x="14.0" y="125.0" font-family="ui-monospace,SFMono-Regular,Consolas,monospace" font-size="15" font-weight="700" fill="var(--text)" xml:space="preserve">Space:</text><text x="77.0" y="125.0" font-family="ui-monospace,SFMono-Regular,Consolas,monospace" font-size="15" font-weight="700" fill="var(--text)" xml:space="preserve">O(V</text><text x="113.0" y="125.0" font-family="ui-monospace,SFMono-Regular,Consolas,monospace" font-size="15" font-weight="700" fill="var(--text)" xml:space="preserve">+</text><text x="131.0" y="125.0" font-family="ui-monospace,SFMono-Regular,Consolas,monospace" font-size="15" font-weight="700" fill="var(--text)" xml:space="preserve">E)</text></svg></div><p>In practice Dinic is far faster than this worst case on typical CP graphs (and runs in <code>O(E&radic;V)</code> on unit-capacity / matching graphs).</p></div></div><details open><summary><span>Master forward-star Dinic template</span> <span class="rightHint">Copy-paste ready</span></summary><div class="detailsBody"><pre><code>#include &lt;bits/stdc++.h&gt;
+using namespace std;
+
+struct Dinic {
+    int n, edgeCount;
+    vector&lt;int&gt; head, to, nxt, level, work;
+    vector&lt;long long&gt; cap;
+
+    Dinic(int n)
+        : n(n), edgeCount(0), head(n, -1), level(n), work(n) {}
+
+    void addDirectedEdge(int u, int v, long long c) {
+        to.push_back(v);
+        cap.push_back(c);
+        nxt.push_back(head[u]);
+        head[u] = edgeCount++;
+    }
+
+    void addEdge(int u, int v, long long c) {
+        addDirectedEdge(u, v, c);
+        addDirectedEdge(v, u, 0);
+    }
+
+    void addUndirectedEdge(int u, int v, long long c) {
+        addDirectedEdge(u, v, c);
+        addDirectedEdge(v, u, c);
+    }
+
+    bool bfs(int s, int t) {
+        fill(level.begin(), level.end(), -1);
+        queue&lt;int&gt; q;
+        level[s] = 0; q.push(s);
+        while (!q.empty()) {
+            int u = q.front(); q.pop();
+            for (int e = head[u]; e != -1; e = nxt[e]) {
+                int v = to[e];
+                if (cap[e] &lt;= 0 || level[v] != -1) continue;
+                level[v] = level[u] + 1;
+                q.push(v);
+            }
+        }
+        return level[t] != -1;
+    }
+
+    long long dfs(int u, int t, long long pushed) {
+        if (u == t || pushed == 0) return pushed;
+        for (int &amp;e = work[u]; e != -1; e = nxt[e]) {
+            int v = to[e];
+            if (cap[e] &lt;= 0 || level[v] != level[u] + 1) continue;
+            long long f = dfs(v, t, min(pushed, cap[e]));
+            if (!f) continue;
+            cap[e] -= f;
+            cap[e ^ 1] += f;
+            return f;
+        }
+        return 0;
+    }
+
+    long long maxFlow(int s, int t) {
+        long long flow = 0;
+        const long long INF = (1LL &lt;&lt; 60);
+        while (bfs(s, t)) {
+            work = head;
+            while (long long pushed = dfs(s, t, INF)) flow += pushed;
+        }
+        return flow;
+    }
+};</code></pre></div></details><details><summary><span>Worked problem &mdash; CSES Download Speed</span> <span class="rightHint">full AC solution: Dinic + main</span></summary><div class="detailsBody"><p>Computers are connected by directed links with bandwidths; find the maximum data rate from computer 1 to computer <code>n</code>. Node = computer, edge capacity = bandwidth, source = 1, sink = n. This is a complete, self-contained AC program (the Dinic struct is included so the block compiles on its own).</p><pre><code>#include &lt;bits/stdc++.h&gt;
+using namespace std;
+
+struct Dinic {
+    int n, edgeCount;
+    vector&lt;int&gt; head, to, nxt, level, work;
+    vector&lt;long long&gt; cap;
+    Dinic(int n) : n(n), edgeCount(0), head(n, -1), level(n), work(n) {}
+    void addDirectedEdge(int u, int v, long long c) {
+        to.push_back(v); cap.push_back(c);
+        nxt.push_back(head[u]); head[u] = edgeCount++;
+    }
+    void addEdge(int u, int v, long long c) {
+        addDirectedEdge(u, v, c);
+        addDirectedEdge(v, u, 0);
+    }
+    bool bfs(int s, int t) {
+        fill(level.begin(), level.end(), -1);
+        queue&lt;int&gt; q; level[s] = 0; q.push(s);
+        while (!q.empty()) {
+            int u = q.front(); q.pop();
+            for (int e = head[u]; e != -1; e = nxt[e]) {
+                int v = to[e];
+                if (cap[e] &gt; 0 &amp;&amp; level[v] == -1) { level[v] = level[u] + 1; q.push(v); }
+            }
+        }
+        return level[t] != -1;
+    }
+    long long dfs(int u, int t, long long pushed) {
+        if (u == t || pushed == 0) return pushed;
+        for (int&amp; e = work[u]; e != -1; e = nxt[e]) {
+            int v = to[e];
+            if (cap[e] &lt;= 0 || level[v] != level[u] + 1) continue;
+            long long f = dfs(v, t, min(pushed, cap[e]));
+            if (!f) continue;
+            cap[e] -= f; cap[e ^ 1] += f; return f;
+        }
+        return 0;
+    }
+    long long maxFlow(int s, int t) {
+        long long flow = 0;
+        const long long INF = (1LL &lt;&lt; 60);
+        while (bfs(s, t)) {
+            work = head;
+            while (long long pushed = dfs(s, t, INF)) flow += pushed;
+        }
+        return flow;
+    }
+};
+
+int main() {
+    ios::sync_with_stdio(false);
+    cin.tie(nullptr);
+    int n, m;
+    cin &gt;&gt; n &gt;&gt; m;
+    Dinic dinic(n);
+    for (int i = 0; i &lt; m; ++i) {
+        int u, v; long long c;
+        cin &gt;&gt; u &gt;&gt; v &gt;&gt; c; --u; --v;
+        dinic.addEdge(u, v, c);
+    }
+    cout &lt;&lt; dinic.maxFlow(0, n - 1) &lt;&lt; endl;
+    return 0;
+}</code></pre></div></details></section><section class="card" id="push-relabel"><h2>1.6 &mdash; Push-Relabel</h2><p>Every algorithm so far searches for full <code>s&rarr;t</code> paths. Push-relabel thinks locally instead: <i>let nodes temporarily hold extra flow, then push that excess downhill until everything settles.</i></p><div class="grid2"><div class="statusPanel"><h3>Key quantities</h3><div class="asciidiagram"><svg class="asciisvg" viewBox="0 0 334 60" style="width:100%;max-width:334px;height:auto" xmlns="http://www.w3.org/2000/svg" role="img"><title>excess[u] = extra flow stored at u
+height[u] = artificial height</title><text x="14.0" y="25.0" font-family="ui-monospace,SFMono-Regular,Consolas,monospace" font-size="15" font-weight="700" fill="var(--text)" xml:space="preserve">excess[u]</text><text x="104.0" y="25.0" font-family="ui-monospace,SFMono-Regular,Consolas,monospace" font-size="15" font-weight="700" fill="var(--text)" xml:space="preserve">=</text><text x="122.0" y="25.0" font-family="ui-monospace,SFMono-Regular,Consolas,monospace" font-size="15" font-weight="700" fill="var(--text)" xml:space="preserve">extra</text><text x="176.0" y="25.0" font-family="ui-monospace,SFMono-Regular,Consolas,monospace" font-size="15" font-weight="700" fill="var(--text)" xml:space="preserve">flow</text><text x="221.0" y="25.0" font-family="ui-monospace,SFMono-Regular,Consolas,monospace" font-size="15" font-weight="700" fill="var(--text)" xml:space="preserve">stored</text><text x="284.0" y="25.0" font-family="ui-monospace,SFMono-Regular,Consolas,monospace" font-size="15" font-weight="700" fill="var(--text)" xml:space="preserve">at</text><text x="311.0" y="25.0" font-family="ui-monospace,SFMono-Regular,Consolas,monospace" font-size="15" font-weight="700" fill="var(--text)" xml:space="preserve">u</text><text x="14.0" y="45.0" font-family="ui-monospace,SFMono-Regular,Consolas,monospace" font-size="15" font-weight="700" fill="var(--text)" xml:space="preserve">height[u]</text><text x="104.0" y="45.0" font-family="ui-monospace,SFMono-Regular,Consolas,monospace" font-size="15" font-weight="700" fill="var(--text)" xml:space="preserve">=</text><text x="122.0" y="45.0" font-family="ui-monospace,SFMono-Regular,Consolas,monospace" font-size="15" font-weight="700" fill="var(--text)" xml:space="preserve">artificial</text><text x="221.0" y="45.0" font-family="ui-monospace,SFMono-Regular,Consolas,monospace" font-size="15" font-weight="700" fill="var(--text)" xml:space="preserve">height</text></svg></div><p>A push <code>u &rarr; v</code> is allowed when <code>cap(u,v) &gt; 0</code> and <code>height[u] = height[v] + 1</code> &mdash; flow only moves downhill.</p></div><div class="statusPanel"><h3>Mental picture</h3><div class="asciidiagram"><svg class="asciisvg" viewBox="0 0 325 100" style="width:100%;max-width:325px;height:auto" xmlns="http://www.w3.org/2000/svg" role="img"><title>source placed very high
+sink placed low
+push water downhill
+if water is stuck, raise the node</title><text x="14.0" y="25.0" font-family="ui-monospace,SFMono-Regular,Consolas,monospace" font-size="15" font-weight="700" fill="var(--text)" xml:space="preserve">source</text><text x="77.0" y="25.0" font-family="ui-monospace,SFMono-Regular,Consolas,monospace" font-size="15" font-weight="700" fill="var(--text)" xml:space="preserve">placed</text><text x="140.0" y="25.0" font-family="ui-monospace,SFMono-Regular,Consolas,monospace" font-size="15" font-weight="700" fill="var(--text)" xml:space="preserve">very</text><text x="185.0" y="25.0" font-family="ui-monospace,SFMono-Regular,Consolas,monospace" font-size="15" font-weight="700" fill="var(--text)" xml:space="preserve">high</text><text x="14.0" y="45.0" font-family="ui-monospace,SFMono-Regular,Consolas,monospace" font-size="15" font-weight="700" fill="var(--text)" xml:space="preserve">sink</text><text x="59.0" y="45.0" font-family="ui-monospace,SFMono-Regular,Consolas,monospace" font-size="15" font-weight="700" fill="var(--text)" xml:space="preserve">placed</text><text x="122.0" y="45.0" font-family="ui-monospace,SFMono-Regular,Consolas,monospace" font-size="15" font-weight="700" fill="var(--text)" xml:space="preserve">low</text><text x="14.0" y="65.0" font-family="ui-monospace,SFMono-Regular,Consolas,monospace" font-size="15" font-weight="700" fill="var(--text)" xml:space="preserve">push</text><text x="59.0" y="65.0" font-family="ui-monospace,SFMono-Regular,Consolas,monospace" font-size="15" font-weight="700" fill="var(--text)" xml:space="preserve">water</text><text x="113.0" y="65.0" font-family="ui-monospace,SFMono-Regular,Consolas,monospace" font-size="15" font-weight="700" fill="var(--text)" xml:space="preserve">downhill</text><text x="14.0" y="85.0" font-family="ui-monospace,SFMono-Regular,Consolas,monospace" font-size="15" font-weight="700" fill="var(--text)" xml:space="preserve">if</text><text x="41.0" y="85.0" font-family="ui-monospace,SFMono-Regular,Consolas,monospace" font-size="15" font-weight="700" fill="var(--text)" xml:space="preserve">water</text><text x="95.0" y="85.0" font-family="ui-monospace,SFMono-Regular,Consolas,monospace" font-size="15" font-weight="700" fill="var(--text)" xml:space="preserve">is</text><text x="122.0" y="85.0" font-family="ui-monospace,SFMono-Regular,Consolas,monospace" font-size="15" font-weight="700" fill="var(--text)" xml:space="preserve">stuck,</text><text x="185.0" y="85.0" font-family="ui-monospace,SFMono-Regular,Consolas,monospace" font-size="15" font-weight="700" fill="var(--text)" xml:space="preserve">raise</text><text x="239.0" y="85.0" font-family="ui-monospace,SFMono-Regular,Consolas,monospace" font-size="15" font-weight="700" fill="var(--text)" xml:space="preserve">the</text><text x="275.0" y="85.0" font-family="ui-monospace,SFMono-Regular,Consolas,monospace" font-size="15" font-weight="700" fill="var(--text)" xml:space="preserve">node</text></svg></div></div></div><p>It still maintains the residual edges (<code>cap[e] -= f; cap[e ^ 1] += f;</code>); if a push turns out useless, later flow can be pushed back. The algorithm keeps a valid <b>preflow</b> (capacities respected, internal excess allowed); when no internal node has excess, the preflow becomes a maximum flow.</p><div class="grid2"><div class="statusPanel"><h3>Complexity (generic)</h3><div class="asciidiagram"><svg class="asciisvg" viewBox="0 0 163 60" style="width:100%;max-width:163px;height:auto" xmlns="http://www.w3.org/2000/svg" role="img"><title>Time:  O(V^2 E)
+Space: O(V + E)</title><text x="14.0" y="25.0" font-family="ui-monospace,SFMono-Regular,Consolas,monospace" font-size="15" font-weight="700" fill="var(--text)" xml:space="preserve">Time:</text><text x="77.0" y="25.0" font-family="ui-monospace,SFMono-Regular,Consolas,monospace" font-size="15" font-weight="700" fill="var(--text)" xml:space="preserve">O(V^2</text><text x="131.0" y="25.0" font-family="ui-monospace,SFMono-Regular,Consolas,monospace" font-size="15" font-weight="700" fill="var(--text)" xml:space="preserve">E)</text><text x="14.0" y="45.0" font-family="ui-monospace,SFMono-Regular,Consolas,monospace" font-size="15" font-weight="700" fill="var(--text)" xml:space="preserve">Space:</text><text x="77.0" y="45.0" font-family="ui-monospace,SFMono-Regular,Consolas,monospace" font-size="15" font-weight="700" fill="var(--text)" xml:space="preserve">O(V</text><text x="113.0" y="45.0" font-family="ui-monospace,SFMono-Regular,Consolas,monospace" font-size="15" font-weight="700" fill="var(--text)" xml:space="preserve">+</text><text x="131.0" y="45.0" font-family="ui-monospace,SFMono-Regular,Consolas,monospace" font-size="15" font-weight="700" fill="var(--text)" xml:space="preserve">E)</text></svg></div></div><div class="statusPanel"><h3>Faster variants</h3><p>With the gap heuristic or highest-label selection, push-relabel is one of the fastest max-flow algorithms in practice (e.g. <code>O(V^2 &radic;E)</code> for HL).</p></div></div><details open><summary><span>Complete C++ &mdash; Push-Relabel (FIFO + discharge)</span> <span class="rightHint">preflow &amp; height invariants documented</span></summary><div class="detailsBody"><pre><code>#include &lt;bits/stdc++.h&gt;
+using namespace std;
+
+// Push-Relabel max-flow (FIFO selection, per-node current-arc + discharge).
+// Maintains a PREFLOW: capacities respected, internal nodes may hold excess.
+//   excess[u] &gt;= 0 for u != s; conservation is restored only at the end.
+// HEIGHT invariant: for every residual edge u-&gt;v, height[u] &lt;= height[v] + 1,
+//   and height[s] = n stays fixed, so flow is always pushed "downhill".
+// Complexity: generic FIFO push-relabel is O(V^3); with heuristics it is much
+//   faster in practice (this version is honest O(V^3) worst case).
+struct PushRelabel {
+    int n, edgeCount;
+    vector&lt;int&gt; head, to, nxt, height, cur;
+    vector&lt;long long&gt; cap, excess;
+    PushRelabel(int n) : n(n), edgeCount(0), head(n, -1) {}
+    void addDirectedEdge(int u, int v, long long c) {
+        to.push_back(v); cap.push_back(c);
+        nxt.push_back(head[u]); head[u] = edgeCount++;
+    }
+    void addEdge(int u, int v, long long c) {
+        addDirectedEdge(u, v, c);
+        addDirectedEdge(v, u, 0);
+    }
+    long long maxFlow(int s, int t) {
+        height.assign(n, 0);
+        excess.assign(n, 0);
+        cur = head;
+        height[s] = n;                          // source fixed at top
+        queue&lt;int&gt; active;
+        vector&lt;char&gt; inq(n, 0);
+        auto enqueue = [&amp;](int v) {
+            if (!inq[v] &amp;&amp; v != s &amp;&amp; v != t &amp;&amp; excess[v] &gt; 0) { inq[v] = 1; active.push(v); }
+        };
+        auto push = [&amp;](int u, int e) {         // push along admissible edge u-&gt;to[e]
+            int v = to[e];
+            long long f = min(excess[u], cap[e]);
+            cap[e] -= f; cap[e ^ 1] += f;
+            excess[u] -= f; excess[v] += f;
+            enqueue(v);
+        };
+        for (int e = head[s]; e != -1; e = nxt[e]) {   // saturate source edges
+            long long f = cap[e];
+            if (f &gt; 0) {
+                cap[e] -= f; cap[e ^ 1] += f;
+                excess[to[e]] += f; excess[s] -= f;
+                enqueue(to[e]);
+            }
+        }
+        while (!active.empty()) {                // discharge active nodes (FIFO)
+            int u = active.front(); active.pop(); inq[u] = 0;
+            while (excess[u] &gt; 0) {
+                if (cur[u] == -1) {              // relabel: lift u above its lowest neighbour
+                    int mh = INT_MAX;
+                    for (int e = head[u]; e != -1; e = nxt[e])
+                        if (cap[e] &gt; 0) mh = min(mh, height[to[e]]);
+                    if (mh == INT_MAX) break;
+                    height[u] = mh + 1;
+                    cur[u] = head[u];
+                } else {
+                    int e = cur[u];
+                    if (cap[e] &gt; 0 &amp;&amp; height[u] == height[to[e]] + 1) push(u, e);
+                    else cur[u] = nxt[e];
+                }
+            }
+        }
+        return excess[t];
+    }
+};
+
+int main() {
+    int n, m;
+    if (!(cin &gt;&gt; n &gt;&gt; m)) return 0;
+    PushRelabel g(n);
+    for (int i = 0; i &lt; m; ++i) {
+        int u, v; long long c; cin &gt;&gt; u &gt;&gt; v &gt;&gt; c; --u; --v;
+        g.addEdge(u, v, c);
+    }
+    cout &lt;&lt; g.maxFlow(0, n - 1) &lt;&lt; "\n";
+    return 0;
+}</code></pre></div></details></section><section class="card" id="isap"><h2>1.7 &mdash; ISAP</h2><p>ISAP (Improved Shortest Augmenting Path) is an advanced augmenting-path method that avoids wasted searches using distance labels plus a gap rule. It still relies on the same residual pair &mdash; the backward edge remains the undo tool.</p><div class="grid2"><div class="statusPanel"><h3>Main idea</h3><p>Each node keeps a label <code>dis[u]</code> estimating its distance to the sink. A useful edge satisfies <code>dis[u] = dis[v] + 1</code>.</p></div><div class="statusPanel"><h3>Gap heuristic</h3><p>If an entire distance layer becomes empty, every node above it can no longer reach the sink &mdash; the search stops early. Current-arc pointers avoid rescanning dead edges.</p></div></div><div class="asciidiagram"><svg class="asciisvg" viewBox="0 0 163 60" style="width:100%;max-width:163px;height:auto" xmlns="http://www.w3.org/2000/svg" role="img"><title>Time:  O(V^2 E)
+Space: O(V + E)</title><text x="14.0" y="25.0" font-family="ui-monospace,SFMono-Regular,Consolas,monospace" font-size="15" font-weight="700" fill="var(--text)" xml:space="preserve">Time:</text><text x="77.0" y="25.0" font-family="ui-monospace,SFMono-Regular,Consolas,monospace" font-size="15" font-weight="700" fill="var(--text)" xml:space="preserve">O(V^2</text><text x="131.0" y="25.0" font-family="ui-monospace,SFMono-Regular,Consolas,monospace" font-size="15" font-weight="700" fill="var(--text)" xml:space="preserve">E)</text><text x="14.0" y="45.0" font-family="ui-monospace,SFMono-Regular,Consolas,monospace" font-size="15" font-weight="700" fill="var(--text)" xml:space="preserve">Space:</text><text x="77.0" y="45.0" font-family="ui-monospace,SFMono-Regular,Consolas,monospace" font-size="15" font-weight="700" fill="var(--text)" xml:space="preserve">O(V</text><text x="113.0" y="45.0" font-family="ui-monospace,SFMono-Regular,Consolas,monospace" font-size="15" font-weight="700" fill="var(--text)" xml:space="preserve">+</text><text x="131.0" y="45.0" font-family="ui-monospace,SFMono-Regular,Consolas,monospace" font-size="15" font-weight="700" fill="var(--text)" xml:space="preserve">E)</text></svg></div><details open><summary><span>Complete C++ &mdash; ISAP (distance labels + gap)</span> <span class="rightHint">current-arc + retreat + gap rule</span></summary><div class="detailsBody"><pre><code>#include &lt;bits/stdc++.h&gt;
+using namespace std;
+
+// ISAP max-flow (Improved Shortest Augmenting Path), forward-star.
+//   dist[u] = exact residual distance to sink (set by a reverse BFS from t).
+//   Augment along admissible edges (dist[u] == dist[v] + 1) using a current-arc
+//   pointer; when stuck, RETREAT: relabel u to 1 + min admissible neighbour.
+//   GAP heuristic: dist labels partition nodes into layers; if a layer becomes
+//   empty, no s-&gt;t path can cross it, so we stop early.
+// Complexity O(V^2 E) worst case; fast in practice.
+struct ISAP {
+    int n, edgeCount, s, t;
+    vector&lt;int&gt; head, to, nxt, dist, cur, gap;
+    vector&lt;long long&gt; cap;
+    ISAP(int n) : n(n), edgeCount(0), s(0), t(0), head(n, -1) {}
+    void addDirectedEdge(int u, int v, long long c) {
+        to.push_back(v); cap.push_back(c);
+        nxt.push_back(head[u]); head[u] = edgeCount++;
+    }
+    void addEdge(int u, int v, long long c) {
+        addDirectedEdge(u, v, c);
+        addDirectedEdge(v, u, 0);
+    }
+    void bfsInit() {
+        dist.assign(n, n);                       // n == "not reached yet"
+        gap.assign(n + 2, 0);
+        queue&lt;int&gt; q; dist[t] = 0; q.push(t);
+        while (!q.empty()) {
+            int u = q.front(); q.pop();
+            ++gap[dist[u]];
+            for (int e = head[u]; e != -1; e = nxt[e]) {
+                int v = to[e];
+                if (dist[v] == n &amp;&amp; cap[e ^ 1] &gt; 0) { dist[v] = dist[u] + 1; q.push(v); }
+            }
+        }
+    }
+    long long maxFlow(int s_, int t_) {
+        s = s_; t = t_;
+        bfsInit();
+        if (dist[s] &gt;= n) return 0;              // sink unreachable
+        cur = head;
+        long long flow = 0;
+        vector&lt;int&gt; pre(n, -1);                  // edge used to enter each node
+        int u = s;
+        while (dist[s] &lt; n) {
+            if (u == t) {                        // augmenting path found: push bottleneck
+                long long f = LLONG_MAX;
+                for (int v = t; v != s; v = to[pre[v] ^ 1]) f = min(f, cap[pre[v]]);
+                for (int v = t; v != s; v = to[pre[v] ^ 1]) { cap[pre[v]] -= f; cap[pre[v] ^ 1] += f; }
+                flow += f; u = s;
+                continue;
+            }
+            bool advanced = false;
+            for (int&amp; e = cur[u]; e != -1; e = nxt[e]) {
+                int v = to[e];
+                if (cap[e] &gt; 0 &amp;&amp; dist[u] == dist[v] + 1) { pre[v] = e; u = v; advanced = true; break; }
+            }
+            if (!advanced) {                     // retreat + relabel with gap check
+                if (--gap[dist[u]] == 0) break;  // empty layer =&gt; no more s-t paths
+                int mind = n;
+                for (int e = head[u]; e != -1; e = nxt[e])
+                    if (cap[e] &gt; 0) mind = min(mind, dist[to[e]]);
+                dist[u] = mind + 1;
+                ++gap[dist[u]];
+                cur[u] = head[u];
+                if (u != s) u = to[pre[u] ^ 1];  // back up to the parent
+            }
+        }
+        return flow;
+    }
+};
+
+int main() {
+    int n, m;
+    if (!(cin &gt;&gt; n &gt;&gt; m)) return 0;
+    ISAP g(n);
+    for (int i = 0; i &lt; m; ++i) {
+        int u, v; long long c; cin &gt;&gt; u &gt;&gt; v &gt;&gt; c; --u; --v;
+        g.addEdge(u, v, c);
+    }
+    cout &lt;&lt; g.maxFlow(0, n - 1) &lt;&lt; "\n";
+    return 0;
+}</code></pre></div></details></section><section class="card" id="simulator"><h2>Interactive &mdash; Augmenting Paths &amp; the Repairing Back Edge</h2><p class="note">Watch max flow run on the classic wrong-path network (5 unit edges). Step through and see a <b>backward edge</b> cancel a greedy mistake &mdash; the heart of why flow works. <span style="color:var(--warn)">&#9632; forward path</span> &middot; <span style="color:#7c3aed">&#9632; backward (undo) edge</span> &middot; <span style="color:var(--good)">&#9632; final flow</span>.</p><div class="grid2"><div><div class="diagramWrap"><div class="diagramHeader"><div class="diagramTitle">Residual graph (s=0, t=3)</div><div class="diagramTools"><button class="miniBtn active" id="ffResetBtn">Reset</button><button class="miniBtn" id="ffPrevBtn">&larr; Back</button><button class="miniBtn" id="ffNextBtn">Next &rarr;</button><button class="miniBtn" id="ffAutoBtn">Auto</button></div></div><svg class="graphsvg" id="ffSvg" viewBox="0 0 880 430"></svg><div class="legend"><span><i class="swatch" style="background:var(--unvisit)"></i>node</span><span><i class="swatch" style="background:var(--warn)"></i>forward push</span><span><i class="swatch" style="background:#7c3aed"></i>backward undo</span><span><i class="swatch" style="background:var(--good)"></i>final flow</span></div></div></div><div><h3>Live state</h3><div class="statusPanel" id="ffActionPanel"><b>Action:</b> <span id="ffAction">Ready &mdash; click Next to begin.</span></div><h3>Flow value</h3><div class="dsBox" id="ffFlowBox" style="font-size:30px">0</div><h3>Residual capacities</h3><div class="dsBox" id="ffResBox" style="min-height:46px;display:flex;flex-wrap:wrap;gap:6px;align-items:center;"></div><h3>Code hint</h3><pre style="font-size:18px;margin-top:8px"><code id="ffHint">// Waiting...</code></pre></div></div></section>
+<section class="contactSection" id="contact">
+<h2>Contact Information</h2>
+<p style="margin:14px 0 10px;font-size:24px;font-weight:800;color:var(--muted)">Have questions or feedback? Reach us at:</p>
+<div class="contactInfo">
+&#128231; <a href="mailto:coach@coach-academy.net">coach@coach-academy.net</a> &mdash; Dr. Mohamed Mahmoud Abd El-Wahab (The Coach)<br/>
+&#128231; <a href="mailto:a.ashraf@coach-academy.net">a.ashraf@coach-academy.net</a> &mdash; Ashraf
+</div>
+<p style="margin-top:16px;font-size:21px;font-weight:750;color:var(--muted)">We are here to help you master network flow from absolute zero.</p>
+</section>
+<div class="page-footer">
+<div class="footer-brand">Coach Academy</div>
+<div class="footer-by">Prepared by The Coach (Dr. Wahab) &amp; Ashraf</div>
+<div style="font-size:15px;font-weight:700;color:var(--muted)">&copy; 2025 All rights reserved. All content is the property of Coach Academy.</div>
+</div>
+</main>
+</div><!-- end .app -->
+<div class="tooltip" id="tooltip"></div>
+<script>
+
+const $ = s => document.querySelector(s);
+const $$ = s => [...document.querySelectorAll(s)];
+const app = $('#app'), sidebar = $('#sidebar'), overlay = $('#sidebarOverlay');
+const toggle = $('#sidebarToggle');
+const themeSwitch = $('#themeSwitch');
+
+(function initTheme() {
+  const saved = localStorage.getItem('ca-theme');
+  let theme = 'light';
+  if (saved === 'dark' || saved === 'light') {
+    theme = saved;
+  } else if (window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches) {
+    theme = 'dark';
+  }
+  document.body.setAttribute('data-theme', theme);
+  themeSwitch.setAttribute('aria-checked', String(theme === 'dark'));
+})();
+
+function toggleTheme() {
+  const isDark = document.body.getAttribute('data-theme') === 'dark';
+  const next = isDark ? 'light' : 'dark';
+  document.body.setAttribute('data-theme', next);
+  themeSwitch.setAttribute('aria-checked', String(next === 'dark'));
+  localStorage.setItem('ca-theme', next);
+}
+themeSwitch.addEventListener('click', toggleTheme);
+themeSwitch.addEventListener('keydown', e => {
+  if (e.key === ' ' || e.key === 'Enter') { e.preventDefault(); toggleTheme(); }
+});
+
+function isNarrow() { return window.innerWidth <= 1400; }
+function syncSidebar(open) {
+  sidebar.classList.toggle('collapsed', !open);
+  toggle.classList.toggle('open', open);
+  toggle.setAttribute('aria-expanded', String(open));
+  if (isNarrow()) {
+    app.classList.add('sidebar-hidden');
+    overlay.classList.toggle('show', open);
+  } else {
+    app.classList.toggle('sidebar-hidden', !open);
+    overlay.classList.remove('show');
+  }
+}
+syncSidebar(!isNarrow());
+window.addEventListener('resize', () => { syncSidebar(!isNarrow()); });
+toggle.addEventListener('click', () => {
+  const opening = sidebar.classList.contains('collapsed');
+  syncSidebar(opening);
+});
+overlay.addEventListener('click', () => { syncSidebar(false); });
+document.addEventListener('keydown', e => {
+  if (e.key === 'Escape' && isNarrow() && !sidebar.classList.contains('collapsed')) {
+    syncSidebar(false);
+  }
+});
+
+const navLinks = $$('.navlink');
+const sections = $$('section[id]');
+const io = new IntersectionObserver(entries => {
+  entries.forEach(e => {
+    if (e.isIntersecting) {
+      navLinks.forEach(a => a.classList.remove('active'));
+      const a = document.querySelector(`.navlink[href="#${e.target.id}"]`);
+      if (a) a.classList.add('active');
+    }
+  });
+}, { rootMargin: '-30% 0px -60% 0px' });
+sections.forEach(s => io.observe(s));
+
+
+/* ===== Augmenting-path / back-edge repair simulator ===== */
+(function(){
+  const svg = document.getElementById('ffSvg');
+  if (!svg) return;
+  const NS = 'http://www.w3.org/2000/svg';
+  const pos = [[120,215],[420,100],[420,340],[770,215]];
+  const names = ['s','a','b','t'];
+  const E = [[0,1],[0,2],[1,3],[1,2],[2,3]];   // e0..e4
+  const lab = ['s→a','s→b','a→t','a→b','b→t'];
+
+  const F = [
+    { res:[1,1,1,1,1], showBack:false, hiF:[], hiB:false, final:false, flow:0,
+      action:"Initial residual graph. Every edge has capacity 1. Goal: maximum flow from s to t.",
+      hint:"// 5 edges, each cap 1\n// addEdge also makes a cap-0 reverse edge" },
+    { res:[1,1,1,1,1], showBack:false, hiF:[0,3,4], hiB:false, final:false, flow:0,
+      action:"DFS greedily picks s → a → b → t (bottleneck = 1). This is the 'mistake' we will later repair.",
+      hint:"dfs finds path s->a->b->t\nbottleneck = min(1,1,1) = 1" },
+    { res:[0,1,1,0,0], showBack:true, hiF:[], hiB:false, final:false, flow:1,
+      action:"Pushed 1 unit. s→a, a→b, b→t are now saturated (residual 0). A backward edge b→a (cap 1) appears — the undo handle.",
+      hint:"cap[e]   -= 1;\ncap[e^1] += 1;   // b->a now has cap 1" },
+    { res:[0,1,1,0,0], showBack:true, hiF:[1,2], hiB:true, final:false, flow:1,
+      action:"A second augmenting path exists: s → b → a → t. The middle step b→a is BACKWARD — it cancels part of the earlier a→b flow.",
+      hint:"residual path s->b->a->t\nb->a is a reverse edge (undo)" },
+    { res:[0,0,0,1,0], showBack:false, hiF:[], hiB:false, final:false, flow:2,
+      action:"Pushed 1 more unit. Total flow = 2. The a→b edge is free again; flow now runs cleanly as two routes.",
+      hint:"flow = 2\n// a->b residual restored to 1 (unused)" },
+    { res:[0,0,0,1,0], showBack:false, hiF:[0,1,2,4], hiB:false, final:true, flow:2,
+      action:"Maximum flow = 2 via s→a→t and s→b→t. The backward edge repaired the bad choice without restarting — this is why every flow edge stores a reverse edge.",
+      hint:"max flow = 2\nNo augmenting path remains => optimal" }
+  ];
+
+  let step = 0, timer = null;
+  const mk = (t,a,txt)=>{ const el=document.createElementNS(NS,t); for(const k in a) el.setAttribute(k,a[k]); if(txt!==undefined) el.textContent=txt; return el; };
+
+  function nodesTouched(f){
+    const s = new Set();
+    f.hiF.forEach(i=>{ s.add(E[i][0]); s.add(E[i][1]); });
+    if (f.hiB){ s.add(1); s.add(2); }
+    return s;
+  }
+
+  function render(){
+    const f = F[step];
+    svg.innerHTML = '';
+    const defs = mk('defs',{});
+    const m = mk('marker',{id:'farr',viewBox:'0 0 10 10',refX:'8',refY:'5',markerWidth:'6',markerHeight:'6',orient:'auto-start-reverse'});
+    m.appendChild(mk('path',{d:'M2 1L8 5L2 9',fill:'none',stroke:'context-stroke','stroke-width':'1.6','stroke-linecap':'round','stroke-linejoin':'round'}));
+    defs.appendChild(m); svg.appendChild(defs);
+    const r = 34;
+
+    // forward edges
+    for (let i=0;i<E.length;i++){
+      const [u,v]=E[i];
+      const [x1,y1]=pos[u],[x2,y2]=pos[v];
+      const dx=x2-x1,dy=y2-y1,len=Math.hypot(dx,dy),nx=dx/len,ny=dy/len;
+      const sx=x1+nx*r,sy=y1+ny*r,ex=x2-nx*r,ey=y2-ny*r;
+      const on = f.hiF.includes(i);
+      let stroke='var(--muted)',sw=2.5,op=1;
+      if (f.res[i]===0 && !on){ stroke='var(--border)'; op=.45; }
+      if (on){ stroke = f.final ? 'var(--good)' : 'var(--warn)'; sw=6; op=1; }
+      const path = mk('path',{d:`M${sx},${sy} L${ex},${ey}`,fill:'none',stroke,'stroke-width':sw,'marker-end':'url(#farr)','stroke-linecap':'round',opacity:op});
+      svg.appendChild(path);
+      // label
+      const lx=(sx+ex)/2 + (-ny*22), ly=(sy+ey)/2 + (nx*22);
+      svg.appendChild(mk('rect',{x:lx-30,y:ly-15,width:60,height:26,rx:7,fill:'var(--panel)',opacity:.9,stroke:'var(--border)','stroke-width':1}));
+      svg.appendChild(mk('text',{x:lx,y:ly+4,'text-anchor':'middle',fill:on?(f.final?'var(--good)':'var(--warn)'):'var(--muted)','font-size':'16','font-weight':'900'},`${lab[i]}:${f.res[i]}`));
+    }
+
+    // backward edge b->a (reverse of e3), curved left
+    if (f.showBack){
+      const [bx,by]=pos[2],[ax,ay]=pos[1];
+      const sx=bx-6, sy=by-r, ex=ax-6, ey=ay+r, cxv=295, cyv=220;
+      const stroke = f.hiB ? '#7c3aed' : 'var(--border)';
+      const sw = f.hiB ? 6 : 2.2;
+      svg.appendChild(mk('path',{d:`M${sx},${sy} Q${cxv},${cyv} ${ex},${ey}`,fill:'none',stroke,'stroke-width':sw,'stroke-dasharray':'9 7','marker-end':'url(#farr)','stroke-linecap':'round'}));
+      svg.appendChild(mk('rect',{x:cxv-34,y:cyv-15,width:74,height:26,rx:7,fill:'var(--panel)',opacity:.92,stroke:'var(--border)','stroke-width':1}));
+      svg.appendChild(mk('text',{x:cxv+3,y:cyv+4,'text-anchor':'middle',fill:f.hiB?'#7c3aed':'var(--muted)','font-size':'15','font-weight':'900'},'b→a:1'));
+    }
+
+    // nodes
+    const touched = nodesTouched(f);
+    for (let i=0;i<4;i++){
+      const [x,y]=pos[i];
+      let stroke='var(--border)',sw=4,fill='var(--panel)';
+      if (i===0||i===3){ stroke='var(--accent2)'; }
+      if (touched.has(i)){ stroke = f.final ? 'var(--good)' : 'var(--warn)'; sw=6; }
+      svg.appendChild(mk('circle',{cx:x,cy:y,r,fill,stroke,'stroke-width':sw}));
+      svg.appendChild(mk('text',{x,y:y+8,'text-anchor':'middle',fill:'var(--text)',class:'nodeLabel'},names[i]));
+    }
+
+    document.getElementById('ffAction').textContent = f.action;
+    document.getElementById('ffFlowBox').textContent = f.flow;
+    document.getElementById('ffHint').textContent = f.hint;
+    const rb = document.getElementById('ffResBox'); rb.innerHTML='';
+    for (let i=0;i<E.length;i++){
+      const d=document.createElement('div');
+      d.style.cssText='display:inline-flex;align-items:center;justify-content:center;min-width:84px;height:40px;border-radius:10px;padding:0 10px;border:2px solid var(--border);background:var(--panel);font-weight:900;font-size:17px;'+(f.res[i]===0?'opacity:.5;':'');
+      d.textContent=`${lab[i]}=${f.res[i]}`; rb.appendChild(d);
+    }
+    if (f.showBack){
+      const d=document.createElement('div');
+      d.style.cssText='display:inline-flex;align-items:center;justify-content:center;min-width:84px;height:40px;border-radius:10px;padding:0 10px;border:2px solid #7c3aed;background:rgba(124,58,237,.08);color:#7c3aed;font-weight:900;font-size:17px;';
+      d.textContent='b→a=1'; rb.appendChild(d);
+    }
+    const ap=document.getElementById('ffActionPanel');
+    ap.style.borderColor = f.final?'rgba(15,118,110,.45)':(f.hiB?'rgba(124,58,237,.45)':(f.hiF.length?'rgba(180,83,9,.4)':'var(--border)'));
+  }
+
+  function next(){ if(step<F.length-1){step++;render();} else {clearInterval(timer);timer=null;} }
+  function prev(){ if(step>0){step--;render();} }
+  function reset(){ clearInterval(timer); timer=null; step=0; render(); }
+  function auto(){ if(timer){clearInterval(timer);timer=null;return;} timer=setInterval(()=>{ if(step<F.length-1){step++;render();} else {clearInterval(timer);timer=null;} },1400); }
+
+  document.getElementById('ffResetBtn').addEventListener('click',reset);
+  document.getElementById('ffNextBtn').addEventListener('click',next);
+  document.getElementById('ffPrevBtn').addEventListener('click',prev);
+  document.getElementById('ffAutoBtn').addEventListener('click',auto);
+  render();
+})();
+
+</script>
+</body>
+</html>

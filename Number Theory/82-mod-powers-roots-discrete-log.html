@@ -1,0 +1,540 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8"/>
+<meta content="width=device-width,initial-scale=1" name="viewport"/>
+<title>Coach Academy — 10 — Modular Powers, Roots, Primitive Roots, and Discrete Log</title>
+<style>
+:root{
+  --bg:#f7f8fb; --panel:#ffffff; --panel2:#f1f4ff;
+  --text:#0b1220; --muted:#334155; --border:#d6d9e6;
+  --accent:#1e40af; --accent2:#2563eb;
+  --good:#0f766e; --warn:#b45309; --bad:#b91c1c;
+  --codebg:#0b1220; --codetext:#e5e7eb;
+  --shadow:0 12px 30px rgba(2,6,23,.12);
+  --chip:#e8edff; --link:#1d4ed8;
+  --focus:0 0 0 6px rgba(37,99,235,.22);
+  --fs-base:26px; --fs-sm:22px;
+  --fs-h1:54px; --fs-h2:38px; --fs-h3:30px;
+  --radius:18px;
+  --hl-node:rgba(37,99,235,.30);
+  --hl-edge:rgba(180,83,9,.30);
+  --hl-cell:rgba(15,118,110,.30);
+  --hl-path:rgba(234,179,8,.40);
+  --unvisit:#e2e8f0; --current:#fbbf24; --visited:#34d399; --stale:#f87171;
+}
+[data-theme="dark"]{
+  --bg:#070a12; --panel:#0c1220; --panel2:#0b162f;
+  --text:#f1f5ff; --muted:#cbd5ff; --border:#24304c;
+  --accent:#7aa2ff; --accent2:#4f8cff;
+  --good:#34d399; --warn:#fbbf24; --bad:#fb7185;
+  --codebg:#050812; --codetext:#e5e7eb;
+  --shadow:0 18px 40px rgba(0,0,0,.5);
+  --chip:#0f2347; --link:#93c5fd;
+  --unvisit:#1e293b; --current:#d97706; --visited:#059669; --stale:#dc2626;
+}
+*{box-sizing:border-box} html,body{height:100%}
+body{margin:0;font-family:system-ui,-apple-system,Segoe UI,Roboto,Arial,sans-serif;font-size:var(--fs-base);line-height:1.35;background:var(--bg);color:var(--text);}
+a{color:var(--link);text-decoration:none} a:hover{text-decoration:underline}
+.app{display:grid;grid-template-columns:420px 1fr;height:100vh;}
+.sidebar{background:linear-gradient(180deg,var(--panel2),var(--panel));border-right:3px solid var(--border);padding:22px 18px;overflow:auto;transition:transform .45s cubic-bezier(.4,0,.2,1),opacity .35s ease;z-index:150;}
+.content{overflow:auto;padding:26px 30px 90px;}
+.brand{display:flex;align-items:center;gap:14px;padding:10px 10px 18px;border-bottom:3px solid var(--border);position:sticky;top:0;background:linear-gradient(180deg,var(--panel2),var(--panel));z-index:5;}
+.logoBox{width:72px;height:72px;border-radius:18px;background:linear-gradient(135deg,#0B2D72,#1e40af);box-shadow:var(--shadow);border:2px solid rgba(255,255,255,.18);display:flex;align-items:center;justify-content:center;color:white;font-weight:900;font-size:36px;flex:0 0 auto;user-select:none;}
+.brandTitle{display:flex;flex-direction:column;gap:4px;min-width:0;}
+.brandTitle .t1{font-weight:900;font-size:30px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+.brandTitle .t2{font-size:var(--fs-sm);color:var(--muted);font-weight:700;}
+.by-line{font-size:15px;font-weight:800;color:var(--muted);margin-top:2px;letter-spacing:.03em;}
+.nav{padding:14px 6px 0;}
+.nav .groupTitle{font-weight:900;color:var(--muted);margin:16px 8px 10px;text-transform:uppercase;letter-spacing:.06em;font-size:18px;}
+.nav a{display:block;padding:12px 14px;border-radius:14px;border:2px solid transparent;font-weight:800;color:var(--text);margin:6px 6px;background:rgba(0,0,0,0);}
+.nav a small{display:block;font-weight:700;color:var(--muted);font-size:18px;margin-top:2px;}
+.nav a.active,.nav a:hover{border-color:rgba(37,99,235,.35);background:rgba(37,99,235,.10);box-shadow:0 8px 18px rgba(37,99,235,.12);}
+.sub{margin-left:18px;border-left:3px dashed rgba(37,99,235,.35);padding-left:8px;}
+.sub a{font-weight:800;font-size:22px;padding:10px 12px;}
+.topbar{display:flex;align-items:center;justify-content:space-between;gap:18px;flex-wrap:wrap;margin-bottom:18px;}
+h1{margin:4px 0 0;font-size:var(--fs-h1);letter-spacing:-.02em;line-height:1.05;}
+.subtitle{color:var(--muted);font-weight:750;font-size:24px;margin-top:8px;max-width:1200px;}
+.btnRow{display:flex;align-items:center;gap:12px;flex-wrap:wrap;}
+.btn{border:3px solid var(--border);background:var(--panel);color:var(--text);padding:14px 18px;border-radius:16px;font-weight:900;cursor:pointer;font-size:22px;box-shadow:0 10px 22px rgba(2,6,23,.08);user-select:none;}
+.btn:hover{transform:translateY(-1px)} .btn:active{transform:translateY(0)}
+.btn.primary{background:linear-gradient(180deg,var(--accent2),var(--accent));color:white;border-color:rgba(255,255,255,.18);}
+.pill{display:inline-flex;align-items:center;gap:10px;border:3px solid var(--border);background:var(--panel);padding:10px 14px;border-radius:999px;font-weight:900;font-size:20px;}
+.switch{width:72px;height:40px;border-radius:999px;border:3px solid var(--border);background:var(--panel2);position:relative;cursor:pointer;flex:0 0 auto;}
+.switch::after{content:"";position:absolute;top:4px;left:4px;width:28px;height:28px;border-radius:50%;background:linear-gradient(180deg,var(--accent2),var(--accent));transition:all .2s ease;box-shadow:0 10px 22px rgba(37,99,235,.22);}
+[data-theme="dark"] .switch::after{left:36px;}
+.card{background:var(--panel);border:3px solid var(--border);border-radius:var(--radius);padding:18px 18px 16px;box-shadow:var(--shadow);margin:18px 0;}
+.card h2{margin:0 0 10px;font-size:var(--fs-h2);letter-spacing:-.02em;}
+.card h3{margin:18px 0 10px;font-size:var(--fs-h3);letter-spacing:-.01em;}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:18px;}
+.grid3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:18px;}
+@media(max-width:1400px){.app{grid-template-columns:1fr}.grid2,.grid3{grid-template-columns:1fr}}
+.note{color:var(--muted);font-weight:750;font-size:22px;}
+.chips{display:flex;flex-wrap:wrap;gap:10px;margin:10px 0 0;}
+.chip{background:var(--chip);border:2px solid rgba(37,99,235,.18);padding:8px 12px;border-radius:999px;font-weight:900;font-size:18px;}
+.chip.good{background:rgba(15,118,110,.12);border-color:rgba(15,118,110,.30);color:var(--good);}
+.chip.warn{background:rgba(180,83,9,.12);border-color:rgba(180,83,9,.30);color:var(--warn);}
+.chip.bad{background:rgba(185,28,28,.12);border-color:rgba(185,28,28,.30);color:var(--bad);}
+details{border-radius:var(--radius);border:3px solid var(--border);background:var(--panel);box-shadow:var(--shadow);margin:18px 0;overflow:hidden;}
+summary{list-style:none;cursor:pointer;padding:16px 18px;font-weight:950;font-size:30px;display:flex;align-items:center;justify-content:space-between;gap:16px;background:linear-gradient(180deg,rgba(37,99,235,.10),rgba(37,99,235,.02));}
+summary::-webkit-details-marker{display:none}
+summary .rightHint{font-size:20px;color:var(--muted);font-weight:850;}
+.detailsBody{padding:16px 18px 18px;}
+pre{margin:12px 0 0;background:var(--codebg);color:var(--codetext);border-radius:18px;padding:16px;overflow:auto;border:2px solid rgba(255,255,255,.10);font-size:20px;line-height:1.45;}
+pre.ascii{background:var(--panel2);color:var(--text);border:2px solid var(--border);font-weight:700;}
+.asciidiagram{background:var(--panel2);border:2px solid var(--border);border-radius:14px;padding:10px 12px;margin:12px 0;overflow-x:auto;}
+svg.asciisvg{display:block}
+code{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace}
+.diagramWrap{border-radius:18px;border:3px solid var(--border);background:linear-gradient(180deg,rgba(37,99,235,.06),rgba(0,0,0,0));padding:14px;}
+.diagramHeader{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-bottom:10px;}
+.diagramTitle{font-weight:950;font-size:26px;}
+.diagramTools{display:flex;gap:10px;flex-wrap:wrap;}
+.miniBtn{border:3px solid var(--border);background:var(--panel);color:var(--text);padding:10px 14px;border-radius:14px;font-weight:950;cursor:pointer;font-size:20px;user-select:none;}
+.miniBtn.active{background:linear-gradient(180deg,var(--accent2),var(--accent));color:white;border-color:rgba(255,255,255,.18);}
+svg.graphsvg{width:100%;height:470px;border-radius:16px;background:rgba(0,0,0,0);}
+.dsBox{background:var(--panel2);border:3px solid var(--border);border-radius:16px;padding:18px;font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:20px;font-weight:700;overflow-x:auto;}
+table{width:100%;border-collapse:separate;border-spacing:0;overflow:hidden;border-radius:18px;border:3px solid var(--border);margin-top:10px;font-weight:850;font-size:22px;}
+th,td{padding:12px 12px;border-bottom:2px solid var(--border);vertical-align:top;}
+th{background:rgba(37,99,235,.10);font-weight:950;}
+tr:last-child td{border-bottom:none}
+section{scroll-margin-top:16px}
+.tooltip{position:fixed;pointer-events:none;background:var(--panel);border:3px solid var(--border);border-radius:14px;padding:10px 12px;font-weight:900;font-size:20px;box-shadow:var(--shadow);transform:translate(12px,12px);opacity:0;transition:opacity .08s ease;z-index:50;max-width:520px;}
+.tooltip.show{opacity:1}
+.sidebar-toggle{position:fixed;top:18px;left:18px;z-index:200;width:48px;height:48px;border-radius:12px;border:2.5px solid var(--border);background:var(--panel);color:var(--text);display:flex;align-items:center;justify-content:center;cursor:pointer;box-shadow:0 4px 16px rgba(0,0,0,.12);transition:all .35s cubic-bezier(.4,0,.2,1);user-select:none;padding:0;}
+.sidebar-toggle:hover{background:linear-gradient(135deg,var(--accent2),var(--accent));color:white;border-color:rgba(255,255,255,.2);box-shadow:0 6px 24px rgba(37,99,235,.3);transform:scale(1.06);}
+.burger-icon{width:22px;height:16px;position:relative;display:flex;flex-direction:column;justify-content:space-between;}
+.burger-icon span{display:block;height:2.5px;width:100%;background:currentColor;border-radius:2px;transition:all .35s cubic-bezier(.4,0,.2,1);transform-origin:center;}
+.sidebar-toggle.open .burger-icon span:nth-child(1){transform:translateY(6.75px) rotate(45deg);}
+.sidebar-toggle.open .burger-icon span:nth-child(2){opacity:0;transform:scaleX(0);}
+.sidebar-toggle.open .burger-icon span:nth-child(3){transform:translateY(-6.75px) rotate(-45deg);}
+.sidebar.collapsed{transform:translateX(-100%);opacity:0;pointer-events:none;}
+.sidebar-overlay{position:fixed;inset:0;z-index:140;background:rgba(0,0,0,.35);backdrop-filter:blur(3px);opacity:0;pointer-events:none;transition:opacity .35s ease;}
+.sidebar-overlay.show{opacity:1;pointer-events:auto;}
+.app.sidebar-hidden{grid-template-columns:1fr !important;}
+.app.sidebar-hidden .sidebar{position:fixed;top:0;left:0;bottom:0;width:420px;border-right:3px solid var(--border);}
+.app.sidebar-hidden .sidebar:not(.collapsed){transform:translateX(0);opacity:1;pointer-events:auto;box-shadow:20px 0 60px rgba(0,0,0,.35);}
+.app.sidebar-hidden .content{padding-top:80px;}
+.statusPanel{border:3px solid var(--border);border-radius:16px;padding:14px 16px;background:linear-gradient(180deg,rgba(37,99,235,.06),rgba(0,0,0,0));font-weight:850;}
+.legend{display:flex;gap:14px;flex-wrap:wrap;margin-top:10px;font-weight:900;font-size:20px;color:var(--muted);}
+.legend span{display:inline-flex;align-items:center;gap:8px;background:rgba(2,6,23,.04);padding:8px 12px;border-radius:999px;border:2px solid rgba(2,6,23,.08);}
+.swatch{width:16px;height:16px;border-radius:50%;display:inline-block;border:2px solid rgba(0,0,0,.12);}
+.nodeLabel{font-weight:950;font-size:24px;pointer-events:none;}
+.edgeLabel{font-weight:900;font-size:20px;pointer-events:none;}
+.page-footer{margin-top:40px;padding:24px 20px;border-top:3px solid var(--border);text-align:center;}
+.footer-brand{font-weight:950;font-size:22px;color:var(--accent2);margin-bottom:4px;}
+.footer-by{font-weight:800;font-size:17px;color:var(--muted);margin-bottom:8px;}
+.tag{display:inline-block;background:linear-gradient(135deg,var(--accent2),var(--accent));color:white;border-radius:10px;padding:4px 12px;font-size:18px;font-weight:950;margin-right:10px;}
+.sidebar-footer{margin-top:20px;padding-top:16px;border-top:3px solid var(--border);text-align:center;}
+.sidebar-footer .sf-text{font-size:14px;font-weight:800;color:var(--muted);line-height:1.4;}
+.callout{border-radius:14px;border:3px solid rgba(37,99,235,.25);background:rgba(37,99,235,.05);padding:14px 18px;margin:12px 0;font-size:22px;}
+.callout.good{border-color:rgba(15,118,110,.30);background:rgba(15,118,110,.06);}
+.callout.warn{border-color:rgba(180,83,9,.30);background:rgba(180,83,9,.06);color:var(--warn);font-weight:800;}
+.callout.bad{border-color:rgba(185,28,28,.30);background:rgba(185,28,28,.06);}
+.contactSection{background:linear-gradient(135deg,rgba(37,99,235,.10),rgba(37,99,235,.03));border:3px solid var(--border);border-radius:var(--radius);padding:24px 28px;margin:30px 0;text-align:center;}
+.contactSection h2{margin:0 0 14px;font-size:34px;}
+.contactSection .contactInfo{font-size:22px;font-weight:800;line-height:1.8;color:var(--text);}
+.contactSection .contactInfo a{color:var(--accent2);font-weight:950;}
+
+.math{font-family:"Latin Modern Math","STIX Two Math","Cambria Math",Georgia,serif;}
+.math i,.mathblock i{font-family:inherit;font-style:italic;}
+.mathblock{font-family:"Latin Modern Math","STIX Two Math","Cambria Math",Georgia,serif;
+  text-align:center;font-size:24px;line-height:1.8;margin:14px 0;padding:8px 10px;color:var(--text);overflow-x:auto;}
+.mathrm{font-style:normal;}
+.frac{display:inline-flex;flex-direction:column;vertical-align:-0.55em;text-align:center;margin:0 .18em;}
+.frac .fnum{display:block;padding:0 .35em;border-bottom:1.6px solid currentColor;line-height:1.3;}
+.frac .fden{display:block;padding:0 .35em;line-height:1.3;}
+.sqrt{display:inline-flex;align-items:flex-start;}
+.sqrt .sqsign{font-size:1.05em;}
+.sqrt .sqbody{border-top:1.6px solid currentColor;padding:0 .18em;margin-top:.12em;}
+.mboxed{display:inline-block;border:2px solid var(--accent2);border-radius:8px;padding:2px 10px;margin:0 .15em;}
+.moverline{border-top:1.5px solid currentColor;}
+.binom{display:inline-flex;align-items:center;}
+.binom .binp{font-size:1.9em;line-height:0.9;}
+.binom .binstack{display:inline-flex;flex-direction:column;text-align:center;padding:0 .15em;}
+.cases{display:inline-flex;align-items:center;vertical-align:middle;}
+.cases .casesbrace{font-size:2.2em;line-height:0.9;margin-right:.15em;}
+.cases .casesrows{display:inline-flex;flex-direction:column;gap:2px;}
+.cases .casesrow{display:flex;gap:1.2em;text-align:left;}
+.mnot{position:relative;display:inline-block;}
+.mnot::after{content:"\2215";position:absolute;left:0;right:0;text-align:center;}
+.math sub,.math sup,.mathblock sub,.mathblock sup{font-size:0.72em;line-height:0;}
+.noteblock{background:var(--panel2);color:var(--text);border:2px dashed var(--border);font-weight:600;}
+.codecard{margin:12px 0;}
+.codecard .codelang{display:inline-block;font-weight:900;font-size:15px;letter-spacing:.05em;color:var(--muted);
+  background:var(--chip);border:2px solid rgba(37,99,235,.18);border-bottom:none;border-radius:10px 10px 0 0;
+  padding:5px 14px;margin:0;text-transform:uppercase;}
+.codecard pre{margin-top:0;border-top-left-radius:0;}
+.card ul,.card ol{font-size:21px;line-height:1.7;margin:10px 0 10px 1.2em;}
+.card li{margin:4px 0;}
+</style>
+</head>
+<body>
+<button aria-label="Toggle sidebar" aria-controls="sidebar" aria-expanded="false" class="sidebar-toggle" id="sidebarToggle" title="Toggle Menu">
+<div class="burger-icon"><span></span><span></span><span></span></div>
+</button>
+<div class="sidebar-overlay" id="sidebarOverlay"></div>
+<div class="app" id="app">
+<aside class="sidebar" id="sidebar">
+<div class="brand">
+<div class="logoBox">&#8484;</div>
+<div class="brandTitle">
+<div class="t1">Coach Academy</div>
+<div class="t2">NT 10 &amp;middot; Modular Powers, Roots &amp;amp; Discrete Log</div>
+<div class="by-line">Prepared by The Coach (Dr. Wahab) &amp; Ashraf</div>
+</div>
+</div>
+<nav class="nav" id="nav">
+<div class="groupTitle">Contents</div>
+<a class="navlink" href="#overview">Overview</a>
+<a class="navlink" href="#course-material-contract-for-this-file">Course-material contract for this file</a>
+<a class="navlink" href="#full-tutorial-structure-checklist">Full tutorial structure checklist</a>
+<a class="navlink" href="#how-to-read-this-tutorial">How to read this tutorial</a>
+<a class="navlink" href="#1-fast-power-derivation">1. Fast power derivation</a>
+<a class="navlink" href="#2-euler-theorem">2. Euler theorem</a>
+<a class="navlink" href="#3-multiplicative-order">3. Multiplicative order</a>
+<a class="navlink" href="#4-primitive-root">4. Primitive root</a>
+<a class="navlink" href="#5-discrete-logarithm">5. Discrete logarithm</a>
+<a class="navlink" href="#6-modular-square-root">6. Modular square root</a>
+<a class="navlink" href="#7-master-template">7. Master template</a>
+<a class="navlink" href="#8-correctness-summary">8. Correctness summary</a>
+<a class="navlink" href="#9-edge-cases">9. Edge cases</a>
+<a class="navlink" href="#10-practice-problems">10. Practice problems</a>
+<a class="navlink" href="#11-line-by-line-template-explanation">11. Line-by-line template explanation</a>
+<a class="navlink" href="#12-common-mistakes">12. Common mistakes</a>
+<a class="navlink" href="#final-checklist-before-solving-problems">Final checklist before solving problems</a>
+<a class="navlink" href="#foundation-lemmas-used-in-this-tutorial">Foundation lemmas used in this tutorial</a>
+<a class="navlink" href="#deep-derivation-bank-modular-powers-roots-primit">Deep derivation bank: modular powers, roots, primitive ro...</a>
+<a class="navlink" href="#decision-guide">Decision guide</a>
+<a class="navlink" href="#problem-based-learning">Problem-based learning</a>
+<a class="navlink" href="#missing-ideas-and-extensions">Missing ideas and extensions</a>
+<a class="navlink" href="#final-summary">Final summary</a>
+<a class="navlink" href="#full-derivation-repair-pass-derivations-for-powe">Full Derivation Repair Pass — Derivations for Powers, Eul...</a>
+<a class="navlink" href="#a-binary-exponentiation-invariant">A. Binary exponentiation invariant</a>
+<a class="navlink" href="#b-euler-theorem-from-permutation">B. Euler theorem from permutation</a>
+<a class="navlink" href="#c-primitive-root-mental-model">C. Primitive root mental model</a>
+<a class="navlink" href="#d-baby-step-giant-step-derivation">D. Baby-step Giant-step derivation</a>
+<a class="navlink" href="#contact">Contact<small>Get in touch</small></a>
+</nav>
+<div class="sidebar-footer">
+<div class="sf-text">Coach Academy<br/>Prepared by The Coach (Dr. Wahab) &amp; Ashraf<br/>&copy; 2025 All rights reserved.</div>
+</div>
+</aside>
+<main class="content" id="content">
+<div class="topbar">
+<div>
+<h1>10 — Modular Powers, Roots, Primitive Roots, and Discrete Log</h1>
+<div class="subtitle">Fast exponentiation, modular inverses &amp; roots, primitive roots, and baby-step giant-step discrete log.</div>
+</div>
+<div class="btnRow">
+<div class="pill">Theme <div aria-checked="false" class="switch" id="themeSwitch" role="switch" tabindex="0"></div></div>
+</div>
+</div>
+<section class="card" id="overview"><h2>Overview</h2></section>
+<section class="card" id="course-material-contract-for-this-file"><h2>Course-material contract for this file</h2><p>This Markdown file is a complete learner-facing tutorial. It does not require the reader to open any other source, code archive, or previous note. Every template needed for the topic is embedded directly here.</p><p>The teaching rule used in this file is:</p><pre class="noteblock">Beginner-friendly changes the explanation, not the depth.</pre><p>So this file deliberately includes definitions, derivations, proofs, invariants, edge cases, variants, and implementation subtleties. The explanations are slow because the intended learner may be new to mathematical reasoning, logic, discrete mathematics, and proof-based thinking.</p><h3>The proof pattern used repeatedly</h3><p>For every important formula, read the explanation in this order:</p><pre class="noteblock">definition
+→ plain-language meaning
+→ tiny numerical example
+→ lemma
+→ proof of lemma
+→ derived formula
+→ algorithm consequence
+→ code consequence</pre><p>This is why the tutorial may repeat simple ideas. Repetition is intentional: it trains the reader to justify formulas instead of memorizing them.</p></section>
+<section class="card" id="full-tutorial-structure-checklist"><h2>Full tutorial structure checklist</h2><p>This file is meant to satisfy the following complete tutorial structure:</p><ol><li>Problem Definition</li><li>Intuition</li><li>Visual Mental Model</li><li>Abstraction</li><li>Model Construction</li><li>Key Observations</li><li>Invariants</li><li>Algorithm Explanation</li><li>Proof</li><li>Complexity</li><li>When NOT to use</li><li>Edge-case audit</li><li>Recognition rules</li><li>Comparison</li><li>Pitfalls</li><li>Final summary</li><li>Variants</li><li>Decision guide</li><li>Problem-based learning</li><li>Missing ideas and extensions</li></ol><p>Some headings may be grouped together when the mathematical flow is clearer that way, but all items are covered.</p><div class="callout">This tutorial is written for a learner who is not yet comfortable with mathematical reasoning.
+We will not use formulas as magic. Every important formula is built from definitions, then proved, then connected to code.
+
+All code is embedded directly below. You do not need any external material to understand or use the template.</div></section>
+<section class="card" id="how-to-read-this-tutorial"><h2>How to read this tutorial</h2><p>Whenever a formula appears, read it in this order:</p><ol><li><b>Definition.</b> What does every symbol mean?</li><li><b>Small lemma.</b> What tiny fact are we allowed to use?</li><li><b>Derivation.</b> How do we move from the definition to the formula?</li><li><b>Algorithm consequence.</b> Why does this make the algorithm safe?</li><li><b>Code consequence.</b> Which line of code is justified by the formula?</li></ol><p>The most important habit is this:</p><pre class="noteblock">Never memorize a formula before you know why it is true.</pre></section>
+<section class="card" id="1-fast-power-derivation"><h2>1. Fast power derivation</h2><p>To compute:</p><div class="mathblock"><i>a</i><sup><i>e</i></sup> <span class="mathrm"> mod </span> <i>m</i>,</div><p>we use the binary representation of <code>e</code>.</p><p>If <code>e</code> is even:</p><div class="mathblock"><i>a</i><sup><i>e</i></sup>=(<i>a</i><sup>2</sup>)<sup><i>e</i>/2</sup>.</div><p>If <code>e</code> is odd:</p><div class="mathblock"><i>a</i><sup><i>e</i></sup>=<i>a</i>(<i>a</i><sup>2</sup>)<sup>(<i>e</i>-1)/2</sup>.</div><p>This justifies the loop:</p><div class="codecard"><div class="codelang">C++</div><pre><code>if (e &amp; 1) result *= base;
+base *= base;
+e &gt;&gt;= 1;</code></pre></div><p>with all multiplications taken modulo <code>m</code>.</p></section>
+<section class="card" id="2-euler-theorem"><h2>2. Euler theorem</h2><p>If:</p><div class="mathblock"><i>g</i><i>c</i><i>d</i>(<i>a</i>,<i>m</i>)=1,</div><p>then:</p><div class="mathblock"><i>a</i><sup>&phi;(<i>m</i>)</sup>&equiv; 1 <span class="mathrm">(mod </span><i>m</i><span class="mathrm">)</span>.</div><p>This allows exponent reduction modulo <code>phi(m)</code> only when the base and modulus are coprime.</p></section>
+<section class="card" id="3-multiplicative-order"><h2>3. Multiplicative order</h2><p>The multiplicative order of <code>a</code> modulo <code>m</code> is the smallest positive <code>k</code> such that:</p><div class="mathblock"><i>a</i><sup><i>k</i></sup>&equiv; 1 <span class="mathrm">(mod </span><i>m</i><span class="mathrm">)</span>.</div><p>It only exists when:</p><div class="mathblock"><i>g</i><i>c</i><i>d</i>(<i>a</i>,<i>m</i>)=1.</div><p>By Euler theorem:</p><div class="mathblock"><i>a</i><sup>&phi;(<i>m</i>)</sup>&equiv; 1 <span class="mathrm">(mod </span><i>m</i><span class="mathrm">)</span>.</div><p>So the order must divide <code>phi(m)</code>.</p></section>
+<section class="card" id="4-primitive-root"><h2>4. Primitive root</h2><p>A primitive root modulo prime <code>p</code> is a number <code>g</code> whose powers generate all nonzero residues:</p><div class="mathblock"><i>g</i><sup>0</sup>,<i>g</i><sup>1</sup>,&hellip;,<i>g</i><sup><i>p</i>-2</sup> <span class="mathrm">(mod </span><i>p</i><span class="mathrm">)</span>.</div><p>There are <code>p-1</code> nonzero residues modulo prime <code>p</code>. Therefore a primitive root has order:</p><div class="mathblock"><i>p</i>-1.</div><p>To test whether <code>g</code> is primitive, factor <code>p-1</code>. For each prime divisor <code>q</code> of <code>p-1</code>, check:</p><div class="mathblock"><i>g</i><sup>(<i>p</i>-1)/<i>q</i></sup>&#8802; 1 <span class="mathrm">(mod </span><i>p</i><span class="mathrm">)</span>.</div><p>If all checks pass, the order is not a proper divisor of <code>p-1</code>, so it is <code>p-1</code>.</p></section>
+<section class="card" id="5-discrete-logarithm"><h2>5. Discrete logarithm</h2><p>The discrete log problem asks:</p><div class="mathblock"><i>a</i><sup><i>x</i></sup>&equiv; <i>b</i> <span class="mathrm">(mod </span><i>m</i><span class="mathrm">)</span>.</div><p>We want <code>x</code>.</p><p>Baby-step giant-step chooses:</p><div class="mathblock"><i>K</i>=&lceil;<span class="sqrt"><span class="sqsign">&radic;</span><span class="sqbody"><i>m</i></span></span>&rceil;.</div><p>Write:</p><div class="mathblock"><i>x</i>=<i>i</i><i>K</i>+<i>j</i></div><p>where <code>0≤j&lt;K</code>.</p><p>Then:</p><div class="mathblock"><i>a</i><sup><i>x</i></sup>=<i>a</i><sup><i>i</i><i>K</i>+<i>j</i></sup>=<i>a</i><sup><i>i</i><i>K</i></sup><i>a</i><sup><i>j</i></sup>.</div><p>So:</p><div class="mathblock"><i>a</i><sup><i>j</i></sup> &equiv; <i>b</i>(<i>a</i><sup>-<i>K</i></sup>)<sup><i>i</i></sup>  <span class="mathrm">(mod </span><i>m</i><span class="mathrm">)</span>.</div><p>Store all baby values <code>a^j</code>. Then scan giant values <code>b(a^{-K})^i</code> until one matches.</p></section>
+<section class="card" id="6-modular-square-root"><h2>6. Modular square root</h2><p>A square root of <code>n</code> modulo prime <code>p</code> is <code>x</code> such that:</p><div class="mathblock"><i>x</i><sup>2</sup>&equiv; <i>n</i> <span class="mathrm">(mod </span><i>p</i><span class="mathrm">)</span>.</div><p>Euler's criterion says for odd prime <code>p</code>:</p><div class="mathblock"><i>n</i><sup>(<i>p</i>-1)/2</sup>&equiv; 1 <span class="mathrm">(mod </span><i>p</i><span class="mathrm">)</span></div><p>if <code>n</code> is a nonzero quadratic residue, and:</p><div class="mathblock"><i>n</i><sup>(<i>p</i>-1)/2</sup>&equiv; -1 <span class="mathrm">(mod </span><i>p</i><span class="mathrm">)</span></div><p>if it is not.</p><p>Tonelli–Shanks constructs the root when it exists.</p></section>
+<section class="card" id="7-master-template"><h2>7. Master template</h2><p>This single template bundles the core prime-modulus utilities used throughout the tutorial:</p><ul><li>modular exponentiation (<code>pow_mod</code>)</li><li>modular inverse (<code>inverse_mod</code>, via extended Euclid)</li><li>baby-step giant-step discrete logarithm (<code>discrete_log_coprime</code>)</li><li>Tonelli&amp;ndash;Shanks modular square root (<code>tonelli_shanks</code>)</li><li>primitive-root checking for prime moduli (<code>isPrimitiveRootPrime</code>)</li><li>finding one primitive root for a prime modulus (<code>primitiveRootPrime</code>)</li></ul><p>The primitive-root helpers are for <b>prime</b> moduli only (they rely on the order being exactly <code>p-1</code>); they do not claim support for composite moduli.</p><div class="codecard"><div class="codelang">C++</div><pre><code>#include &lt;bits/stdc++.h&gt;
+using namespace std;
+
+using int64 = long long;
+using i128 = __int128_t;
+
+int64 norm_mod(int64 x, int64 mod) {
+    x %= mod;
+    if (x &lt; 0) x += mod;
+    return x;
+}
+
+int64 mul_mod(int64 a, int64 b, int64 mod) {
+    return (int64)((i128)norm_mod(a, mod) * norm_mod(b, mod) % mod);
+}
+
+int64 pow_mod(int64 a, int64 e, int64 mod) {
+    a = norm_mod(a, mod);
+    int64 r = 1 % mod;
+    while (e &gt; 0) {
+        if (e &amp; 1) r = mul_mod(r, a, mod);
+        a = mul_mod(a, a, mod);
+        e &gt;&gt;= 1;
+    }
+    return r;
+}
+
+int64 extended_gcd(int64 a, int64 b, int64 &amp;x, int64 &amp;y) {
+    if (b == 0) {
+        x = (a &gt;= 0 ? 1 : -1);
+        y = 0;
+        return llabs(a);
+    }
+    int64 x1, y1;
+    int64 g = extended_gcd(b, a % b, x1, y1);
+    x = y1;
+    y = x1 - (a / b) * y1;
+    return g;
+}
+
+int64 inverse_mod(int64 a, int64 mod) {
+    int64 x, y;
+    int64 g = extended_gcd(a, mod, x, y);
+    if (g != 1) return -1;
+    return norm_mod(x, mod);
+}
+
+// Baby-step giant-step for gcd(a, mod) = 1.
+// Returns smallest x &gt;= 0 such that a^x == b (mod mod), or -1.
+int64 discrete_log_coprime(int64 a, int64 b, int64 mod) {
+    a = norm_mod(a, mod);
+    b = norm_mod(b, mod);
+    if (mod == 1) return 0;
+
+    int64 m = (int64)ceil(sqrt((long double)mod));
+    unordered_map&lt;int64,int64&gt; baby;
+
+    int64 cur = 1 % mod;
+    for (int64 j = 0; j &lt; m; j++) {
+        if (!baby.count(cur)) baby[cur] = j;
+        cur = mul_mod(cur, a, mod);
+    }
+
+    int64 factor = inverse_mod(pow_mod(a, m, mod), mod);
+    if (factor == -1) return -1;
+
+    cur = b;
+    for (int64 i = 0; i &lt;= m; i++) {
+        if (baby.count(cur)) return i * m + baby[cur];
+        cur = mul_mod(cur, factor, mod);
+    }
+    return -1;
+}
+
+// Tonelli-Shanks for odd prime p. Returns one square root, or -1 if none.
+int64 tonelli_shanks(int64 n, int64 p) {
+    n = norm_mod(n, p);
+    if (n == 0) return 0;
+    if (p == 2) return n;
+    if (pow_mod(n, (p - 1) / 2, p) != 1) return -1;
+    if (p % 4 == 3) return pow_mod(n, (p + 1) / 4, p);
+
+    int64 q = p - 1;
+    int s = 0;
+    while ((q &amp; 1) == 0) {
+        q &gt;&gt;= 1;
+        s++;
+    }
+
+    int64 z = 2;
+    while (pow_mod(z, (p - 1) / 2, p) != p - 1) z++;
+
+    int64 c = pow_mod(z, q, p);
+    int64 x = pow_mod(n, (q + 1) / 2, p);
+    int64 t = pow_mod(n, q, p);
+    int m = s;
+
+    while (t != 1) {
+        int i = 1;
+        int64 tt = mul_mod(t, t, p);
+        while (tt != 1) {
+            tt = mul_mod(tt, tt, p);
+            i++;
+        }
+        int64 b = pow_mod(c, 1LL &lt;&lt; (m - i - 1), p);
+        x = mul_mod(x, b, p);
+        t = mul_mod(t, mul_mod(b, b, p), p);
+        c = mul_mod(b, b, p);
+        m = i;
+    }
+    return x;
+}
+
+// Distinct prime factors of n (n &gt;= 1). Used for primitive-root testing.
+vector&lt;int64&gt; factorDistinct(int64 n) {
+    vector&lt;int64&gt; factors;
+    for (int64 p = 2; p &lt;= n / p; p += (p == 2 ? 1 : 2)) {  // p*p &lt;= n, overflow-safe
+        if (n % p == 0) {
+            factors.push_back(p);
+            while (n % p == 0) n /= p;
+        }
+    }
+    if (n &gt; 1) factors.push_back(n);
+    return factors;
+}
+
+// For PRIME p: g is a primitive root mod p iff for every prime factor q of p-1,
+//   g^((p-1)/q) != 1 (mod p).  Intended for prime modulus p only.
+bool isPrimitiveRootPrime(int64 g, int64 p) {
+    if (p == 2) return norm_mod(g, p) == 1;
+    g = norm_mod(g, p);
+    if (g == 0) return false;
+    vector&lt;int64&gt; factors = factorDistinct(p - 1);
+    for (int64 q : factors) {
+        if (pow_mod(g, (p - 1) / q, p) == 1) return false;
+    }
+    return true;
+}
+
+// Smallest primitive root of prime p (p == 2 returns 1), or -1 if none.
+int64 primitiveRootPrime(int64 p) {
+    if (p == 2) return 1;
+    vector&lt;int64&gt; factors = factorDistinct(p - 1);
+    for (int64 g = 2; g &lt; p; g++) {
+        bool ok = true;
+        for (int64 q : factors) {
+            if (pow_mod(g, (p - 1) / q, p) == 1) { ok = false; break; }
+        }
+        if (ok) return g;
+    }
+    return -1;
+}
+
+int main() {
+    cout &lt;&lt; pow_mod(2, 10, 1000000007) &lt;&lt; '\n';
+    cout &lt;&lt; discrete_log_coprime(2, 8, 13) &lt;&lt; '\n';   // 3
+    cout &lt;&lt; tonelli_shanks(10, 13) &lt;&lt; '\n';           // 6 or 7
+    cout &lt;&lt; primitiveRootPrime(17) &lt;&lt; '\n';           // 3 (smallest primitive root of 17)
+    cout &lt;&lt; isPrimitiveRootPrime(2, 5) &lt;&lt; '\n';       // 1 (true)
+    cout &lt;&lt; isPrimitiveRootPrime(4, 5) &lt;&lt; '\n';       // 0 (false)
+}</code></pre></div></section>
+<section class="card" id="8-correctness-summary"><h2>8. Correctness summary</h2><ul><li>Binary exponentiation follows from splitting the exponent into bits.</li><li>Euler theorem justifies exponent cycles only in the coprime case.</li><li>Primitive-root testing works because the order of an element divides <code>p-1</code>.</li><li>BSGS works by representing the unknown exponent as <code>iK+j</code>.</li><li>Tonelli–Shanks maintains a state where <code>x^2</code> is corrected step by step until it equals <code>n</code> modulo <code>p</code>.</li></ul></section>
+<section class="card" id="9-edge-cases"><h2>9. Edge cases</h2><ul><li>Modular inverse requires coprime values.</li><li>BSGS template here assumes <code>gcd(a,m)=1</code>.</li><li>Primitive roots are simplest modulo prime.</li><li>Tonelli–Shanks template assumes odd prime modulus.</li><li>Always normalize negative values.</li></ul></section>
+<section class="card" id="10-practice-problems"><h2>10. Practice problems</h2><ul><li>Compute <code>2^100 mod 13</code>.</li><li>Find the order of <code>2 mod 7</code>.</li><li>Check whether a candidate is a primitive root modulo a prime.</li><li>Solve a small discrete logarithm by table, then by BSGS.</li><li>Find square roots modulo a small prime by brute force, then compare with Tonelli–Shanks.</li></ul></section>
+<section class="card" id="11-line-by-line-template-explanation"><h2>11. Line-by-line template explanation</h2><div class="codecard"><div class="codelang">C++</div><pre><code>if (e &amp; 1) r = mul_mod(r, a, mod);</code></pre></div><p>If the current binary bit of the exponent is <code>1</code>, the current base contributes to the answer.</p><div class="codecard"><div class="codelang">C++</div><pre><code>a = mul_mod(a, a, mod);
+e &gt;&gt;= 1;</code></pre></div><p>Squaring the base moves from powers <code>a, a^2, a^4, ...</code> while shifting the exponent to the next bit.</p><p>In BSGS:</p><div class="codecard"><div class="codelang">C++</div><pre><code>baby[cur] = j;
+cur = cur * a;</code></pre></div><p>This stores all values <code>a^j</code> for <code>0≤j&lt;K</code>.</p><div class="codecard"><div class="codelang">C++</div><pre><code>factor = inverse_mod(a^K, mod);</code></pre></div><p>This allows the giant side to multiply by <code>a^{-K}</code> each step.</p><div class="codecard"><div class="codelang">C++</div><pre><code>if (baby.count(cur)) return i*K + baby[cur];</code></pre></div><p>A match means:</p><div class="mathblock"><i>a</i><sup><i>j</i></sup>=<i>b</i>(<i>a</i><sup>-<i>K</i></sup>)<sup><i>i</i></sup>,</div><p>so:</p><div class="mathblock"><i>a</i><sup><i>i</i><i>K</i>+<i>j</i></sup>=<i>b</i>.</div><p>In Tonelli-Shanks, the loop repeatedly reduces the power-of-two part of the error term <code>t</code> until <code>t=1</code>.</p></section>
+<section class="card" id="12-common-mistakes"><h2>12. Common mistakes</h2><ol><li>Reducing exponents modulo <code>phi(m)</code> when <code>gcd(base,m)≠1</code> without justification.</li><li>Using BSGS coprime template on a non-coprime case.</li><li>Forgetting that primitive root logic is simplest for prime modulus.</li><li>Assuming every number has a modular square root.</li><li>Forgetting that square roots usually come in pairs <code>x</code> and <code>p-x</code> modulo prime <code>p</code>.</li></ol></section>
+<section class="card" id="final-checklist-before-solving-problems"><h2>Final checklist before solving problems</h2><ul><li>Did I write the exact mathematical definition first?</li><li>Did I check the zero cases?</li><li>Did I check whether negative numbers can appear?</li><li>Did I normalize C++ modulo values when a value may be negative?</li><li>Did I avoid overflow when multiplying two <code>long long</code> values?</li><li>Did I test the smallest examples by hand?</li><li>Did I know whether the problem asks for existence, construction, counting, or optimization?</li></ul></section>
+<section class="card" id="foundation-lemmas-used-in-this-tutorial"><h2>Foundation lemmas used in this tutorial</h2><p>These lemmas are intentionally written from first principles. They are reused throughout number theory.</p><h3>Lemma A: Meaning of divisibility</h3><p>For integers <code>d</code> and <code>n</code>, with <code>d ≠ 0</code>,</p><div class="mathblock"><i>d</i> &#8739; <i>n</i></div><p>means:</p><div class="mathblock">&exist; <i>q</i> &isin; &#8484;: <i>n</i> = <i>q</i><i>d</i>.</div><p>If we write the division form:</p><div class="mathblock"><i>n</i> = <i>q</i><i>d</i> + <i>r</i>,</div><p>then exact divisibility is the special case:</p><div class="mathblock"><i>r</i> = 0.</div><p>So:</p><div class="mathblock"><i>d</i> &#8739; <i>n</i> &#10234; <i>n</i> = <i>q</i><i>d</i> + 0 <span class="mathrm"> for some </span> <i>q</i> &isin; &#8484;.</div><p>This is the definition, not a theorem. We are allowed to use it because it tells us what the symbol <code>|</code> means.</p><h3>Lemma B: Divisibility is closed under integer multiples</h3><p>If:</p><div class="mathblock"><i>d</i> &#8739; <i>a</i>,</div><p>then for every integer <code>t</code>:</p><div class="mathblock"><i>d</i> &#8739; <i>t</i><i>a</i>.</div><p><b>Proof.</b> From <code>d | a</code>, there exists an integer <code>q</code> such that:</p><div class="mathblock"><i>a</i> = <i>q</i><i>d</i>.</div><p>Multiply both sides by <code>t</code>:</p><div class="mathblock"><i>t</i><i>a</i> = <i>t</i>(<i>q</i><i>d</i>) = (<i>t</i><i>q</i>)<i>d</i>.</div><p>Since <code>tq</code> is also an integer, <code>ta</code> is an integer multiple of <code>d</code>. Therefore:</p><div class="mathblock"><i>d</i> &#8739; <i>t</i><i>a</i>.</div><h3>Lemma C: Divisibility is closed under addition and subtraction</h3><p>If:</p><div class="mathblock"><i>d</i> &#8739; <i>a</i></div><p>and:</p><div class="mathblock"><i>d</i> &#8739; <i>b</i>,</div><p>then:</p><div class="mathblock"><i>d</i> &#8739; (<i>a</i>+<i>b</i>)</div><p>and:</p><div class="mathblock"><i>d</i> &#8739; (<i>a</i>-<i>b</i>).</div><p><b>Proof.</b> From the definition, there exist integers <code>u</code> and <code>v</code> such that:</p><div class="mathblock"><i>a</i> = <i>u</i><i>d</i>,</div><div class="mathblock"><i>b</i> = <i>v</i><i>d</i>.</div><p>Then:</p><div class="mathblock"><i>a</i>+<i>b</i> = <i>u</i><i>d</i> + <i>v</i><i>d</i> = (<i>u</i>+<i>v</i>)<i>d</i>.</div><p>Because <code>u+v</code> is an integer, <code>d | (a+b)</code>.</p><p>Also:</p><div class="mathblock"><i>a</i>-<i>b</i> = <i>u</i><i>d</i> - <i>v</i><i>d</i> = (<i>u</i>-<i>v</i>)<i>d</i>.</div><p>Because <code>u-v</code> is an integer, <code>d | (a-b)</code>.</p><p>This tiny lemma justifies many later transformations, including Euclid, CRT consistency, and linear equation shifts.</p></section>
+<section class="card" id="deep-derivation-bank-modular-powers-roots-primit"><h2>Deep derivation bank: modular powers, roots, primitive roots, and logs</h2><h3>1. Binary exponentiation invariant</h3><p>To compute:</p><div class="mathblock"><i>a</i><sup><i>e</i></sup><span class="mathrm"> mod </span> <i>m</i>,</div><p>binary exponentiation maintains:</p><pre class="noteblock">answer * base^remaining_exponent ≡ original_a^original_e (mod m)</pre><p>When the current bit is <code>1</code>, multiplying <code>answer</code> by <code>base</code> consumes one power from the remaining exponent. Squaring the base changes:</p><div class="mathblock"><i>b</i><i>a</i><i>s</i><i>e</i><sup>2<i>k</i></sup>=(<i>b</i><i>a</i><i>s</i><i>e</i><sup>2</sup>)<sup><i>k</i></sup>.</div><p>So the invariant is preserved.</p><h3>2. Multiplicative order</h3><p>The order of <code>a</code> modulo <code>m</code> is the smallest positive <code>t</code> such that:</p><div class="mathblock"><i>a</i><sup><i>t</i></sup>&equiv; 1 <span class="mathrm">(mod </span><i>m</i><span class="mathrm">)</span>.</div><p>This only makes sense when:</p><div class="mathblock"><i>g</i><i>c</i><i>d</i>(<i>a</i>,<i>m</i>)=1,</div><p>because otherwise powers of <code>a</code> may never return to <code>1</code>.</p><h3>3. Primitive root</h3><p>A primitive root modulo prime <code>p</code> is a number <code>g</code> whose powers generate all nonzero residues:</p><div class="mathblock"><i>g</i><sup>0</sup>,<i>g</i><sup>1</sup>,&hellip;,<i>g</i><sup><i>p</i>-2</sup>.</div><p>There are <code>p-1</code> nonzero residues modulo prime <code>p</code>, so a primitive root has order <code>p-1</code>.</p><p>To test candidate <code>g</code>, factor <code>p-1</code>. For every prime divisor <code>q</code> of <code>p-1</code>, check:</p><div class="mathblock"><i>g</i><sup>(<i>p</i>-1)/<i>q</i></sup>&#8802; 1 <span class="mathrm">(mod </span><i>p</i><span class="mathrm">)</span>.</div><p>If all checks pass, the order cannot be a proper divisor of <code>p-1</code>, so it must be <code>p-1</code>.</p><h3>4. Discrete logarithm</h3><p>The discrete log problem asks for <code>x</code>:</p><div class="mathblock"><i>a</i><sup><i>x</i></sup>&equiv; <i>b</i> <span class="mathrm">(mod </span><i>m</i><span class="mathrm">)</span>.</div><p>Baby-step giant-step chooses a block size:</p><div class="mathblock"><i>B</i>=&lceil;<span class="sqrt"><span class="sqsign">&radic;</span><span class="sqbody"><i>m</i></span></span>&rceil;.</div><p>Write:</p><div class="mathblock"><i>x</i>=<i>i</i><i>B</i>-<i>j</i>.</div><p>Then:</p><div class="mathblock"><i>a</i><sup><i>i</i><i>B</i></sup>&equiv; <i>b</i> <i>a</i><sup><i>j</i></sup> <span class="mathrm">(mod </span><i>m</i><span class="mathrm">)</span>.</div><p>We store baby steps <code>b*a^j</code>, then scan giant steps <code>a^{iB}</code>. A match gives <code>x</code>.</p><h3>5. Modular square root</h3><p>Solving:</p><div class="mathblock"><i>x</i><sup>2</sup>&equiv; <i>a</i> <span class="mathrm">(mod </span><i>p</i><span class="mathrm">)</span></div><p>is asking whether <code>a</code> is a quadratic residue. Tonelli-Shanks solves this for odd prime <code>p</code> by decomposing:</p><div class="mathblock"><i>p</i>-1=<i>q</i>2<sup><i>s</i></sup></div><p>and gradually forcing the exponent error into smaller powers of two until the square root is isolated.</p></section>
+<section class="card" id="decision-guide"><h2>Decision guide</h2><p>Use this topic when the problem statement contains clues matching the mathematical object taught here. Do not decide by keywords alone; first translate the story into equations, divisibility, remainders, primes, or counting constraints.</p><div style="overflow-x:auto;margin:10px 0"><table><thead><tr><th>Question to ask</th><th>Why it matters</th></tr></thead><tbody><tr><td>Is the problem asking for existence, construction, counting, or optimization?</td><td>The same formula may solve existence but not counting.</td></tr><tr><td>Are variables required to be integers?</td><td>Integer constraints create gcd, modulo, and divisibility conditions.</td></tr><tr><td>Can values be negative?</td><td>C++ modulo and formula bounds may change.</td></tr><tr><td>Can multiplication overflow <code>long long</code>?</td><td>Use <code>__int128</code> before taking modulo.</td></tr><tr><td>Is the modulus prime?</td><td>Prime modulus allows tools that composite modulus may not allow.</td></tr><tr><td>Are there many queries?</td><td>Precomputation may be better than per-query computation.</td></tr></tbody></table></div></section>
+<section class="card" id="problem-based-learning"><h2>Problem-based learning</h2><p>For each problem below, the goal is not only to get accepted. The goal is to identify the abstraction, write the equations, select the right invariant, and then use the template safely.</p><div style="overflow-x:auto;margin:10px 0"><table><thead><tr><th>Problem</th><th>Why it is here</th><th>VJudge</th></tr></thead><tbody><tr><td>SPOJ MOD</td><td>Practice the main modeling decision of this tutorial.</td><td><a href="https://vjudge.net/problem/SPOJ-MOD" target="_blank" rel="noopener">https://vjudge.net/problem/SPOJ-MOD</a></td></tr><tr><td>SPOJ PROOT</td><td>Practice the main modeling decision of this tutorial.</td><td><a href="https://vjudge.net/problem/SPOJ-PROOT" target="_blank" rel="noopener">https://vjudge.net/problem/SPOJ-PROOT</a></td></tr><tr><td>Library Checker discrete_logarithm_mod</td><td>Practice the main modeling decision of this tutorial.</td><td><a href="https://vjudge.net/problem/Yosupo-discrete_logarithm_mod" target="_blank" rel="noopener">https://vjudge.net/problem/Yosupo-discrete_logarithm_mod</a></td></tr><tr><td>Library Checker sqrt_mod</td><td>Practice the main modeling decision of this tutorial.</td><td><a href="https://vjudge.net/problem/Yosupo-sqrt_mod" target="_blank" rel="noopener">https://vjudge.net/problem/Yosupo-sqrt_mod</a></td></tr></tbody></table></div><h3>How to study each problem</h3><p>For every problem, write the following before coding:</p><pre class="noteblock">1. What is the mathematical object?
+2. What are the variables?
+3. What constraints are integer constraints?
+4. Which formula applies, and why has it been proved?
+5. Which edge case can break the formula?
+6. What is the maximum value, and can multiplication overflow?</pre></section>
+<section class="card" id="missing-ideas-and-extensions"><h2>Missing ideas and extensions</h2><p>The master template in this file is intentionally the main contest-ready version. After mastering it, study these extensions:</p><ul><li>randomized stress testing against brute force for small values;</li><li>overflow-safe implementations using <code>__int128</code> or arbitrary precision;</li><li>multiple-query versions using precomputation;</li><li>proof-writing practice: restate every formula from definitions;</li><li>problem-specific optimizations when constraints are much larger than the template target.</li></ul></section>
+<section class="card" id="final-summary"><h2>Final summary</h2><p>The important skill is not memorizing the final code. The important skill is knowing why each line is forced by a definition, lemma, invariant, or derived formula. When the problem changes, this understanding tells you exactly what part of the template may be reused and what part must be adapted.</p></section>
+<section class="card" id="full-derivation-repair-pass-derivations-for-powe"><h2>Full Derivation Repair Pass — Derivations for Powers, Euler, Primitive Roots, and BSGS</h2><p>This section adds the proof prerequisites that must appear before advanced modular equations.</p></section>
+<section class="card" id="a-binary-exponentiation-invariant"><h2>A. Binary exponentiation invariant</h2><p>We want to compute:</p><div class="mathblock"><i>a</i><sup><i>e</i></sup><span class="mathrm"> mod </span> <i>m</i>.</div><p>The algorithm keeps:</p><pre class="noteblock">ans
+base
+exp</pre><p>Invariant:</p><div class="mathblock"><i>a</i><i>n</i><i>s</i>&middot; <i>b</i><i>a</i><i>s</i><i>e</i><sup><i>e</i><i>x</i><i>p</i></sup>=<i>a</i><sup><i>e</i></sup></div><p>under the current modulus.</p><p>If <code>exp</code> is odd:</p><div class="mathblock"><i>b</i><i>a</i><i>s</i><i>e</i><sup><i>e</i><i>x</i><i>p</i></sup>=<i>b</i><i>a</i><i>s</i><i>e</i>&middot; <i>b</i><i>a</i><i>s</i><i>e</i><sup><i>e</i><i>x</i><i>p</i>-1</sup>.</div><p>So multiplying <code>ans</code> by <code>base</code> preserves the invariant and makes exponent even.</p><p>Then:</p><div class="mathblock"><i>b</i><i>a</i><i>s</i><i>e</i><sup>2<i>k</i></sup>=(<i>b</i><i>a</i><i>s</i><i>e</i><sup>2</sup>)<sup><i>k</i></sup>.</div><p>So we square <code>base</code> and halve <code>exp</code>.</p><p>Code:</p><div class="codecard"><div class="codelang">C++</div><pre><code>long long pow_mod(long long a, long long e, long long mod) {
+    long long ans = 1 % mod;
+    a %= mod;
+    while (e &gt; 0) {
+        if (e &amp; 1) ans = (long long)((__int128)ans * a % mod);
+        a = (long long)((__int128)a * a % mod);
+        e &gt;&gt;= 1;
+    }
+    return ans;
+}</code></pre></div></section>
+<section class="card" id="b-euler-theorem-from-permutation"><h2>B. Euler theorem from permutation</h2><p>Assume:</p><div class="mathblock"><i>g</i><i>c</i><i>d</i>(<i>a</i>,<i>m</i>)=1.</div><p>Consider all residues <span class="math"><i>r</i></span> with:</p><div class="mathblock">1&le; <i>r</i>&le; <i>m</i>,</div><p>and:</p><div class="mathblock"><i>g</i><i>c</i><i>d</i>(<i>r</i>,<i>m</i>)=1.</div><p>There are <span class="math">&phi;(<i>m</i>)</span> such residues.</p><p>Multiplying each by <span class="math"><i>a</i></span> modulo <span class="math"><i>m</i></span> permutes this set, because if:</p><div class="mathblock"><i>a</i><i>r</i><sub>1</sub>&equiv; <i>a</i><i>r</i><sub>2</sub> <span class="mathrm">(mod </span><i>m</i><span class="mathrm">)</span>,</div><p>then:</p><div class="mathblock"><i>m</i>&#8739; <i>a</i>(<i>r</i><sub>1</sub>-<i>r</i><sub>2</sub>).</div><p>Since <span class="math"><i>g</i><i>c</i><i>d</i>(<i>a</i>,<i>m</i>)=1</span>, this implies:</p><div class="mathblock"><i>m</i>&#8739;(<i>r</i><sub>1</sub>-<i>r</i><sub>2</sub>),</div><p>so:</p><div class="mathblock"><i>r</i><sub>1</sub>&equiv; <i>r</i><sub>2</sub> <span class="mathrm">(mod </span><i>m</i><span class="mathrm">)</span>.</div><p>Thus multiplication by <span class="math"><i>a</i></span> is one-to-one and therefore a permutation.</p><p>The product of all reduced residues is unchanged modulo <span class="math"><i>m</i></span>:</p><div class="mathblock">(<i>a</i> <i>r</i><sub>1</sub>)(<i>a</i> <i>r</i><sub>2</sub>)&middot;&middot;&middot;(<i>a</i> <i>r</i><sub>&phi;(<i>m</i>)</sub>)&equiv; <i>r</i><sub>1</sub><i>r</i><sub>2</sub>&middot;&middot;&middot; <i>r</i><sub>&phi;(<i>m</i>)</sub> <span class="mathrm">(mod </span><i>m</i><span class="mathrm">)</span>.</div><p>Factor:</p><div class="mathblock"><i>a</i><sup>&phi;(<i>m</i>)</sup>(<i>r</i><sub>1</sub><i>r</i><sub>2</sub>&middot;&middot;&middot; <i>r</i><sub>&phi;(<i>m</i>)</sub>)&equiv; <i>r</i><sub>1</sub><i>r</i><sub>2</sub>&middot;&middot;&middot; <i>r</i><sub>&phi;(<i>m</i>)</sub> <span class="mathrm">(mod </span><i>m</i><span class="mathrm">)</span>.</div><p>The product is coprime to <span class="math"><i>m</i></span>, so it has an inverse modulo <span class="math"><i>m</i></span>. Cancel it:</p><div class="mathblock"><i>a</i><sup>&phi;(<i>m</i>)</sup>&equiv;1 <span class="mathrm">(mod </span><i>m</i><span class="mathrm">)</span>.</div><p>For prime <span class="math"><i>p</i></span>, <span class="math">&phi;(<i>p</i>)=<i>p</i>-1</span>, so:</p><div class="mathblock"><i>a</i><sup><i>p</i>-1</sup>&equiv;1 <span class="mathrm">(mod </span><i>p</i><span class="mathrm">)</span>.</div></section>
+<section class="card" id="c-primitive-root-mental-model"><h2>C. Primitive root mental model</h2><p>For prime <span class="math"><i>p</i></span>, the nonzero residues modulo <span class="math"><i>p</i></span> form a multiplicative group of size <span class="math"><i>p</i>-1</span>.</p><p>A primitive root <span class="math"><i>g</i></span> is a number whose powers generate all nonzero residues:</p><div class="mathblock"><i>g</i><sup>0</sup>,<i>g</i><sup>1</sup>,<i>g</i><sup>2</sup>,&hellip;,<i>g</i><sup><i>p</i>-2</sup> <span class="mathrm">(mod </span><i>p</i><span class="mathrm">)</span>.</div><p>So every nonzero residue <span class="math"><i>a</i></span> can be represented as:</p><div class="mathblock"><i>a</i>&equiv; <i>g</i><sup><i>x</i></sup> <span class="mathrm">(mod </span><i>p</i><span class="mathrm">)</span>.</div><p>The exponent <span class="math"><i>x</i></span> is the discrete logarithm of <span class="math"><i>a</i></span> base <span class="math"><i>g</i></span>.</p></section>
+<section class="card" id="d-baby-step-giant-step-derivation"><h2>D. Baby-step Giant-step derivation</h2><p>We want:</p><div class="mathblock"><i>a</i><sup><i>x</i></sup>&equiv; <i>b</i> <span class="mathrm">(mod </span><i>m</i><span class="mathrm">)</span>.</div><p>Choose:</p><div class="mathblock"><i>S</i>=&lceil;<span class="sqrt"><span class="sqsign">&radic;</span><span class="sqbody"><i>m</i></span></span>&rceil;.</div><p>Write:</p><div class="mathblock"><i>x</i>=<i>i</i><i>S</i>-<i>j</i>.</div><p>Then:</p><div class="mathblock"><i>a</i><sup><i>i</i><i>S</i>-<i>j</i></sup>&equiv; <i>b</i>.</div><p>Multiply by <span class="math"><i>a</i><sup><i>j</i></sup></span>:</p><div class="mathblock"><i>a</i><sup><i>i</i><i>S</i></sup>&equiv; <i>b</i> <i>a</i><sup><i>j</i></sup> <span class="mathrm">(mod </span><i>m</i><span class="mathrm">)</span>.</div><p>So we precompute baby values:</p><div class="mathblock"><i>b</i><i>a</i><sup><i>j</i></sup> <span class="mathrm">(mod </span><i>m</i><span class="mathrm">)</span></div><p>for <span class="math">0&le; <i>j</i>&lt;<i>S</i></span>, and giant values:</p><div class="mathblock"><i>a</i><sup><i>i</i><i>S</i></sup> <span class="mathrm">(mod </span><i>m</i><span class="mathrm">)</span></div><p>for <span class="math"><i>i</i>&ge;1</span>. A match gives:</p><div class="mathblock"><i>x</i>=<i>i</i><i>S</i>-<i>j</i>.</div><p>This reduces search from <span class="math"><i>O</i>(<i>m</i>)</span> to about <span class="math"><i>O</i>(<span class="sqrt"><span class="sqsign">&radic;</span><span class="sqbody"><i>m</i></span></span>)</span>.</p></section>
+<section class="contactSection" id="contact">
+<h2>Contact Information</h2>
+<p style="margin:14px 0 10px;font-size:24px;font-weight:800;color:var(--muted)">Have questions or feedback? Reach us at:</p>
+<div class="contactInfo">
+&#128231; <a href="mailto:coach@coach-academy.net">coach@coach-academy.net</a> &mdash; Dr. Mohamed Mahmoud Abd El-Wahab (The Coach)<br/>
+&#128231; <a href="mailto:a.ashraf@coach-academy.net">a.ashraf@coach-academy.net</a> &mdash; Ashraf
+</div>
+<p style="margin-top:16px;font-size:21px;font-weight:750;color:var(--muted)">We are here to help you master number theory from first principles.</p>
+</section>
+<div class="page-footer">
+<div class="footer-brand">Coach Academy</div>
+<div class="footer-by">Prepared by The Coach (Dr. Wahab) &amp; Ashraf</div>
+<div style="font-size:15px;font-weight:700;color:var(--muted)">&copy; 2025 All rights reserved. All content is the property of Coach Academy.</div>
+</div>
+</main>
+</div><!-- end .app -->
+<div class="tooltip" id="tooltip"></div>
+<script>
+
+const $ = s => document.querySelector(s);
+const $$ = s => [...document.querySelectorAll(s)];
+const app = $('#app'), sidebar = $('#sidebar'), overlay = $('#sidebarOverlay');
+const toggle = $('#sidebarToggle');
+const themeSwitch = $('#themeSwitch');
+
+(function initTheme() {
+  const saved = localStorage.getItem('ca-theme');
+  let theme = 'light';
+  if (saved === 'dark' || saved === 'light') {
+    theme = saved;
+  } else if (window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches) {
+    theme = 'dark';
+  }
+  document.body.setAttribute('data-theme', theme);
+  themeSwitch.setAttribute('aria-checked', String(theme === 'dark'));
+})();
+
+function toggleTheme() {
+  const isDark = document.body.getAttribute('data-theme') === 'dark';
+  const next = isDark ? 'light' : 'dark';
+  document.body.setAttribute('data-theme', next);
+  themeSwitch.setAttribute('aria-checked', String(next === 'dark'));
+  localStorage.setItem('ca-theme', next);
+}
+themeSwitch.addEventListener('click', toggleTheme);
+themeSwitch.addEventListener('keydown', e => {
+  if (e.key === ' ' || e.key === 'Enter') { e.preventDefault(); toggleTheme(); }
+});
+
+function isNarrow() { return window.innerWidth <= 1400; }
+function syncSidebar(open) {
+  sidebar.classList.toggle('collapsed', !open);
+  toggle.classList.toggle('open', open);
+  toggle.setAttribute('aria-expanded', String(open));
+  if (isNarrow()) {
+    app.classList.add('sidebar-hidden');
+    overlay.classList.toggle('show', open);
+  } else {
+    app.classList.toggle('sidebar-hidden', !open);
+    overlay.classList.remove('show');
+  }
+}
+syncSidebar(!isNarrow());
+window.addEventListener('resize', () => { syncSidebar(!isNarrow()); });
+toggle.addEventListener('click', () => {
+  const opening = sidebar.classList.contains('collapsed');
+  syncSidebar(opening);
+});
+overlay.addEventListener('click', () => { syncSidebar(false); });
+document.addEventListener('keydown', e => {
+  if (e.key === 'Escape' && isNarrow() && !sidebar.classList.contains('collapsed')) {
+    syncSidebar(false);
+  }
+});
+
+const navLinks = $$('.navlink');
+const sections = $$('section[id]');
+const io = new IntersectionObserver(entries => {
+  entries.forEach(e => {
+    if (e.isIntersecting) {
+      navLinks.forEach(a => a.classList.remove('active'));
+      const a = document.querySelector(`.navlink[href="#${e.target.id}"]`);
+      if (a) a.classList.add('active');
+    }
+  });
+}, { rootMargin: '-30% 0px -60% 0px' });
+sections.forEach(s => io.observe(s));
+
+</script>
+</body>
+</html>

@@ -1,0 +1,533 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1"/>
+<title>Coach Academy — Math 06 · Probability & Expected Value</title>
+<style>
+  :root{
+    --bg:#f7f8fb; --panel:#ffffff; --panel2:#f1f4ff;
+    --text:#0b1220; --muted:#334155; --border:#d6d9e6;
+    --accent:#1e40af; --accent2:#2563eb;
+    --good:#0f766e; --warn:#b45309; --bad:#b91c1c;
+    --codebg:#0b1220; --codetext:#e5e7eb;
+    --shadow:0 12px 30px rgba(2,6,23,.12);
+    --chip:#e8edff; --link:#1d4ed8;
+    --focus:0 0 0 6px rgba(37,99,235,.22);
+    --fs-base:26px; --fs-sm:22px;
+    --fs-h1:54px; --fs-h2:38px; --fs-h3:30px;
+    --radius:18px;
+    --hl-node: rgba(37,99,235,.30);
+    --hl-edge: rgba(180,83,9,.30);
+    --hl-cell: rgba(15,118,110,.30);
+  }
+  [data-theme="dark"]{
+    --bg:#070a12; --panel:#0c1220; --panel2:#0b162f;
+    --text:#f1f5ff; --muted:#cbd5ff; --border:#24304c;
+    --accent:#7aa2ff; --accent2:#4f8cff;
+    --good:#34d399; --warn:#fbbf24; --bad:#fb7185;
+    --codebg:#050812; --codetext:#e5e7eb;
+    --shadow:0 18px 40px rgba(0,0,0,.5);
+    --chip:#0f2347; --link:#93c5fd;
+    --focus:0 0 0 6px rgba(99,102,241,.28);
+    --hl-node: rgba(79,140,255,.25);
+    --hl-edge: rgba(251,191,36,.25);
+    --hl-cell: rgba(52,211,153,.20);
+  }
+  *{box-sizing:border-box} html,body{height:100%}
+  body{margin:0;font-family:system-ui,-apple-system,Segoe UI,Roboto,Arial,sans-serif;font-size:var(--fs-base);line-height:1.35;background:var(--bg);color:var(--text);}
+  a{color:var(--link);text-decoration:none} a:hover{text-decoration:underline}
+  .app{display:grid;grid-template-columns:420px 1fr;height:100vh;}
+  .sidebar{background:linear-gradient(180deg,var(--panel2),var(--panel));border-right:3px solid var(--border);padding:22px 18px;overflow:auto;transition:transform .45s cubic-bezier(.4,0,.2,1), opacity .35s ease;z-index:150;}
+  .content{overflow:auto;padding:26px 30px 90px;}
+  .brand{display:flex;align-items:center;gap:14px;padding:10px 10px 18px;border-bottom:3px solid var(--border);position:sticky;top:0;background:linear-gradient(180deg,var(--panel2),var(--panel));z-index:5;}
+  .logoBox{width:72px;height:72px;border-radius:18px;background:#0B2D72;box-shadow:var(--shadow);border:2px solid rgba(255,255,255,.18);display:flex;align-items:center;justify-content:center;color:white;font-weight:900;font-size:28px;flex:0 0 auto;user-select:none;overflow:hidden;padding:0;}
+  .brandTitle{display:flex;flex-direction:column;gap:4px;min-width:0;}
+  .brandTitle .t1{font-weight:900;font-size:30px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+  .brandTitle .t2{font-size:var(--fs-sm);color:var(--muted);font-weight:700;}
+  .by-line{font-size:15px; font-weight:800; color:var(--muted);margin-top:2px; letter-spacing:.03em;}
+  .nav{padding:14px 6px 0;}
+  .nav .groupTitle{font-weight:900;color:var(--muted);margin:16px 8px 10px;text-transform:uppercase;letter-spacing:.06em;font-size:18px;}
+  .nav a{display:block;padding:12px 14px;border-radius:14px;border:2px solid transparent;font-weight:800;color:var(--text);margin:6px 6px;background:rgba(0,0,0,0);}
+  .nav a small{display:block;font-weight:700;color:var(--muted);font-size:18px;margin-top:2px;}
+  .nav a.active{border-color:rgba(37,99,235,.35);background:rgba(37,99,235,.10);box-shadow:0 8px 18px rgba(37,99,235,.12);}
+  .sub{margin-left:18px;border-left:3px dashed rgba(37,99,235,.35);padding-left:8px;}
+  .sub a{font-weight:800;font-size:22px;padding:10px 12px;}
+  .topbar{display:flex;align-items:center;justify-content:space-between;gap:18px;flex-wrap:wrap;margin-bottom:18px;}
+  h1{margin:4px 0 0;font-size:var(--fs-h1);letter-spacing:-.02em;line-height:1.05;}
+  .subtitle{color:var(--muted);font-weight:750;font-size:24px;margin-top:8px;max-width:1200px;}
+  .btnRow{display:flex;align-items:center;gap:12px;flex-wrap:wrap;}
+  .btn{border:3px solid var(--border);background:var(--panel);color:var(--text);padding:14px 18px;border-radius:16px;font-weight:900;cursor:pointer;font-size:22px;box-shadow:0 10px 22px rgba(2,6,23,.08);user-select:none;}
+  .pill{display:inline-flex;align-items:center;gap:10px;border:3px solid var(--border);background:var(--panel);padding:10px 14px;border-radius:999px;font-weight:900;font-size:20px;}
+  .switch{width:72px;height:40px;border-radius:999px;border:3px solid var(--border);background:var(--panel2);position:relative;cursor:pointer;flex:0 0 auto;outline:none;}
+  .switch:focus-visible{box-shadow:var(--focus);}
+  .switch::after{content:"";position:absolute;top:4px;left:4px;width:28px;height:28px;border-radius:50%;background:linear-gradient(180deg,var(--accent2),var(--accent));transition:all .2s ease;box-shadow:0 10px 22px rgba(37,99,235,.22);}
+  [data-theme="dark"] .switch::after{left:36px;}
+  .card{background:var(--panel);border:3px solid var(--border);border-radius:var(--radius);padding:18px 18px 16px;box-shadow:var(--shadow);margin:18px 0;}
+  .card h2{margin:0 0 10px;font-size:var(--fs-h2);letter-spacing:-.02em;}
+  .card h3{margin:18px 0 10px;font-size:var(--fs-h3);letter-spacing:-.01em;}
+  .grid2{display:grid;grid-template-columns:1fr 1fr;gap:18px;}
+  .grid3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:18px;}
+  @media(max-width:1400px){.app{grid-template-columns:1fr}.grid2,.grid3{grid-template-columns:1fr}}
+  .note{color:var(--muted);font-weight:750;font-size:22px;}
+  .chips{display:flex;flex-wrap:wrap;gap:10px;margin:10px 0 0;}
+  .chip{background:var(--chip);border:2px solid rgba(37,99,235,.18);padding:8px 12px;border-radius:999px;font-weight:900;font-size:18px;}
+  .chip.good{background:rgba(15,118,110,.12);border-color:rgba(15,118,110,.30);color:var(--good);}
+  .chip.warn{background:rgba(180,83,9,.12);border-color:rgba(180,83,9,.30);color:var(--warn);}
+  .chip.bad{background:rgba(185,28,28,.12);border-color:rgba(185,28,28,.30);color:var(--bad);}
+  details{border-radius:var(--radius);border:3px solid var(--border);background:var(--panel);box-shadow:var(--shadow);margin:18px 0;overflow:hidden;}
+  summary{list-style:none;cursor:pointer;padding:16px 18px;font-weight:950;font-size:28px;display:flex;align-items:center;justify-content:space-between;gap:16px;background:linear-gradient(180deg,rgba(37,99,235,.10),rgba(37,99,235,.02));}
+  summary::-webkit-details-marker{display:none}
+  summary .rightHint{font-size:20px;color:var(--muted);font-weight:850;}
+  .detailsBody{padding:16px 18px 18px;}
+  pre{margin:12px 0 0;background:var(--codebg);color:var(--codetext);border-radius:18px;padding:16px;overflow:auto;border:2px solid rgba(255,255,255,.10);font-size:19px;line-height:1.5;}
+  code{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace}
+  .inlineCode{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;background:var(--panel2);border:2px solid var(--border);border-radius:8px;padding:2px 8px;font-size:22px;font-weight:900;}
+  .diagramWrap{border-radius:18px;border:3px solid var(--border);background:linear-gradient(180deg,rgba(37,99,235,.06),rgba(0,0,0,0));padding:14px;}
+  .diagramHeader{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-bottom:10px;}
+  .diagramTitle{font-weight:950;font-size:24px;}
+  svg.graphsvg{width:100%;height:440px;border-radius:16px;background:rgba(0,0,0,0);color:var(--accent2);}
+  table{width:100%;border-collapse:separate;border-spacing:0;overflow:hidden;border-radius:18px;border:3px solid var(--border);margin-top:10px;font-weight:850;font-size:20px;}
+  th,td{padding:11px 12px;border-bottom:2px solid var(--border);vertical-align:top;}
+  th{background:rgba(37,99,235,.10);font-weight:950;}
+  tr:last-child td{border-bottom:none}
+  section{scroll-margin-top:16px}
+  .sidebar-toggle{position:fixed; top:18px; left:18px; z-index:200; width:48px; height:48px; border-radius:12px; border:2.5px solid var(--border); background:var(--panel); color:var(--text); display:flex; align-items:center; justify-content:center; cursor:pointer; box-shadow:0 4px 16px rgba(0,0,0,.12); transition:all .35s cubic-bezier(.4,0,.2,1); user-select:none; padding:0;}
+  .sidebar-toggle:hover{background:linear-gradient(135deg,var(--accent2),var(--accent));color:white;border-color:rgba(255,255,255,.2);box-shadow:0 6px 24px rgba(37,99,235,.3);transform:scale(1.06);}
+  .burger-icon{width:22px; height:16px; position:relative;display:flex; flex-direction:column; justify-content:space-between;}
+  .burger-icon span{display:block; height:2.5px; width:100%; background:currentColor; border-radius:2px; transition:all .35s cubic-bezier(.4,0,.2,1); transform-origin:center;}
+  .sidebar-toggle.open .burger-icon span:nth-child(1){transform:translateY(6.75px) rotate(45deg);}
+  .sidebar-toggle.open .burger-icon span:nth-child(2){opacity:0; transform:scaleX(0);}
+  .sidebar-toggle.open .burger-icon span:nth-child(3){transform:translateY(-6.75px) rotate(-45deg);}
+  .sidebar.collapsed{transform:translateX(-100%);opacity:0;pointer-events:none;}
+  .sidebar-overlay{position:fixed; inset:0; z-index:140;background:rgba(0,0,0,.35);backdrop-filter:blur(3px);opacity:0; pointer-events:none;transition:opacity .35s ease;}
+  .sidebar-overlay.show{opacity:1; pointer-events:auto;}
+  .app.sidebar-hidden{grid-template-columns:1fr !important;}
+  .app.sidebar-hidden .sidebar{position:fixed; top:0; left:0; bottom:0; width:420px;border-right:3px solid var(--border);}
+  .app.sidebar-hidden .sidebar:not(.collapsed){transform:translateX(0); opacity:1; pointer-events:auto;box-shadow:20px 0 60px rgba(0,0,0,.35);}
+  .app.sidebar-hidden .content{padding-top:80px;}
+  .sidebar-footer{margin-top:20px;padding-top:16px;border-top:3px solid var(--border);text-align:center;}
+  .sidebar-footer .sf-text{font-size:14px;font-weight:800;color:var(--muted);line-height:1.4;}
+  .statusPanel{border:3px solid var(--border);border-radius:16px;padding:14px 16px;background:linear-gradient(180deg,rgba(37,99,235,.06),rgba(0,0,0,0));font-weight:850;}
+  .callout{border-left:6px solid var(--accent2);background:rgba(37,99,235,.06);padding:12px 16px;border-radius:0 12px 12px 0;margin:14px 0;font-weight:800;}
+  .callout.good{border-left-color:var(--good);background:rgba(15,118,110,.07);}
+  .callout.warn{border-left-color:var(--warn);background:rgba(180,83,9,.07);}
+  .callout.bad{border-left-color:var(--bad);background:rgba(185,28,28,.07);}
+  .twoCol{display:grid;grid-template-columns:1.1fr 1fr;gap:18px;}
+  @media(max-width:1400px){.twoCol{grid-template-columns:1fr;}}
+  ul.checklist{list-style:none;padding:0;margin:0;}
+  ul.checklist li{padding:10px 12px;border-radius:12px;margin:6px 0;background:var(--panel2);border:2px solid var(--border);font-weight:800;}
+  ul.checklist li::before{content:"✓ ";color:var(--good);font-weight:950;margin-right:4px;}
+  .lineExp{display:grid;grid-template-columns:60px 1.4fr 2fr;gap:0;border:3px solid var(--border);border-radius:16px;overflow:hidden;margin-top:12px;font-size:18px;}
+  .lineExp > div{padding:10px 12px;border-bottom:2px solid var(--border);}
+  .lineExp .lh{background:rgba(37,99,235,.10);font-weight:950;}
+  .lineExp .lineNo{background:var(--codebg);color:var(--codetext);font-family:ui-monospace,monospace;font-weight:900;text-align:center;}
+  .lineExp .lineCode{background:var(--panel2);font-family:ui-monospace,monospace;font-weight:850;}
+  .lineExp .lineExpl{background:var(--panel);font-weight:750;}
+  .lineExp > div:last-child, .lineExp > div:nth-last-child(2), .lineExp > div:nth-last-child(3){border-bottom:none;}
+  .miniBtn{border:3px solid var(--border);background:var(--panel);color:var(--text);padding:8px 14px;border-radius:12px;font-weight:950;cursor:pointer;font-size:18px;user-select:none;}
+  .miniBtn.active{background:linear-gradient(180deg,var(--accent2),var(--accent));color:white;border-color:rgba(255,255,255,.18);}
+  .contactBlock{margin-top:24px;padding:22px 20px;border-top:3px solid var(--border);text-align:center;}
+  .contactBlock .cb-brand{font-weight:950;font-size:24px;color:var(--accent2);margin-bottom:6px;}
+  .contactBlock .cb-by{font-weight:850;font-size:19px;color:var(--muted);margin-bottom:10px;}
+  .contactBlock .cb-mail{font-size:18px;font-weight:850;margin:4px 0;}
+  .contactBlock .cb-note{font-size:16px;font-weight:750;color:var(--muted);margin-top:8px;}
+</style>
+<style>
+.mathfig{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;white-space:pre;overflow-x:auto;
+  background:var(--panel2);border:2px solid var(--border);border-left:6px solid var(--accent2);
+  border-radius:0 12px 12px 0;padding:12px 16px;margin:14px 0;font-size:18px;line-height:1.5;color:var(--text);}
+.figcap{font-size:15px;font-weight:800;color:var(--muted);margin:-6px 0 14px 2px;}
+.ix{border:3px solid var(--border);border-radius:16px;background:linear-gradient(180deg,rgba(37,99,235,.06),rgba(0,0,0,0));padding:16px;margin:16px 0;}
+.ix h4{margin:0 0 10px;font-size:22px;font-weight:950;color:var(--accent);}
+.ix .row{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin:8px 0;}
+.ix button{font:inherit;font-weight:800;cursor:pointer;border:2px solid var(--border);border-radius:10px;
+  background:var(--panel);color:var(--text);padding:8px 14px;transition:all .15s;}
+.ix button:hover{background:linear-gradient(135deg,var(--accent2),var(--accent));color:#fff;border-color:transparent;}
+.ix input[type=number],.ix input[type=text]{font:inherit;width:88px;padding:6px 8px;border:2px solid var(--border);
+  border-radius:8px;background:var(--panel);color:var(--text);}
+.ix .out{font-family:ui-monospace,Consolas,monospace;font-size:18px;font-weight:800;background:var(--panel2);
+  border:2px solid var(--border);border-radius:10px;padding:10px 14px;margin-top:8px;white-space:pre-wrap;}
+.ix .hint{font-size:15px;color:var(--muted);font-weight:700;}
+</style>
+</head>
+<body data-theme="light">
+
+<svg width="0" height="0" style="position:absolute;left:-9999px;top:-9999px;overflow:hidden" aria-hidden="true" focusable="false">
+  <defs><marker id="arrow1" markerWidth="14" markerHeight="14" refX="10" refY="5" orient="auto" markerUnits="strokeWidth">
+    <path d="M0,0 L10,5 L0,10 z" fill="currentColor"></path></marker></defs>
+</svg>
+
+<button aria-label="Toggle sidebar" aria-controls="sidebar" aria-expanded="true" class="sidebar-toggle" id="sidebarToggle" title="Toggle Menu">
+  <div class="burger-icon"><span></span><span></span><span></span></div>
+</button>
+<div class="sidebar-overlay" id="sidebarOverlay"></div>
+<div class="app" id="app">
+<aside class="sidebar" id="sidebar">
+  <div class="brand">
+    <div class="logoBox">🎲</div>
+    <div class="brandTitle">
+      <div class="t1">Coach Academy</div>
+      <div class="t2">Math 06 · Probability &amp; Expected Value</div>
+      <div class="by-line">Prepared by The Coach (Dr. Wahab) &amp; Ashraf</div>
+    </div>
+  </div>
+<nav class="nav">
+<div class="groupTitle">Foundations</div>
+<a href="#overview" id="nav-overview">Overview</a>
+<a href="#problem-definition" id="nav-problem-definition">Problem definition</a>
+<a href="#intuition-from-zero" id="nav-intuition-from-zero">Intuition from zero</a>
+<a href="#visual-mental-model" id="nav-visual-mental-model">Visual mental model</a>
+<a href="#abstraction" id="nav-abstraction">Abstraction</a>
+<a href="#key-observations" id="nav-key-observations">Key observations</a>
+<div class="groupTitle">Method &amp; Proof</div>
+<a href="#invariants" id="nav-invariants">Invariants</a>
+<a href="#master-template-expected-substring-occurrence" id="nav-master-template-expected-substring-occurrence">Master template — expected substring occurrence time</a>
+<a href="#simple-expected-value-dp-template" id="nav-simple-expected-value-dp-template">Simple expected-value DP template</a>
+<a href="#proof-of-expectation-equation" id="nav-proof-of-expectation-equation">Proof of expectation equation</a>
+<a href="#proof-of-kmp-state-sufficiency" id="nav-proof-of-kmp-state-sufficiency">Proof of KMP state sufficiency</a>
+<a href="#worked-example" id="nav-worked-example">Worked example</a>
+<div class="groupTitle">Implementation</div>
+<a href="#probability-vs-expectation" id="nav-probability-vs-expectation">Probability vs expectation</a>
+<a href="#when-not-to-use-linearity-blindly" id="nav-when-not-to-use-linearity-blindly">When NOT to use linearity blindly</a>
+<a href="#edge-case-audit" id="nav-edge-case-audit">Edge-case audit</a>
+<a href="#modular-expected-value" id="nav-modular-expected-value">Modular expected value</a>
+<a href="#worked-problem-expected-dice-throws-to-reach-n" id="nav-worked-problem-expected-dice-throws-to-reach-n">Worked problem — expected dice throws to reach N</a>
+<a href="#worked-problem-cyclic-expectation" id="nav-worked-problem-cyclic-expectation">Worked problem — cyclic expectation</a>
+<div class="groupTitle">Practice &amp; Reference</div>
+<a href="#recognition-rules" id="nav-recognition-rules">Recognition rules</a>
+<a href="#practice-pack" id="nav-practice-pack">Practice pack</a>
+<a href="#final-summary" id="nav-final-summary">Final summary</a>
+<a href="#decision-recognition-guide" id="nav-decision-recognition-guide">Decision &amp; Recognition Guide</a>
+<a href="#final-summary-2" id="nav-final-summary-2">Final Summary</a>
+<a href="#contact" id="nav-contact">Footer / Contact</a>
+</nav>
+  <div class="sidebar-footer">
+    <div style="width:44px;height:44px;border-radius:12px;margin:0 auto 8px;background:#0B2D72;border:2px solid rgba(255,255,255,.18);display:flex;align-items:center;justify-content:center;font-size:24px;">🎲</div>
+    <div class="sf-text">Coach Academy · Math 06 · Probability &amp; Expected Value<br/>Prepared by The Coach (Dr. Wahab) &amp; Ashraf</div>
+    <div style="margin-top:8px;display:flex;flex-direction:column;gap:4px;">
+      <a href="mailto:coach@coach-academy.net" style="color:var(--accent2);font-weight:800;font-size:13px;text-decoration:none;display:block;">coach@coach-academy.net</a>
+      <a href="mailto:a.ashraf@coach-academy.net" style="color:var(--accent2);font-weight:800;font-size:13px;text-decoration:none;display:block;">a.ashraf@coach-academy.net</a>
+    </div>
+  </div>
+</aside>
+
+<main class="content">
+  <div class="topbar">
+    <div style="display:flex;align-items:center;gap:18px;">
+      <div style="width:64px;height:64px;border-radius:16px;background:#0B2D72;box-shadow:var(--shadow);border:2px solid rgba(255,255,255,.18);display:flex;align-items:center;justify-content:center;flex:0 0 auto;">
+        <span style="font-size:34px;line-height:1;">🎲</span>
+      </div>
+      <div>
+        <div style="font-size:15px;font-weight:900;color:var(--muted);text-transform:uppercase;letter-spacing:.07em;margin-bottom:2px;">Coach Academy · Math Miscellaneous · Probability</div>
+        <h1>Math 06 — Probability &amp; Expected Value</h1>
+        <div class="subtitle">Expectation is a weighted average. Linearity lets you add expectations even when events overlap, and self-recursion turns &ldquo;expected steps&rdquo; into a tiny equation.</div>
+      </div>
+    </div>
+    <div class="btnRow">
+      <label class="pill"><span style="font-size:20px">🌙</span>
+        <div class="switch" id="themeSwitch" role="switch" aria-checked="false" aria-label="Toggle dark mode" tabindex="0" title="Toggle dark mode"></div>
+      </label>
+    </div>
+  </div>
+
+<section class="card" id="overview"><h2>Overview</h2><div class="callout"><b>No math background needed.</b> Probability of an event = (favourable outcomes) / (all outcomes). Expectation = the long-run average value. The single most useful fact in this lesson is that expectations <b>add</b>, even when the events are tangled together.</div><p>Topics covered:</p><ul><li><b>Probabilities and Expected Values</b> — A tier</li><li><b>Expected Occurrence Time as Substring</b> — A tier</li></ul><p>The extracted sources for this category are mostly articles, not clean C++ templates. Therefore the tutorial builds a reusable CP template from the article logic and from the linear-equation template style used in the linear algebra category.</p></section>
+<section class="card" id="problem-definition"><h2>Problem definition</h2><p>Probability asks:</p><pre class="mathfig">How likely is an event?</pre><p>Expected value asks:</p><pre class="mathfig">What is the average result if the experiment is repeated many times?</pre><p>CP forms:</p><ul><li>expected number of steps until absorption;</li><li>expected score after random process;</li><li>probability of reaching a state;</li><li>expected waiting time until a pattern appears;</li><li>expected value over all random choices;</li><li>Markov chain equations.</li></ul></section>
+<section class="card" id="intuition-from-zero"><h2>Intuition from zero</h2><p>If a fair die is rolled, expected value is:</p><pre class="mathfig">(1 + 2 + 3 + 4 + 5 + 6) / 6 = 3.5</pre><p>This does not mean we will roll 3.5. It means long-run average.</p><p>For random processes, we often define:</p><pre class="mathfig">E[state] = expected remaining cost from this state</pre><p>Then write one equation per state.</p><div class="diagramWrap"><div class="diagramHeader"><div class="diagramTitle">Diagram &middot; Probability tree: multiply along, add across</div></div>
+<svg class="graphsvg" viewBox="0 0 760 420" preserveAspectRatio="xMidYMid meet">
+<text x="120" y="60" font-size="18" font-weight="900" fill="var(--muted)">Each flip splits the world in half; probabilities multiply along a path.</text>
+<circle cx="150" cy="210" r="10" fill="var(--accent2)"/>
+<line x1="160" y1="205" x2="330" y2="130" stroke="var(--good)" stroke-width="2.5"/><text x="220" y="150" font-size="15" font-weight="800" fill="var(--good)">H (1/2)</text>
+<line x1="160" y1="215" x2="330" y2="290" stroke="var(--bad)" stroke-width="2.5"/><text x="220" y="290" font-size="15" font-weight="800" fill="var(--bad)">T (1/2)</text>
+<circle cx="350" cy="130" r="9" fill="var(--good)"/><circle cx="350" cy="290" r="9" fill="var(--bad)"/>
+<line x1="360" y1="125" x2="520" y2="90" stroke="var(--muted)" stroke-width="2"/><line x1="360" y1="135" x2="520" y2="180" stroke="var(--muted)" stroke-width="2"/>
+<text x="540" y="95" font-size="15" font-weight="800" fill="var(--muted)">HH (1/4)</text><text x="540" y="185" font-size="15" font-weight="800" fill="var(--muted)">HT (1/4)</text>
+<text x="120" y="395" font-size="15" font-weight="800" fill="var(--accent2)">Expectation = sum of (value &times; probability) over the leaves.</text>
+</svg></div></section>
+<section class="card" id="visual-mental-model"><h2>Visual mental model</h2><p>Imagine standing on a node in a directed graph. Each outgoing edge has probability.</p><pre class="mathfig">state u
+  -&gt; v with probability 0.3
+  -&gt; w with probability 0.7</pre><p>If every move costs 1 step:</p><pre class="mathfig">E[u] = 1 + 0.3 E[v] + 0.7 E[w]</pre><p>The <span class="inlineCode">1</span> is the step you just spent. The weighted sum is the future expectation.</p></section>
+<section class="card" id="abstraction"><h2>Abstraction</h2><p>For expectation DP:</p><pre class="mathfig">E[u] = immediate_cost + sum(prob(u,v) * E[v])</pre><p>If transitions go only to “smaller” or already-known states, compute by DP.</p><p>If transitions form cycles, move terms to the left and solve a linear system:</p><pre class="mathfig">E[u] - sum(prob(u,v)E[v]) = immediate_cost</pre><div class="ix"><h4>Try it: expectation by simulation</h4><div class="row">flips: <input id="cN" type="number" value="2000"> <button onclick="cGo()">flip & average heads</button></div><div class="out" id="cOut"></div><div class="hint">Empirical average of a fair coin approaches the true expectation 0.5 as flips grow (linearity + law of large numbers).</div></div></section>
+<section class="card" id="key-observations"><h2>Key observations</h2><h3>Observation 1 — expectation is linear</h3><p>Always true:</p><pre class="mathfig">E[X + Y] = E[X] + E[Y]</pre><p>Even if <span class="inlineCode">X</span> and <span class="inlineCode">Y</span> are dependent.</p><p>This is one of the most powerful CP facts.</p><h3>Observation 2 — expected steps equations are local</h3><p>To compute expected remaining time from a state, only one step and next states matter.</p><h3>Observation 3 — absorbing states have expectation zero</h3><p>If the process is already finished:</p><pre class="mathfig">E[terminal] = 0</pre><h3>Observation 4 — pattern waiting time is state-based</h3><p>For waiting until a substring appears, the state is not the whole generated string. It is:</p><pre class="mathfig">length of longest prefix of pattern that is currently a suffix</pre><p>This is exactly KMP automaton state.</p></section>
+<section class="card" id="invariants"><h2>Invariants</h2><p>For expectation equations:</p><ol><li><span class="inlineCode">E[u]</span> always means expected remaining cost from state <span class="inlineCode">u</span>.</li><li>Every transition contributes probability times next expectation.</li><li>Probabilities from a state sum to 1.</li><li>Terminal states have expectation 0.</li></ol><p>For substring waiting time:</p><ol><li>state <span class="inlineCode">k</span> means the last generated characters match pattern prefix length <span class="inlineCode">k</span>;</li><li>after adding a character, KMP transition gives the new valid state;</li><li>reaching state <span class="inlineCode">m</span> means the pattern appeared, so expectation is 0.</li></ol></section>
+<section class="card" id="master-template-expected-substring-occurrence"><h2>Master template — expected substring occurrence time</h2><p>Problem: alphabet size <span class="inlineCode">A</span>, pattern <span class="inlineCode">p</span>. Each character is chosen uniformly from the alphabet. Find expected number of characters generated until <span class="inlineCode">p</span> first appears.</p><pre><code>#include &lt;bits/stdc++.h&gt;
+using namespace std;
+
+// Expected waiting time until a random string over alphabet size A
+// first contains pattern p as a substring.
+// Assumes each character is equally likely.
+// Uses KMP automaton states: state = length of longest matched prefix.
+
+vector&lt;int&gt; prefix_function(const string&amp; s) {
+    int n = (int)s.size();
+    vector&lt;int&gt; pi(n);
+    for (int i = 1; i &lt; n; i++) {
+        int j = pi[i - 1];
+        while (j &gt; 0 &amp;&amp; s[i] != s[j]) j = pi[j - 1];
+        if (s[i] == s[j]) j++;
+        pi[i] = j;
+    }
+    return pi;
+}
+
+vector&lt;vector&lt;double&gt;&gt; build_linear_system(const string&amp; p, int A) {
+    int m = (int)p.size();
+    vector&lt;int&gt; pi = prefix_function(p);
+    vector&lt;vector&lt;double&gt;&gt; mat(m, vector&lt;double&gt;(m + 1, 0.0));
+
+    for (int state = 0; state &lt; m; state++) {
+        // E[state] = 1 + average(E[next]) over all characters
+        mat[state][state] = 1.0;
+        mat[state][m] = 1.0;
+
+        for (int ch = 0; ch &lt; A; ch++) {
+            char c = char('a' + ch);
+            int j = state;
+            while (j &gt; 0 &amp;&amp; p[j] != c) j = pi[j - 1];
+            if (p[j] == c) j++;
+
+            if (j == m) {
+                // terminal state has expectation 0, so add nothing
+            } else {
+                mat[state][j] -= 1.0 / A;
+            }
+        }
+    }
+    return mat;
+}
+
+vector&lt;double&gt; gauss(vector&lt;vector&lt;double&gt;&gt; a) {
+    const double EPS = 1e-12;
+    int n = a.size(), m = a[0].size() - 1;
+    vector&lt;int&gt; where(m, -1);
+
+    for (int col = 0, row = 0; col &lt; m &amp;&amp; row &lt; n; col++) {
+        int sel = row;
+        for (int i = row; i &lt; n; i++) {
+            if (fabs(a[i][col]) &gt; fabs(a[sel][col])) sel = i;
+        }
+        if (fabs(a[sel][col]) &lt; EPS) continue;
+        swap(a[sel], a[row]);
+        where[col] = row;
+
+        double div = a[row][col];
+        for (int j = col; j &lt;= m; j++) a[row][j] /= div;
+
+        for (int i = 0; i &lt; n; i++) if (i != row) {
+            double factor = a[i][col];
+            for (int j = col; j &lt;= m; j++) a[i][j] -= factor * a[row][j];
+        }
+        row++;
+    }
+
+    vector&lt;double&gt; ans(m, 0.0);
+    for (int i = 0; i &lt; m; i++) {
+        if (where[i] != -1) ans[i] = a[where[i]][m];
+    }
+    return ans;
+}
+
+int main() {
+    ios::sync_with_stdio(false);
+    cin.tie(nullptr);
+
+    string pattern;
+    int alphabet_size;
+    cin &gt;&gt; pattern &gt;&gt; alphabet_size;
+
+    auto system = build_linear_system(pattern, alphabet_size);
+    auto E = gauss(system);
+    cout &lt;&lt; fixed &lt;&lt; setprecision(10) &lt;&lt; E[0] &lt;&lt; '\n';
+    return 0;
+}</code></pre><h3>Explanation</h3><pre><code>prefix_function(pattern)</code></pre><p>Builds KMP fallback links. If current match fails, fallback to the longest smaller prefix that is also a suffix.</p><pre><code>state = length of matched prefix</code></pre><p>If state is <span class="inlineCode">3</span>, then the current generated suffix equals <span class="inlineCode">p[0..2]</span>.</p><pre><code>E[state] = 1 + average(E[next_state])</code></pre><p>Each generated character costs one step.</p><pre><code>if (j == m) add nothing</code></pre><p>When the full pattern is matched, process ends and future expectation is zero.</p></section>
+<section class="card" id="simple-expected-value-dp-template"><h2>Simple expected-value DP template</h2><p>Use this when transitions are acyclic or can be processed in reverse topological order.</p><pre><code>vector&lt;double&gt; E(n, 0.0);
+for (int u = n - 1; u &gt;= 0; u--) {
+    if (terminal[u]) {
+        E[u] = 0;
+    } else {
+        E[u] = cost[u];
+        for (auto [v, p] : transitions[u]) {
+            E[u] += p * E[v];
+        }
+    }
+}</code></pre><p>If the transition graph has cycles, this loop is usually invalid. Use equations.</p></section>
+<section class="card" id="proof-of-expectation-equation"><h2>Proof of expectation equation</h2><p>Suppose from state <span class="inlineCode">u</span>, the next state is random. Let <span class="inlineCode">X</span> be remaining cost from <span class="inlineCode">u</span>.</p><p>One step is paid immediately, then remaining cost depends on next state:</p><pre class="mathfig">X = 1 + X_next</pre><p>Take expectation:</p><pre class="mathfig">E[X] = E[1 + X_next]
+     = 1 + E[X_next]</pre><p>By conditioning on next state:</p><pre class="mathfig">E[X_next] = sum P(u-&gt;v) E[v]</pre><p>Therefore:</p><pre class="mathfig">E[u] = 1 + sum P(u-&gt;v)E[v]</pre></section>
+<section class="card" id="proof-of-kmp-state-sufficiency"><h2>Proof of KMP state sufficiency</h2><p>To know future progress toward the pattern, we do not need the whole string. We only need the longest suffix of the generated string that is also a prefix of the pattern.</p><p>Why? Any future occurrence must extend some suffix of what we currently have. If a suffix is not a prefix of the pattern, it cannot be useful as the beginning of a future match.</p><p>KMP prefix links keep exactly this best useful suffix. Therefore the Markov state is sufficient.</p></section>
+<section class="card" id="worked-example"><h2>Worked example</h2><p>Pattern:</p><pre class="mathfig">HH</pre><p>Fair coin alphabet size 2.</p><p>States:</p><pre class="mathfig">0: no useful suffix
+1: suffix H matched
+2: full HH matched, terminal</pre><p>Equations:</p><p>From state 0:</p><pre class="mathfig">E0 = 1 + 1/2 E1 + 1/2 E0</pre><p>From state 1:</p><pre class="mathfig">E1 = 1 + 1/2 * 0 + 1/2 E0</pre><p>Solve:</p><pre class="mathfig">E0 = 6</pre><p>So expected flips to see <span class="inlineCode">HH</span> is 6.</p></section>
+<section class="card" id="probability-vs-expectation"><h2>Probability vs expectation</h2><table><thead><tr><th>Question</th><th>Usually use</th></tr></thead><tbody><tr><td>probability of reaching target</td><td>probability DP / linear equations</td></tr><tr><td>expected steps to target</td><td>expectation DP / linear equations</td></tr><tr><td>expected count of events</td><td>linearity of expectation</td></tr><tr><td>distribution of result</td><td>DP over probabilities</td></tr><tr><td>expected maximum/minimum</td><td>often transform with indicators or states</td></tr></tbody></table></section>
+<section class="card" id="when-not-to-use-linearity-blindly"><h2>When NOT to use linearity blindly</h2><p>Linearity of expectation works without independence, but product of expectations does not:</p><pre class="mathfig">E[XY] != E[X]E[Y]</pre><p>unless independence or special conditions hold.</p><p>Do not multiply expectations just because variables look separate.</p></section>
+<section class="card" id="edge-case-audit"><h2>Edge-case audit</h2><ul><li>Probabilities must sum to 1 for each random state.</li><li>Terminal expectation is 0, not 1.</li><li>If process may never terminate with positive probability, expectation may be infinite.</li><li>For modular probability, use modular inverses.</li><li>For floating probability, choose precision carefully.</li><li>For substring patterns, overlapping matters: <span class="inlineCode">HHH</span> after seeing <span class="inlineCode">HH</span> and failing/succeeding requires KMP fallback.</li><li>Pattern length 1 is valid.</li><li>Alphabet must include pattern characters; otherwise expectation may be infinite.</li></ul></section>
+<section class="card" id="modular-expected-value"><h2>Modular expected value</h2><p>When answers are required modulo prime <span class="inlineCode">MOD</span>, probability <span class="inlineCode">a/b</span> becomes:</p><pre class="mathfig">a * inverse(b) mod MOD</pre><p>The equation form remains identical:</p><pre class="mathfig">E[u] - sum(p * E[v]) = cost</pre><p>Then solve using modular Gaussian elimination from Tutorial 01.</p></section>
+<section class="card" id="worked-problem-expected-dice-throws-to-reach-n"><h2>Worked problem — expected dice throws to reach N</h2><p>Problem story: from cell <span class="inlineCode">i</span>, roll a die and move by 1..6. Find expected throws to reach or pass <span class="inlineCode">N</span>.</p><h3>Abstraction</h3><pre class="mathfig">E[i] = 1 + average(E[i+1], ..., E[i+6])
+E[i] = 0 for i &gt;= N</pre><h3>Full code</h3><pre><code>#include &lt;bits/stdc++.h&gt;
+using namespace std;
+
+int main() {
+    ios::sync_with_stdio(false);
+    cin.tie(nullptr);
+
+    int N;
+    cin &gt;&gt; N;
+    vector&lt;double&gt; E(N + 7, 0.0);
+
+    for (int i = N - 1; i &gt;= 0; i--) {
+        E[i] = 1.0;
+        for (int d = 1; d &lt;= 6; d++) {
+            E[i] += E[i + d] / 6.0;
+        }
+    }
+
+    cout &lt;&lt; fixed &lt;&lt; setprecision(10) &lt;&lt; E[0] &lt;&lt; '\n';
+    return 0;
+}</code></pre><h3>Why reverse order works</h3><p>Every transition goes from <span class="inlineCode">i</span> to larger index, so all future states are already computed.</p></section>
+<section class="card" id="worked-problem-cyclic-expectation"><h2>Worked problem — cyclic expectation</h2><p>If transitions form cycles:</p><pre class="mathfig">E0 depends on E1
+E1 depends on E0</pre><p>direct DP fails. Build equations and solve with Gaussian elimination.</p><p>This is why expectation problems often become linear systems: cycles make direct DP impossible because several unknown expectations depend on each other.</p></section>
+<section class="card" id="recognition-rules"><h2>Recognition rules</h2><p>Use expectation DP when you see:</p><ul><li>“expected number of steps”;</li><li>random walk;</li><li>dice / coin / random character;</li><li>absorbing terminal state;</li><li>average score over random process;</li><li>Markov chain;</li><li>pattern appears for first time.</li></ul><p>Use linearity of expectation when answer is sum of many indicator events:</p><pre class="mathfig">expected count = sum probability(each event happens)</pre></section>
+<section class="card" id="practice-pack"><h2>Practice pack</h2><p>Each links to its exact Virtual Judge page.</p><ul><li><a href="https://vjudge.net/problem/Baekjoon-12654" target="_blank" rel="noopener">Google Code Jam — Collecting Cards (Large), Baekjoon mirror</a></li><li><a href="https://vjudge.net/problem/UVA-1390" target="_blank" rel="noopener">UVA 1390 — Interconnect</a></li><li><a href="https://vjudge.net/problem/TopCoder-10005" target="_blank" rel="noopener">TopCoder 10005 — MazeWandering</a></li><li><a href="https://vjudge.net/problem/AtCoder-dp_i" target="_blank" rel="noopener">AtCoder Educational DP I — Coins</a></li><li><a href="https://vjudge.net/problem/AtCoder-dp_j" target="_blank" rel="noopener">AtCoder Educational DP J — Sushi</a></li><li><a href="https://vjudge.net/problem/LightOJ-1268" target="_blank" rel="noopener">LightOJ 1268 — Unlucky Strings (prefix-automaton / string-probability practice)</a></li><li><a href="https://vjudge.net/problem/CodeForces-280C" target="_blank" rel="noopener">Codeforces 280C — Game on Tree</a></li></ul></section>
+<section class="card" id="final-summary"><h2>Final summary</h2><p>Probability DP is state modeling plus weighted transitions. Expected value equations usually look like <span class="inlineCode">E[state] = cost + sum(pE[next])</span>. If the graph is acyclic, compute by DP. If there are cycles, solve a linear system. For substring waiting time, the correct state is the KMP prefix length, because it stores exactly the useful suffix needed for future matches.</p></section>
+<section class="card" id="decision-recognition-guide"><h2>Decision &amp; Recognition Guide</h2><table><thead><tr><th>If you see&hellip;</th><th>Reach for</th><th>Why</th></tr></thead><tbody><tr><td>&ldquo;expected total of many things&rdquo;</td><td>linearity of expectation</td><td>add per-item expectations, ignore dependence</td></tr><tr><td>&ldquo;expected number of steps until&hellip;&rdquo;</td><td>set up <span class="inlineCode">E = 1 + average(neighbours)</span></td><td>one equation per state</td></tr><tr><td>a state can return to itself</td><td>self-loop algebra</td><td><span class="inlineCode">E = (1 + ...)/(1 - p_self)</span></td></tr><tr><td>many states depend on each other</td><td>linear system (Gauss / Gauss-Jordan)</td><td>solve all <span class="inlineCode">E[state]</span> at once</td></tr></tbody></table><div class="callout"><b>Reflex rules.</b><ul><li>Linearity needs no independence &mdash; this is what makes it so strong.</li><li>Define the state precisely <i>before</i> writing the equation.</li><li>Absorbing/terminal states have <span class="inlineCode">E = 0</span> and anchor the system.</li></ul></div><div class="callout warn"><b>Common confusion.</b> &ldquo;Expected value&rdquo; is an average, not a most-likely value &mdash; it can even be a number you never actually roll.</div></section>
+<section class="card" id="final-summary-2"><h2>Final Summary</h2><ul class="checklist"><li>&#10003; Expectation = sum of value &times; probability.</li><li>&#10003; Linearity: <span class="inlineCode">E[A+B] = E[A] + E[B]</span> always, even with dependence.</li><li>&#10003; Expected-steps equations: <span class="inlineCode">E[u] = 1 + average(E[neighbours])</span>.</li><li>&#10003; Self-loops are removed by simple algebra.</li><li>&#10003; Coupled states &rArr; build and solve a linear system (links back to Math 01).</li></ul></section>
+<section class="card" id="contact"><h2>Footer / Contact</h2><h3>You finished this lesson</h3><p>You have worked through this topic end to end &mdash; the intuition, the proofs, the templates, the pitfalls, and the practice links. Re-derive the small example by hand before you trust a template in a contest.</p><h3 id="checklist">Runtime / submission checklist</h3><ul class="checklist"><li>&#10003; Did I define the object/state clearly?</li><li>&#10003; Did I prove the update keeps the invariant?</li><li>&#10003; Did I handle impossible / degenerate cases?</li><li>&#10003; Did I derive the complexity from the loops, not guess it?</li><li>&#10003; Did I test the tiny example by hand?</li></ul><div class="callout"><b>Coach Academy</b> &middot; Prepared by The Coach (Dr. Wahab) &amp; Ashraf &middot; <a href="mailto:coach@coach-academy.net">coach@coach-academy.net</a> &middot; <a href="mailto:a.ashraf@coach-academy.net">a.ashraf@coach-academy.net</a></div></section>
+</main>
+</div>
+<script>
+"use strict";
+const $  = (s, r=document) => r.querySelector(s);
+const $$ = (s, r=document) => [...r.querySelectorAll(s)];
+
+// -------------- THEME ---------------------------------------------
+(function themeModule(){
+  const themeKey = 'coach_math_theme';
+  const sw = $('#themeSwitch');
+
+  function applyTheme(theme){
+    document.body.setAttribute('data-theme', theme);
+    if (sw) sw.setAttribute('aria-checked', theme === 'dark' ? 'true' : 'false');
+  }
+
+  const saved = localStorage.getItem(themeKey);
+  if (saved === 'dark' || saved === 'light') {
+    applyTheme(saved);
+  } else if (window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches) {
+    applyTheme('dark');
+  } else {
+    applyTheme('light');
+  }
+
+  function toggleTheme(){
+    const next = document.body.getAttribute('data-theme') === 'dark' ? 'light' : 'dark';
+    applyTheme(next);
+    localStorage.setItem(themeKey, next);
+  }
+
+  if (sw) {
+    sw.addEventListener('click', toggleTheme);
+    sw.addEventListener('keydown', (e) => {
+      if (e.key === ' ' || e.key === 'Enter') {
+        e.preventDefault();
+        toggleTheme();
+      }
+    });
+  }
+})();
+
+// -------------- SIDEBAR + HAMBURGER -------------------------------
+(function sidebarModule(){
+  const sb  = $('#sidebar');
+  const tog = $('#sidebarToggle');
+  const ovl = $('#sidebarOverlay');
+  const app = $('#app');
+  if (!sb || !tog || !app) return;
+
+  let open = window.innerWidth > 1400;
+
+  function isNarrow(){
+    return window.innerWidth <= 1400;
+  }
+
+  function setSidebar(nextOpen){
+    open = nextOpen;
+
+    tog.setAttribute('aria-expanded', open ? 'true' : 'false');
+    tog.classList.toggle('open', open);
+
+    if (open) {
+      sb.classList.remove('collapsed');
+
+      if (isNarrow()) {
+        app.classList.add('sidebar-hidden');
+        if (ovl) ovl.classList.add('show');
+      } else {
+        app.classList.remove('sidebar-hidden');
+        if (ovl) ovl.classList.remove('show');
+      }
+    } else {
+      sb.classList.add('collapsed');
+      app.classList.add('sidebar-hidden');
+      if (ovl) ovl.classList.remove('show');
+    }
+  }
+
+  tog.addEventListener('click', () => {
+    setSidebar(!open);
+  });
+
+  if (ovl) {
+    ovl.addEventListener('click', () => {
+      setSidebar(false);
+    });
+  }
+
+  document.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape' && open && isNarrow()) {
+      setSidebar(false);
+    }
+  });
+
+  document.querySelectorAll('.nav a[href^="#"]').forEach(a => {
+    a.addEventListener('click', () => {
+      if (isNarrow()) setSidebar(false);
+    });
+  });
+
+  let resizeTimer = null;
+  window.addEventListener('resize', () => {
+    clearTimeout(resizeTimer);
+    resizeTimer = setTimeout(() => {
+      if (isNarrow()) setSidebar(false);
+      else setSidebar(true);
+    }, 120);
+  });
+
+  setSidebar(open);
+})();
+
+// -------------- SCROLL-SPY ----------------------------------------
+(function scrollSpyModule(){
+  const sections = $$('section[id]');
+  const navLinks = $$('.nav a[href^="#"]');
+  const contentEl = $('.content');
+  if (!contentEl) return;
+
+  function updateNav() {
+    let cur = '';
+    for (const s of sections) {
+      if (s.getBoundingClientRect().top < 180) cur = s.id;
+    }
+    for (const a of navLinks) {
+      a.classList.toggle('active', a.getAttribute('href') === '#' + cur);
+    }
+  }
+  contentEl.addEventListener('scroll', updateNav);
+  window.addEventListener('load', updateNav);
+  updateNav();
+})();
+</script>
+<script>
+function cGo(){var n=Math.max(1,Math.floor(+document.getElementById('cN').value)),h=0;for(var i=0;i<n;i++)if(Math.random()<0.5)h++;document.getElementById('cOut').textContent='heads = '+h+' / '+n+'   empirical mean = '+(h/n).toFixed(4)+'   (true expectation = 0.5)';}if(document.getElementById('cN'))cGo();
+</script>
+</body>
+</html>

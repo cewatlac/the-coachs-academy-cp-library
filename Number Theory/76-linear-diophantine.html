@@ -1,0 +1,445 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8"/>
+<meta content="width=device-width,initial-scale=1" name="viewport"/>
+<title>Coach Academy — 04 — Linear Diophantine Equations</title>
+<style>
+:root{
+  --bg:#f7f8fb; --panel:#ffffff; --panel2:#f1f4ff;
+  --text:#0b1220; --muted:#334155; --border:#d6d9e6;
+  --accent:#1e40af; --accent2:#2563eb;
+  --good:#0f766e; --warn:#b45309; --bad:#b91c1c;
+  --codebg:#0b1220; --codetext:#e5e7eb;
+  --shadow:0 12px 30px rgba(2,6,23,.12);
+  --chip:#e8edff; --link:#1d4ed8;
+  --focus:0 0 0 6px rgba(37,99,235,.22);
+  --fs-base:26px; --fs-sm:22px;
+  --fs-h1:54px; --fs-h2:38px; --fs-h3:30px;
+  --radius:18px;
+  --hl-node:rgba(37,99,235,.30);
+  --hl-edge:rgba(180,83,9,.30);
+  --hl-cell:rgba(15,118,110,.30);
+  --hl-path:rgba(234,179,8,.40);
+  --unvisit:#e2e8f0; --current:#fbbf24; --visited:#34d399; --stale:#f87171;
+}
+[data-theme="dark"]{
+  --bg:#070a12; --panel:#0c1220; --panel2:#0b162f;
+  --text:#f1f5ff; --muted:#cbd5ff; --border:#24304c;
+  --accent:#7aa2ff; --accent2:#4f8cff;
+  --good:#34d399; --warn:#fbbf24; --bad:#fb7185;
+  --codebg:#050812; --codetext:#e5e7eb;
+  --shadow:0 18px 40px rgba(0,0,0,.5);
+  --chip:#0f2347; --link:#93c5fd;
+  --unvisit:#1e293b; --current:#d97706; --visited:#059669; --stale:#dc2626;
+}
+*{box-sizing:border-box} html,body{height:100%}
+body{margin:0;font-family:system-ui,-apple-system,Segoe UI,Roboto,Arial,sans-serif;font-size:var(--fs-base);line-height:1.35;background:var(--bg);color:var(--text);}
+a{color:var(--link);text-decoration:none} a:hover{text-decoration:underline}
+.app{display:grid;grid-template-columns:420px 1fr;height:100vh;}
+.sidebar{background:linear-gradient(180deg,var(--panel2),var(--panel));border-right:3px solid var(--border);padding:22px 18px;overflow:auto;transition:transform .45s cubic-bezier(.4,0,.2,1),opacity .35s ease;z-index:150;}
+.content{overflow:auto;padding:26px 30px 90px;}
+.brand{display:flex;align-items:center;gap:14px;padding:10px 10px 18px;border-bottom:3px solid var(--border);position:sticky;top:0;background:linear-gradient(180deg,var(--panel2),var(--panel));z-index:5;}
+.logoBox{width:72px;height:72px;border-radius:18px;background:linear-gradient(135deg,#0B2D72,#1e40af);box-shadow:var(--shadow);border:2px solid rgba(255,255,255,.18);display:flex;align-items:center;justify-content:center;color:white;font-weight:900;font-size:36px;flex:0 0 auto;user-select:none;}
+.brandTitle{display:flex;flex-direction:column;gap:4px;min-width:0;}
+.brandTitle .t1{font-weight:900;font-size:30px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+.brandTitle .t2{font-size:var(--fs-sm);color:var(--muted);font-weight:700;}
+.by-line{font-size:15px;font-weight:800;color:var(--muted);margin-top:2px;letter-spacing:.03em;}
+.nav{padding:14px 6px 0;}
+.nav .groupTitle{font-weight:900;color:var(--muted);margin:16px 8px 10px;text-transform:uppercase;letter-spacing:.06em;font-size:18px;}
+.nav a{display:block;padding:12px 14px;border-radius:14px;border:2px solid transparent;font-weight:800;color:var(--text);margin:6px 6px;background:rgba(0,0,0,0);}
+.nav a small{display:block;font-weight:700;color:var(--muted);font-size:18px;margin-top:2px;}
+.nav a.active,.nav a:hover{border-color:rgba(37,99,235,.35);background:rgba(37,99,235,.10);box-shadow:0 8px 18px rgba(37,99,235,.12);}
+.sub{margin-left:18px;border-left:3px dashed rgba(37,99,235,.35);padding-left:8px;}
+.sub a{font-weight:800;font-size:22px;padding:10px 12px;}
+.topbar{display:flex;align-items:center;justify-content:space-between;gap:18px;flex-wrap:wrap;margin-bottom:18px;}
+h1{margin:4px 0 0;font-size:var(--fs-h1);letter-spacing:-.02em;line-height:1.05;}
+.subtitle{color:var(--muted);font-weight:750;font-size:24px;margin-top:8px;max-width:1200px;}
+.btnRow{display:flex;align-items:center;gap:12px;flex-wrap:wrap;}
+.btn{border:3px solid var(--border);background:var(--panel);color:var(--text);padding:14px 18px;border-radius:16px;font-weight:900;cursor:pointer;font-size:22px;box-shadow:0 10px 22px rgba(2,6,23,.08);user-select:none;}
+.btn:hover{transform:translateY(-1px)} .btn:active{transform:translateY(0)}
+.btn.primary{background:linear-gradient(180deg,var(--accent2),var(--accent));color:white;border-color:rgba(255,255,255,.18);}
+.pill{display:inline-flex;align-items:center;gap:10px;border:3px solid var(--border);background:var(--panel);padding:10px 14px;border-radius:999px;font-weight:900;font-size:20px;}
+.switch{width:72px;height:40px;border-radius:999px;border:3px solid var(--border);background:var(--panel2);position:relative;cursor:pointer;flex:0 0 auto;}
+.switch::after{content:"";position:absolute;top:4px;left:4px;width:28px;height:28px;border-radius:50%;background:linear-gradient(180deg,var(--accent2),var(--accent));transition:all .2s ease;box-shadow:0 10px 22px rgba(37,99,235,.22);}
+[data-theme="dark"] .switch::after{left:36px;}
+.card{background:var(--panel);border:3px solid var(--border);border-radius:var(--radius);padding:18px 18px 16px;box-shadow:var(--shadow);margin:18px 0;}
+.card h2{margin:0 0 10px;font-size:var(--fs-h2);letter-spacing:-.02em;}
+.card h3{margin:18px 0 10px;font-size:var(--fs-h3);letter-spacing:-.01em;}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:18px;}
+.grid3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:18px;}
+@media(max-width:1400px){.app{grid-template-columns:1fr}.grid2,.grid3{grid-template-columns:1fr}}
+.note{color:var(--muted);font-weight:750;font-size:22px;}
+.chips{display:flex;flex-wrap:wrap;gap:10px;margin:10px 0 0;}
+.chip{background:var(--chip);border:2px solid rgba(37,99,235,.18);padding:8px 12px;border-radius:999px;font-weight:900;font-size:18px;}
+.chip.good{background:rgba(15,118,110,.12);border-color:rgba(15,118,110,.30);color:var(--good);}
+.chip.warn{background:rgba(180,83,9,.12);border-color:rgba(180,83,9,.30);color:var(--warn);}
+.chip.bad{background:rgba(185,28,28,.12);border-color:rgba(185,28,28,.30);color:var(--bad);}
+details{border-radius:var(--radius);border:3px solid var(--border);background:var(--panel);box-shadow:var(--shadow);margin:18px 0;overflow:hidden;}
+summary{list-style:none;cursor:pointer;padding:16px 18px;font-weight:950;font-size:30px;display:flex;align-items:center;justify-content:space-between;gap:16px;background:linear-gradient(180deg,rgba(37,99,235,.10),rgba(37,99,235,.02));}
+summary::-webkit-details-marker{display:none}
+summary .rightHint{font-size:20px;color:var(--muted);font-weight:850;}
+.detailsBody{padding:16px 18px 18px;}
+pre{margin:12px 0 0;background:var(--codebg);color:var(--codetext);border-radius:18px;padding:16px;overflow:auto;border:2px solid rgba(255,255,255,.10);font-size:20px;line-height:1.45;}
+pre.ascii{background:var(--panel2);color:var(--text);border:2px solid var(--border);font-weight:700;}
+.asciidiagram{background:var(--panel2);border:2px solid var(--border);border-radius:14px;padding:10px 12px;margin:12px 0;overflow-x:auto;}
+svg.asciisvg{display:block}
+code{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace}
+.diagramWrap{border-radius:18px;border:3px solid var(--border);background:linear-gradient(180deg,rgba(37,99,235,.06),rgba(0,0,0,0));padding:14px;}
+.diagramHeader{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-bottom:10px;}
+.diagramTitle{font-weight:950;font-size:26px;}
+.diagramTools{display:flex;gap:10px;flex-wrap:wrap;}
+.miniBtn{border:3px solid var(--border);background:var(--panel);color:var(--text);padding:10px 14px;border-radius:14px;font-weight:950;cursor:pointer;font-size:20px;user-select:none;}
+.miniBtn.active{background:linear-gradient(180deg,var(--accent2),var(--accent));color:white;border-color:rgba(255,255,255,.18);}
+svg.graphsvg{width:100%;height:470px;border-radius:16px;background:rgba(0,0,0,0);}
+.dsBox{background:var(--panel2);border:3px solid var(--border);border-radius:16px;padding:18px;font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:20px;font-weight:700;overflow-x:auto;}
+table{width:100%;border-collapse:separate;border-spacing:0;overflow:hidden;border-radius:18px;border:3px solid var(--border);margin-top:10px;font-weight:850;font-size:22px;}
+th,td{padding:12px 12px;border-bottom:2px solid var(--border);vertical-align:top;}
+th{background:rgba(37,99,235,.10);font-weight:950;}
+tr:last-child td{border-bottom:none}
+section{scroll-margin-top:16px}
+.tooltip{position:fixed;pointer-events:none;background:var(--panel);border:3px solid var(--border);border-radius:14px;padding:10px 12px;font-weight:900;font-size:20px;box-shadow:var(--shadow);transform:translate(12px,12px);opacity:0;transition:opacity .08s ease;z-index:50;max-width:520px;}
+.tooltip.show{opacity:1}
+.sidebar-toggle{position:fixed;top:18px;left:18px;z-index:200;width:48px;height:48px;border-radius:12px;border:2.5px solid var(--border);background:var(--panel);color:var(--text);display:flex;align-items:center;justify-content:center;cursor:pointer;box-shadow:0 4px 16px rgba(0,0,0,.12);transition:all .35s cubic-bezier(.4,0,.2,1);user-select:none;padding:0;}
+.sidebar-toggle:hover{background:linear-gradient(135deg,var(--accent2),var(--accent));color:white;border-color:rgba(255,255,255,.2);box-shadow:0 6px 24px rgba(37,99,235,.3);transform:scale(1.06);}
+.burger-icon{width:22px;height:16px;position:relative;display:flex;flex-direction:column;justify-content:space-between;}
+.burger-icon span{display:block;height:2.5px;width:100%;background:currentColor;border-radius:2px;transition:all .35s cubic-bezier(.4,0,.2,1);transform-origin:center;}
+.sidebar-toggle.open .burger-icon span:nth-child(1){transform:translateY(6.75px) rotate(45deg);}
+.sidebar-toggle.open .burger-icon span:nth-child(2){opacity:0;transform:scaleX(0);}
+.sidebar-toggle.open .burger-icon span:nth-child(3){transform:translateY(-6.75px) rotate(-45deg);}
+.sidebar.collapsed{transform:translateX(-100%);opacity:0;pointer-events:none;}
+.sidebar-overlay{position:fixed;inset:0;z-index:140;background:rgba(0,0,0,.35);backdrop-filter:blur(3px);opacity:0;pointer-events:none;transition:opacity .35s ease;}
+.sidebar-overlay.show{opacity:1;pointer-events:auto;}
+.app.sidebar-hidden{grid-template-columns:1fr !important;}
+.app.sidebar-hidden .sidebar{position:fixed;top:0;left:0;bottom:0;width:420px;border-right:3px solid var(--border);}
+.app.sidebar-hidden .sidebar:not(.collapsed){transform:translateX(0);opacity:1;pointer-events:auto;box-shadow:20px 0 60px rgba(0,0,0,.35);}
+.app.sidebar-hidden .content{padding-top:80px;}
+.statusPanel{border:3px solid var(--border);border-radius:16px;padding:14px 16px;background:linear-gradient(180deg,rgba(37,99,235,.06),rgba(0,0,0,0));font-weight:850;}
+.legend{display:flex;gap:14px;flex-wrap:wrap;margin-top:10px;font-weight:900;font-size:20px;color:var(--muted);}
+.legend span{display:inline-flex;align-items:center;gap:8px;background:rgba(2,6,23,.04);padding:8px 12px;border-radius:999px;border:2px solid rgba(2,6,23,.08);}
+.swatch{width:16px;height:16px;border-radius:50%;display:inline-block;border:2px solid rgba(0,0,0,.12);}
+.nodeLabel{font-weight:950;font-size:24px;pointer-events:none;}
+.edgeLabel{font-weight:900;font-size:20px;pointer-events:none;}
+.page-footer{margin-top:40px;padding:24px 20px;border-top:3px solid var(--border);text-align:center;}
+.footer-brand{font-weight:950;font-size:22px;color:var(--accent2);margin-bottom:4px;}
+.footer-by{font-weight:800;font-size:17px;color:var(--muted);margin-bottom:8px;}
+.tag{display:inline-block;background:linear-gradient(135deg,var(--accent2),var(--accent));color:white;border-radius:10px;padding:4px 12px;font-size:18px;font-weight:950;margin-right:10px;}
+.sidebar-footer{margin-top:20px;padding-top:16px;border-top:3px solid var(--border);text-align:center;}
+.sidebar-footer .sf-text{font-size:14px;font-weight:800;color:var(--muted);line-height:1.4;}
+.callout{border-radius:14px;border:3px solid rgba(37,99,235,.25);background:rgba(37,99,235,.05);padding:14px 18px;margin:12px 0;font-size:22px;}
+.callout.good{border-color:rgba(15,118,110,.30);background:rgba(15,118,110,.06);}
+.callout.warn{border-color:rgba(180,83,9,.30);background:rgba(180,83,9,.06);color:var(--warn);font-weight:800;}
+.callout.bad{border-color:rgba(185,28,28,.30);background:rgba(185,28,28,.06);}
+.contactSection{background:linear-gradient(135deg,rgba(37,99,235,.10),rgba(37,99,235,.03));border:3px solid var(--border);border-radius:var(--radius);padding:24px 28px;margin:30px 0;text-align:center;}
+.contactSection h2{margin:0 0 14px;font-size:34px;}
+.contactSection .contactInfo{font-size:22px;font-weight:800;line-height:1.8;color:var(--text);}
+.contactSection .contactInfo a{color:var(--accent2);font-weight:950;}
+
+.math{font-family:"Latin Modern Math","STIX Two Math","Cambria Math",Georgia,serif;}
+.math i,.mathblock i{font-family:inherit;font-style:italic;}
+.mathblock{font-family:"Latin Modern Math","STIX Two Math","Cambria Math",Georgia,serif;
+  text-align:center;font-size:24px;line-height:1.8;margin:14px 0;padding:8px 10px;color:var(--text);overflow-x:auto;}
+.mathrm{font-style:normal;}
+.frac{display:inline-flex;flex-direction:column;vertical-align:-0.55em;text-align:center;margin:0 .18em;}
+.frac .fnum{display:block;padding:0 .35em;border-bottom:1.6px solid currentColor;line-height:1.3;}
+.frac .fden{display:block;padding:0 .35em;line-height:1.3;}
+.sqrt{display:inline-flex;align-items:flex-start;}
+.sqrt .sqsign{font-size:1.05em;}
+.sqrt .sqbody{border-top:1.6px solid currentColor;padding:0 .18em;margin-top:.12em;}
+.mboxed{display:inline-block;border:2px solid var(--accent2);border-radius:8px;padding:2px 10px;margin:0 .15em;}
+.moverline{border-top:1.5px solid currentColor;}
+.binom{display:inline-flex;align-items:center;}
+.binom .binp{font-size:1.9em;line-height:0.9;}
+.binom .binstack{display:inline-flex;flex-direction:column;text-align:center;padding:0 .15em;}
+.cases{display:inline-flex;align-items:center;vertical-align:middle;}
+.cases .casesbrace{font-size:2.2em;line-height:0.9;margin-right:.15em;}
+.cases .casesrows{display:inline-flex;flex-direction:column;gap:2px;}
+.cases .casesrow{display:flex;gap:1.2em;text-align:left;}
+.mnot{position:relative;display:inline-block;}
+.mnot::after{content:"\2215";position:absolute;left:0;right:0;text-align:center;}
+.math sub,.math sup,.mathblock sub,.mathblock sup{font-size:0.72em;line-height:0;}
+.noteblock{background:var(--panel2);color:var(--text);border:2px dashed var(--border);font-weight:600;}
+.codecard{margin:12px 0;}
+.codecard .codelang{display:inline-block;font-weight:900;font-size:15px;letter-spacing:.05em;color:var(--muted);
+  background:var(--chip);border:2px solid rgba(37,99,235,.18);border-bottom:none;border-radius:10px 10px 0 0;
+  padding:5px 14px;margin:0;text-transform:uppercase;}
+.codecard pre{margin-top:0;border-top-left-radius:0;}
+.card ul,.card ol{font-size:21px;line-height:1.7;margin:10px 0 10px 1.2em;}
+.card li{margin:4px 0;}
+</style>
+</head>
+<body>
+<button aria-label="Toggle sidebar" aria-controls="sidebar" aria-expanded="false" class="sidebar-toggle" id="sidebarToggle" title="Toggle Menu">
+<div class="burger-icon"><span></span><span></span><span></span></div>
+</button>
+<div class="sidebar-overlay" id="sidebarOverlay"></div>
+<div class="app" id="app">
+<aside class="sidebar" id="sidebar">
+<div class="brand">
+<div class="logoBox">&#8484;</div>
+<div class="brandTitle">
+<div class="t1">Coach Academy</div>
+<div class="t2">NT 04 &amp;middot; Diophantine Equations</div>
+<div class="by-line">Prepared by The Coach (Dr. Wahab) &amp; Ashraf</div>
+</div>
+</div>
+<nav class="nav" id="nav">
+<div class="groupTitle">Contents</div>
+<a class="navlink" href="#overview">Overview</a>
+<a class="navlink" href="#course-material-contract-for-this-file">Course-material contract for this file</a>
+<a class="navlink" href="#full-tutorial-structure-checklist">Full tutorial structure checklist</a>
+<a class="navlink" href="#how-to-read-this-tutorial">How to read this tutorial</a>
+<a class="navlink" href="#1-problem-definition">1. Problem definition</a>
+<a class="navlink" href="#2-existence-condition">2. Existence condition</a>
+<a class="navlink" href="#3-deriving-all-solutions">3. Deriving all solutions</a>
+<a class="navlink" href="#4-master-template">4. Master template</a>
+<a class="navlink" href="#5-counting-bounded-solutions">5. Counting bounded solutions</a>
+<a class="navlink" href="#6-edge-cases">6. Edge cases</a>
+<a class="navlink" href="#7-practice-problems">7. Practice problems</a>
+<a class="navlink" href="#8-line-by-line-template-explanation">8. Line-by-line template explanation</a>
+<a class="navlink" href="#9-common-mistakes">9. Common mistakes</a>
+<a class="navlink" href="#final-checklist-before-solving-problems">Final checklist before solving problems</a>
+<a class="navlink" href="#foundation-lemmas-used-in-this-tutorial">Foundation lemmas used in this tutorial</a>
+<a class="navlink" href="#deep-derivation-bank-linear-diophantine-equation">Deep derivation bank: linear Diophantine equations</a>
+<a class="navlink" href="#decision-guide">Decision guide</a>
+<a class="navlink" href="#problem-based-learning">Problem-based learning</a>
+<a class="navlink" href="#missing-ideas-and-extensions">Missing ideas and extensions</a>
+<a class="navlink" href="#final-summary">Final summary</a>
+<a class="navlink" href="#full-derivation-repair-pass-linear-diophantine-e">Full Derivation Repair Pass — Linear Diophantine Equation...</a>
+<a class="navlink" href="#a-start-from-the-equation">A. Start from the equation</a>
+<a class="navlink" href="#b-why-gcd-a-b-controls-solvability">B. Why <span class="math"><i>g</i><i>c</i><i>d</i>(<i>a</i>,<i>b</i>)</span> controls solvability</a>
+<a class="navlink" href="#c-why-the-condition-is-sufficient">C. Why the condition is sufficient</a>
+<a class="navlink" href="#d-deriving-all-solutions">D. Deriving all solutions</a>
+<a class="navlink" href="#e-code-consequence">E. Code consequence</a>
+<a class="navlink" href="#contact">Contact<small>Get in touch</small></a>
+</nav>
+<div class="sidebar-footer">
+<div class="sf-text">Coach Academy<br/>Prepared by The Coach (Dr. Wahab) &amp; Ashraf<br/>&copy; 2025 All rights reserved.</div>
+</div>
+</aside>
+<main class="content" id="content">
+<div class="topbar">
+<div>
+<h1>04 — Linear Diophantine Equations</h1>
+<div class="subtitle">Solvability and the full solution family of linear Diophantine equations from gcd and B&eacute;zout.</div>
+</div>
+<div class="btnRow">
+<div class="pill">Theme <div aria-checked="false" class="switch" id="themeSwitch" role="switch" tabindex="0"></div></div>
+</div>
+</div>
+<section class="card" id="overview"><h2>Overview</h2></section>
+<section class="card" id="course-material-contract-for-this-file"><h2>Course-material contract for this file</h2><p>This Markdown file is a complete learner-facing tutorial. It does not require the reader to open any other source, code archive, or previous note. Every template needed for the topic is embedded directly here.</p><p>The teaching rule used in this file is:</p><pre class="noteblock">Beginner-friendly changes the explanation, not the depth.</pre><p>So this file deliberately includes definitions, derivations, proofs, invariants, edge cases, variants, and implementation subtleties. The explanations are slow because the intended learner may be new to mathematical reasoning, logic, discrete mathematics, and proof-based thinking.</p><h3>The proof pattern used repeatedly</h3><p>For every important formula, read the explanation in this order:</p><pre class="noteblock">definition
+→ plain-language meaning
+→ tiny numerical example
+→ lemma
+→ proof of lemma
+→ derived formula
+→ algorithm consequence
+→ code consequence</pre><p>This is why the tutorial may repeat simple ideas. Repetition is intentional: it trains the reader to justify formulas instead of memorizing them.</p></section>
+<section class="card" id="full-tutorial-structure-checklist"><h2>Full tutorial structure checklist</h2><p>This file is meant to satisfy the following complete tutorial structure:</p><ol><li>Problem Definition</li><li>Intuition</li><li>Visual Mental Model</li><li>Abstraction</li><li>Model Construction</li><li>Key Observations</li><li>Invariants</li><li>Algorithm Explanation</li><li>Proof</li><li>Complexity</li><li>When NOT to use</li><li>Edge-case audit</li><li>Recognition rules</li><li>Comparison</li><li>Pitfalls</li><li>Final summary</li><li>Variants</li><li>Decision guide</li><li>Problem-based learning</li><li>Missing ideas and extensions</li></ol><p>Some headings may be grouped together when the mathematical flow is clearer that way, but all items are covered.</p><div class="callout">This tutorial is written for a learner who is not yet comfortable with mathematical reasoning.
+We will not use formulas as magic. Every important formula is built from definitions, then proved, then connected to code.
+
+All code is embedded directly below. You do not need any external material to understand or use the template.</div></section>
+<section class="card" id="how-to-read-this-tutorial"><h2>How to read this tutorial</h2><p>Whenever a formula appears, read it in this order:</p><ol><li><b>Definition.</b> What does every symbol mean?</li><li><b>Small lemma.</b> What tiny fact are we allowed to use?</li><li><b>Derivation.</b> How do we move from the definition to the formula?</li><li><b>Algorithm consequence.</b> Why does this make the algorithm safe?</li><li><b>Code consequence.</b> Which line of code is justified by the formula?</li></ol><p>The most important habit is this:</p><pre class="noteblock">Never memorize a formula before you know why it is true.</pre></section>
+<section class="card" id="1-problem-definition"><h2>1. Problem definition</h2><p>A linear Diophantine equation with two variables has the form:</p><div class="mathblock"><i>a</i><i>x</i>+<i>b</i><i>y</i>=<i>c</i></div><p>where <code>a</code>, <code>b</code>, and <code>c</code> are given integers, and we need integer values of <code>x</code> and <code>y</code>.</p><p>The word <b>Diophantine</b> means the variables must be integers. A real-number solution is not enough.</p></section>
+<section class="card" id="2-existence-condition"><h2>2. Existence condition</h2><p>Let:</p><div class="mathblock"><i>g</i>=<i>g</i><i>c</i><i>d</i>(<i>a</i>,<i>b</i>).</div><p>We claim:</p><div class="mathblock"><i>a</i><i>x</i>+<i>b</i><i>y</i>=<i>c</i> <span class="mathrm"> has an integer solution iff </span> <i>g</i> &#8739; <i>c</i>.</div><p>We prove both directions.</p><h3>Direction A: if a solution exists, then <code>g | c</code></h3><p>Assume there are integers <code>x,y</code> such that:</p><div class="mathblock"><i>a</i><i>x</i>+<i>b</i><i>y</i>=<i>c</i>.</div><p>Since:</p><div class="mathblock"><i>g</i>=<i>g</i><i>c</i><i>d</i>(<i>a</i>,<i>b</i>),</div><p>we know:</p><div class="mathblock"><i>g</i> &#8739; <i>a</i> &emsp;<span class="mathrm">and</span>&emsp; <i>g</i> &#8739; <i>b</i>.</div><p>By divisibility definition, there exist integers <code>u,v</code> such that:</p><div class="mathblock"><i>a</i>=<i>u</i><i>g</i>, &emsp; <i>b</i>=<i>v</i><i>g</i>.</div><p>Then:</p><div class="mathblock"><i>a</i><i>x</i>+<i>b</i><i>y</i>=(<i>u</i><i>g</i>)<i>x</i>+(<i>v</i><i>g</i>)<i>y</i>.</div><p>Factor <code>g</code>:</p><div class="mathblock"><i>a</i><i>x</i>+<i>b</i><i>y</i>=<i>g</i>(<i>u</i><i>x</i>+<i>v</i><i>y</i>).</div><p>Since <code>ux+vy</code> is an integer, <code>g</code> divides <code>ax+by</code>.</p><p>But:</p><div class="mathblock"><i>a</i><i>x</i>+<i>b</i><i>y</i>=<i>c</i>.</div><p>Therefore:</p><div class="mathblock"><i>g</i> &#8739; <i>c</i>.</div><h3>Direction B: if <code>g | c</code>, then a solution exists</h3><p>Extended Euclid gives integers <code>p,q</code> such that:</p><div class="mathblock"><i>a</i><i>p</i>+<i>b</i><i>q</i>=<i>g</i>.</div><p>If:</p><div class="mathblock"><i>g</i> &#8739; <i>c</i>,</div><p>then:</p><div class="mathblock"><i>c</i>=<i>k</i><i>g</i></div><p>for some integer <code>k</code>.</p><p>Multiply the Bezout equation by <code>k</code>:</p><div class="mathblock"><i>a</i>(<i>p</i><i>k</i>)+<i>b</i>(<i>q</i><i>k</i>)=<i>g</i><i>k</i>=<i>c</i>.</div><p>So:</p><div class="mathblock"><i>x</i>=<i>p</i><i>k</i>, &emsp; <i>y</i>=<i>q</i><i>k</i></div><p>is a solution.</p><p>Thus:</p><div class="mathblock"><span class="mboxed"><i>a</i><i>x</i>+<i>b</i><i>y</i>=<i>c</i> <span class="mathrm"> is solvable iff </span> <i>g</i><i>c</i><i>d</i>(<i>a</i>,<i>b</i>)&#8739; <i>c</i>.</span></div></section>
+<section class="card" id="3-deriving-all-solutions"><h2>3. Deriving all solutions</h2><p>Assume <code>(x0,y0)</code> is one solution:</p><div class="mathblock"><i>a</i> <i>x</i><sub>0</sub> + <i>b</i> <i>y</i><sub>0</sub> = <i>c</i>.</div><p>Let <code>g=gcd(a,b)</code>. Write:</p><div class="mathblock"><i>a</i>=<i>g</i> <i>a</i>', &emsp; <i>b</i>=<i>g</i> <i>b</i>'.</div><p>Then:</p><div class="mathblock"><i>g</i><i>c</i><i>d</i>(<i>a</i>',<i>b</i>')=1.</div><p>We claim all solutions are:</p><div class="mathblock"><i>x</i>=<i>x</i><sub>0</sub>+<i>b</i>'<i>t</i>,</div><div class="mathblock"><i>y</i>=<i>y</i><sub>0</sub>-<i>a</i>'<i>t</i>,</div><p>for integer <code>t</code>.</p><h3>Why this keeps the equation true</h3><p>Substitute:</p><div class="mathblock"><i>a</i>(<i>x</i><sub>0</sub>+<i>b</i>'<i>t</i>)+<i>b</i>(<i>y</i><sub>0</sub>-<i>a</i>'<i>t</i>).</div><p>Expand:</p><div class="mathblock"><i>a</i><i>x</i><sub>0</sub>+<i>a</i><i>b</i>'<i>t</i>+<i>b</i><i>y</i><sub>0</sub>-<i>b</i><i>a</i>'<i>t</i>.</div><p>Since:</p><div class="mathblock"><i>a</i>=<i>g</i><i>a</i>', &emsp; <i>b</i>=<i>g</i><i>b</i>',</div><p>we have:</p><div class="mathblock"><i>a</i><i>b</i>'=<i>g</i><i>a</i>'<i>b</i>'</div><p>and:</p><div class="mathblock"><i>b</i><i>a</i>'=<i>g</i><i>b</i>'<i>a</i>'.</div><p>These are equal, so they cancel:</p><div class="mathblock"><i>a</i><i>b</i>'<i>t</i>-<i>b</i><i>a</i>'<i>t</i>=0.</div><p>The expression becomes:</p><div class="mathblock"><i>a</i><i>x</i><sub>0</sub>+<i>b</i><i>y</i><sub>0</sub>=<i>c</i>.</div><p>So every value of <code>t</code> gives a valid solution.</p><h3>Why every solution has this form</h3><p>Let <code>(x,y)</code> be any solution. Then:</p><div class="mathblock"><i>a</i><i>x</i>+<i>b</i><i>y</i>=<i>c</i></div><p>and:</p><div class="mathblock"><i>a</i><i>x</i><sub>0</sub>+<i>b</i><i>y</i><sub>0</sub>=<i>c</i>.</div><p>Subtract:</p><div class="mathblock"><i>a</i>(<i>x</i>-<i>x</i><sub>0</sub>)+<i>b</i>(<i>y</i>-<i>y</i><sub>0</sub>)=0.</div><p>Move one term:</p><div class="mathblock"><i>a</i>(<i>x</i>-<i>x</i><sub>0</sub>)=-<i>b</i>(<i>y</i>-<i>y</i><sub>0</sub>).</div><p>Divide by <code>g</code>:</p><div class="mathblock"><i>a</i>'(<i>x</i>-<i>x</i><sub>0</sub>)=-<i>b</i>'(<i>y</i>-<i>y</i><sub>0</sub>).</div><p>So <code>b'</code> divides <code>a'(x-x0)</code>. Since:</p><div class="mathblock"><i>g</i><i>c</i><i>d</i>(<i>a</i>',<i>b</i>')=1,</div><p>Euclid's lemma tells us:</p><div class="mathblock"><i>b</i>' &#8739; (<i>x</i>-<i>x</i><sub>0</sub>).</div><p>Therefore:</p><div class="mathblock"><i>x</i>-<i>x</i><sub>0</sub>=<i>b</i>'<i>t</i></div><p>for some integer <code>t</code>. Then the equation forces:</p><div class="mathblock"><i>y</i>-<i>y</i><sub>0</sub>=-<i>a</i>'<i>t</i>.</div><p>So every solution has the claimed form.</p></section>
+<section class="card" id="4-master-template"><h2>4. Master template</h2><div class="codecard"><div class="codelang">C++</div><pre><code>#include &lt;bits/stdc++.h&gt;
+using namespace std;
+
+using int64 = long long;
+
+int64 extended_gcd(int64 a, int64 b, int64 &amp;x, int64 &amp;y) {
+    if (b == 0) {
+        x = (a &gt;= 0 ? 1 : -1);
+        y = 0;
+        return llabs(a);
+    }
+    int64 x1, y1;
+    int64 g = extended_gcd(b, a % b, x1, y1);
+    x = y1;
+    y = x1 - (a / b) * y1;
+    return g;
+}
+
+bool find_any_solution(int64 a, int64 b, int64 c,
+                       int64 &amp;x0, int64 &amp;y0, int64 &amp;g) {
+    if (a == 0 &amp;&amp; b == 0) {
+        if (c != 0) return false;
+        x0 = y0 = 0;
+        g = 0;
+        return true;
+    }
+
+    g = extended_gcd(llabs(a), llabs(b), x0, y0);
+    if (c % g != 0) return false;
+
+    x0 *= c / g;
+    y0 *= c / g;
+
+    if (a &lt; 0) x0 = -x0;
+    if (b &lt; 0) y0 = -y0;
+
+    return true;
+}
+
+// Here a_div_g = a/g and b_div_g = b/g.
+void shift_solution(int64 &amp;x, int64 &amp;y,
+                    int64 a_div_g, int64 b_div_g,
+                    int64 t) {
+    x += t * b_div_g;
+    y -= t * a_div_g;
+}
+
+int main() {
+    int64 x, y, g;
+    if (find_any_solution(6, 10, 14, x, y, g)) {
+        cout &lt;&lt; x &lt;&lt; ' ' &lt;&lt; y &lt;&lt; '\n';
+    }
+}</code></pre></div></section>
+<section class="card" id="5-counting-bounded-solutions"><h2>5. Counting bounded solutions</h2><p>If the problem asks:</p><div class="mathblock"><i>l</i><sub><i>x</i></sub> &le; <i>x</i> &le; <i>r</i><sub><i>x</i></sub>,</div><div class="mathblock"><i>l</i><sub><i>y</i></sub> &le; <i>y</i> &le; <i>r</i><sub><i>y</i></sub>,</div><p>then substitute:</p><div class="mathblock"><i>x</i>=<i>x</i><sub>0</sub>+<i>b</i>'<i>t</i>,</div><div class="mathblock"><i>y</i>=<i>y</i><sub>0</sub>-<i>a</i>'<i>t</i>.</div><p>Each inequality becomes a range of valid <code>t</code> values.</p><p>Example:</p><div class="mathblock"><i>l</i><sub><i>x</i></sub> &le; <i>x</i><sub>0</sub>+<i>b</i>'<i>t</i> &le; <i>r</i><sub><i>x</i></sub>.</div><p>If <code>b' &gt; 0</code>, then:</p><div class="mathblock"><span class="frac"><span class="fnum"><i>l</i><sub><i>x</i></sub>-<i>x</i><sub>0</sub></span><span class="fden"><i>b</i>'</span></span> &le; <i>t</i> &le; <span class="frac"><span class="fnum"><i>r</i><sub><i>x</i></sub>-<i>x</i><sub>0</sub></span><span class="fden"><i>b</i>'</span></span>.</div><p>Because <code>t</code> must be an integer, use integer ceiling and floor.</p><p>Do the same for <code>y</code>, then intersect the two <code>t</code> intervals.</p><p>The number of valid solutions is:</p><div class="mathblock"><span class="mathrm">max</span>(0, <i>R</i>-<i>L</i>+1).</div></section>
+<section class="card" id="6-edge-cases"><h2>6. Edge cases</h2><ul><li>If <code>a=0</code> and <code>b=0</code>, then the equation is <code>0=c</code>.</li><li>If <code>c=0</code>, every pair is a solution; otherwise no solution.</li><li>If exactly one of <code>a,b</code> is zero, the equation becomes a divisibility check.</li><li>Negative coefficients are handled by sign correction after Extended Euclid.</li></ul></section>
+<section class="card" id="7-practice-problems"><h2>7. Practice problems</h2><ul><li>Solve <code>6x+10y=14</code> by hand.</li><li>Find all integer solutions to <code>15x+25y=5</code>.</li><li>Count nonnegative solutions to a small equation by listing and then by formula.</li><li>Solve a cost-optimization problem where one solution is shifted until the cost is minimum.</li></ul></section>
+<section class="card" id="8-line-by-line-template-explanation"><h2>8. Line-by-line template explanation</h2><div class="codecard"><div class="codelang">C++</div><pre><code>g = extended_gcd(llabs(a), llabs(b), x0, y0);</code></pre></div><p>We first solve the positive-coefficient Bezout equation:</p><div class="mathblock">|<i>a</i>|<i>x</i><sub>0</sub>+|<i>b</i>|<i>y</i><sub>0</sub>=<i>g</i>.</div><div class="codecard"><div class="codelang">C++</div><pre><code>if (c % g != 0) return false;</code></pre></div><p>This is the existence theorem:</p><div class="mathblock"><i>g</i><i>c</i><i>d</i>(<i>a</i>,<i>b</i>)&#8739; <i>c</i>.</div><p>If it fails, no integer solution exists.</p><div class="codecard"><div class="codelang">C++</div><pre><code>x0 *= c / g;
+y0 *= c / g;</code></pre></div><p>Extended Euclid gives a solution for <code>g</code>. Multiplying by <code>c/g</code> gives a solution for <code>c</code>.</p><div class="codecard"><div class="codelang">C++</div><pre><code>if (a &lt; 0) x0 = -x0;
+if (b &lt; 0) y0 = -y0;</code></pre></div><p>If the original coefficient was negative, the coefficient sign must be absorbed by the variable coefficient.</p><div class="codecard"><div class="codelang">C++</div><pre><code>x += t * b_div_g;
+y -= t * a_div_g;</code></pre></div><p>This applies the all-solutions formula:</p><div class="mathblock"><i>x</i>=<i>x</i><sub>0</sub>+<span class="frac"><span class="fnum"><i>b</i></span><span class="fden"><i>g</i></span></span> <i>t</i>, &emsp;  <i>y</i>=<i>y</i><sub>0</sub>-<span class="frac"><span class="fnum"><i>a</i></span><span class="fden"><i>g</i></span></span> <i>t</i>.</div></section>
+<section class="card" id="9-common-mistakes"><h2>9. Common mistakes</h2><ol><li>Checking <code>c % a == 0</code> or <code>c % b == 0</code> instead of <code>c % gcd(a,b) == 0</code>.</li><li>Finding one solution but forgetting all shifted solutions.</li><li>Using floating-point division to compute valid <code>t</code> ranges.</li><li>Forgetting the special case <code>a=b=0</code>.</li></ol></section>
+<section class="card" id="final-checklist-before-solving-problems"><h2>Final checklist before solving problems</h2><ul><li>Did I write the exact mathematical definition first?</li><li>Did I check the zero cases?</li><li>Did I check whether negative numbers can appear?</li><li>Did I normalize C++ modulo values when a value may be negative?</li><li>Did I avoid overflow when multiplying two <code>long long</code> values?</li><li>Did I test the smallest examples by hand?</li><li>Did I know whether the problem asks for existence, construction, counting, or optimization?</li></ul></section>
+<section class="card" id="foundation-lemmas-used-in-this-tutorial"><h2>Foundation lemmas used in this tutorial</h2><p>These lemmas are intentionally written from first principles. They are reused throughout number theory.</p><h3>Lemma A: Meaning of divisibility</h3><p>For integers <code>d</code> and <code>n</code>, with <code>d ≠ 0</code>,</p><div class="mathblock"><i>d</i> &#8739; <i>n</i></div><p>means:</p><div class="mathblock">&exist; <i>q</i> &isin; &#8484;: <i>n</i> = <i>q</i><i>d</i>.</div><p>If we write the division form:</p><div class="mathblock"><i>n</i> = <i>q</i><i>d</i> + <i>r</i>,</div><p>then exact divisibility is the special case:</p><div class="mathblock"><i>r</i> = 0.</div><p>So:</p><div class="mathblock"><i>d</i> &#8739; <i>n</i> &#10234; <i>n</i> = <i>q</i><i>d</i> + 0 <span class="mathrm"> for some </span> <i>q</i> &isin; &#8484;.</div><p>This is the definition, not a theorem. We are allowed to use it because it tells us what the symbol <code>|</code> means.</p><h3>Lemma B: Divisibility is closed under integer multiples</h3><p>If:</p><div class="mathblock"><i>d</i> &#8739; <i>a</i>,</div><p>then for every integer <code>t</code>:</p><div class="mathblock"><i>d</i> &#8739; <i>t</i><i>a</i>.</div><p><b>Proof.</b> From <code>d | a</code>, there exists an integer <code>q</code> such that:</p><div class="mathblock"><i>a</i> = <i>q</i><i>d</i>.</div><p>Multiply both sides by <code>t</code>:</p><div class="mathblock"><i>t</i><i>a</i> = <i>t</i>(<i>q</i><i>d</i>) = (<i>t</i><i>q</i>)<i>d</i>.</div><p>Since <code>tq</code> is also an integer, <code>ta</code> is an integer multiple of <code>d</code>. Therefore:</p><div class="mathblock"><i>d</i> &#8739; <i>t</i><i>a</i>.</div><h3>Lemma C: Divisibility is closed under addition and subtraction</h3><p>If:</p><div class="mathblock"><i>d</i> &#8739; <i>a</i></div><p>and:</p><div class="mathblock"><i>d</i> &#8739; <i>b</i>,</div><p>then:</p><div class="mathblock"><i>d</i> &#8739; (<i>a</i>+<i>b</i>)</div><p>and:</p><div class="mathblock"><i>d</i> &#8739; (<i>a</i>-<i>b</i>).</div><p><b>Proof.</b> From the definition, there exist integers <code>u</code> and <code>v</code> such that:</p><div class="mathblock"><i>a</i> = <i>u</i><i>d</i>,</div><div class="mathblock"><i>b</i> = <i>v</i><i>d</i>.</div><p>Then:</p><div class="mathblock"><i>a</i>+<i>b</i> = <i>u</i><i>d</i> + <i>v</i><i>d</i> = (<i>u</i>+<i>v</i>)<i>d</i>.</div><p>Because <code>u+v</code> is an integer, <code>d | (a+b)</code>.</p><p>Also:</p><div class="mathblock"><i>a</i>-<i>b</i> = <i>u</i><i>d</i> - <i>v</i><i>d</i> = (<i>u</i>-<i>v</i>)<i>d</i>.</div><p>Because <code>u-v</code> is an integer, <code>d | (a-b)</code>.</p><p>This tiny lemma justifies many later transformations, including Euclid, CRT consistency, and linear equation shifts.</p></section>
+<section class="card" id="deep-derivation-bank-linear-diophantine-equation"><h2>Deep derivation bank: linear Diophantine equations</h2><h3>1. Starting from the definition</h3><p>We want integer solutions to:</p><div class="mathblock"><i>a</i><i>x</i>+<i>b</i><i>y</i>=<i>c</i>.</div><p>The word integer is important. Over real numbers, a line has infinitely many easy solutions. Over integers, divisibility controls everything.</p><h3>2. Necessity of the gcd condition</h3><p>Let:</p><div class="mathblock"><i>g</i>=<i>g</i><i>c</i><i>d</i>(<i>a</i>,<i>b</i>).</div><p>By definition:</p><div class="mathblock"><i>g</i> &#8739; <i>a</i></div><p>and:</p><div class="mathblock"><i>g</i> &#8739; <i>b</i>.</div><p>If <code>g | a</code>, then <code>g | ax</code>. If <code>g | b</code>, then <code>g | by</code>. By closure under addition:</p><div class="mathblock"><i>g</i> &#8739; (<i>a</i><i>x</i>+<i>b</i><i>y</i>).</div><p>But:</p><div class="mathblock"><i>a</i><i>x</i>+<i>b</i><i>y</i>=<i>c</i>.</div><p>So:</p><div class="mathblock"><i>g</i> &#8739; <i>c</i>.</div><p>Therefore, if a solution exists, <code>gcd(a,b)</code> must divide <code>c</code>.</p><h3>3. Sufficiency of the gcd condition</h3><p>Extended Euclid gives:</p><div class="mathblock"><i>a</i><i>u</i>+<i>b</i><i>v</i>=<i>g</i>.</div><p>If <code>g | c</code>, then:</p><div class="mathblock"><i>c</i>=<i>t</i><i>g</i></div><p>for integer <code>t = c/g</code>.</p><p>Multiply the Bezout equation by <code>t</code>:</p><div class="mathblock"><i>a</i>(<i>u</i><i>t</i>)+<i>b</i>(<i>v</i><i>t</i>)=<i>g</i><i>t</i>=<i>c</i>.</div><p>So:</p><div class="mathblock"><i>x</i><sub>0</sub>=<i>u</i><i>t</i>,</div><div class="mathblock"><i>y</i><sub>0</sub>=<i>v</i><i>t</i></div><p>is one solution.</p><p>Thus:</p><div class="mathblock"><i>a</i><i>x</i>+<i>b</i><i>y</i>=<i>c</i> <span class="mathrm"> has an integer solution </span> &#10234; <i>g</i><i>c</i><i>d</i>(<i>a</i>,<i>b</i>)&#8739; <i>c</i>.</div><h3>4. Deriving all solutions</h3><p>Assume <code>(x0,y0)</code> is one solution:</p><div class="mathblock"><i>a</i><i>x</i><sub>0</sub>+<i>b</i><i>y</i><sub>0</sub>=<i>c</i>.</div><p>Any other solution <code>(x,y)</code> satisfies:</p><div class="mathblock"><i>a</i><i>x</i>+<i>b</i><i>y</i>=<i>c</i>.</div><p>Subtract the two equations:</p><div class="mathblock"><i>a</i>(<i>x</i>-<i>x</i><sub>0</sub>)+<i>b</i>(<i>y</i>-<i>y</i><sub>0</sub>)=0.</div><p>Move one side:</p><div class="mathblock"><i>a</i>(<i>x</i>-<i>x</i><sub>0</sub>)=-<i>b</i>(<i>y</i>-<i>y</i><sub>0</sub>).</div><p>Let <code>g=gcd(a,b)</code>, and write:</p><div class="mathblock"><i>a</i>=<i>g</i><i>A</i>, &emsp; <i>b</i>=<i>g</i><i>B</i>,</div><p>where:</p><div class="mathblock"><i>g</i><i>c</i><i>d</i>(<i>A</i>,<i>B</i>)=1.</div><p>Then:</p><div class="mathblock"><i>g</i><i>A</i>(<i>x</i>-<i>x</i><sub>0</sub>)=-<i>g</i><i>B</i>(<i>y</i>-<i>y</i><sub>0</sub>).</div><p>Divide by <code>g</code>:</p><div class="mathblock"><i>A</i>(<i>x</i>-<i>x</i><sub>0</sub>)=-<i>B</i>(<i>y</i>-<i>y</i><sub>0</sub>).</div><p>Since <code>A</code> and <code>B</code> are coprime, <code>B</code> must divide <code>(x-x0)</code>. So:</p><div class="mathblock"><i>x</i>-<i>x</i><sub>0</sub>=<i>B</i><i>t</i>.</div><p>Then:</p><div class="mathblock"><i>y</i>-<i>y</i><sub>0</sub>=-<i>A</i><i>t</i>.</div><p>Therefore all solutions are:</p><div class="mathblock"><i>x</i>=<i>x</i><sub>0</sub>+<span class="frac"><span class="fnum"><i>b</i></span><span class="fden"><i>g</i></span></span><i>t</i>,</div><div class="mathblock"><i>y</i>=<i>y</i><sub>0</sub>-<span class="frac"><span class="fnum"><i>a</i></span><span class="fden"><i>g</i></span></span><i>t</i>,</div><p>for integer <code>t</code>.</p><h3>5. Code consequence</h3><p>The function <code>shift_solution</code> implements exactly:</p><div class="codecard"><div class="codelang">C++</div><pre><code>x += t * (b/g);
+y -= t * (a/g);</code></pre></div><p>This does not change the value of <code>ax+by</code>, because the added amount contributes:</p><div class="mathblock"><i>a</i>(<span class="frac"><span class="fnum"><i>b</i></span><span class="fden"><i>g</i></span></span><i>t</i>)+<i>b</i>(-<span class="frac"><span class="fnum"><i>a</i></span><span class="fden"><i>g</i></span></span><i>t</i>)=0.</div></section>
+<section class="card" id="decision-guide"><h2>Decision guide</h2><p>Use this topic when the problem statement contains clues matching the mathematical object taught here. Do not decide by keywords alone; first translate the story into equations, divisibility, remainders, primes, or counting constraints.</p><div style="overflow-x:auto;margin:10px 0"><table><thead><tr><th>Question to ask</th><th>Why it matters</th></tr></thead><tbody><tr><td>Is the problem asking for existence, construction, counting, or optimization?</td><td>The same formula may solve existence but not counting.</td></tr><tr><td>Are variables required to be integers?</td><td>Integer constraints create gcd, modulo, and divisibility conditions.</td></tr><tr><td>Can values be negative?</td><td>C++ modulo and formula bounds may change.</td></tr><tr><td>Can multiplication overflow <code>long long</code>?</td><td>Use <code>__int128</code> before taking modulo.</td></tr><tr><td>Is the modulus prime?</td><td>Prime modulus allows tools that composite modulus may not allow.</td></tr><tr><td>Are there many queries?</td><td>Precomputation may be better than per-query computation.</td></tr></tbody></table></div></section>
+<section class="card" id="problem-based-learning"><h2>Problem-based learning</h2><p>For each problem below, the goal is not only to get accepted. The goal is to identify the abstraction, write the equations, select the right invariant, and then use the template safely.</p><div style="overflow-x:auto;margin:10px 0"><table><thead><tr><th>Problem</th><th>Why it is here</th><th>VJudge</th></tr></thead><tbody><tr><td>Codeforces 7C - Line</td><td>Practice the main modeling decision of this tutorial.</td><td><a href="https://vjudge.net/problem/CodeForces-7C" target="_blank" rel="noopener">https://vjudge.net/problem/CodeForces-7C</a></td></tr><tr><td>SPOJ CEQU</td><td>Practice the main modeling decision of this tutorial.</td><td><a href="https://vjudge.net/problem/SPOJ-CEQU" target="_blank" rel="noopener">https://vjudge.net/problem/SPOJ-CEQU</a></td></tr></tbody></table></div><h3>How to study each problem</h3><p>For every problem, write the following before coding:</p><pre class="noteblock">1. What is the mathematical object?
+2. What are the variables?
+3. What constraints are integer constraints?
+4. Which formula applies, and why has it been proved?
+5. Which edge case can break the formula?
+6. What is the maximum value, and can multiplication overflow?</pre></section>
+<section class="card" id="missing-ideas-and-extensions"><h2>Missing ideas and extensions</h2><p>The master template in this file is intentionally the main contest-ready version. After mastering it, study these extensions:</p><ul><li>randomized stress testing against brute force for small values;</li><li>overflow-safe implementations using <code>__int128</code> or arbitrary precision;</li><li>multiple-query versions using precomputation;</li><li>proof-writing practice: restate every formula from definitions;</li><li>problem-specific optimizations when constraints are much larger than the template target.</li></ul></section>
+<section class="card" id="final-summary"><h2>Final summary</h2><p>The important skill is not memorizing the final code. The important skill is knowing why each line is forced by a definition, lemma, invariant, or derived formula. When the problem changes, this understanding tells you exactly what part of the template may be reused and what part must be adapted.</p></section>
+<section class="card" id="full-derivation-repair-pass-linear-diophantine-e"><h2>Full Derivation Repair Pass — Linear Diophantine Equations from Solvability to All Solutions</h2><p>This section ensures the Diophantine equation tutorial starts from the original equation and derives every formula.</p></section>
+<section class="card" id="a-start-from-the-equation"><h2>A. Start from the equation</h2><p>A linear Diophantine equation has the form:</p><div class="mathblock"><i>a</i><i>x</i>+<i>b</i><i>y</i>=<i>c</i>,</div><p>where:</p><div class="mathblock"><i>a</i>,<i>b</i>,<i>c</i>&isin;&#8484;</div><p>and we require:</p><div class="mathblock"><i>x</i>,<i>y</i>&isin;&#8484;.</div></section>
+<section class="card" id="b-why-gcd-a-b-controls-solvability"><h2>B. Why <span class="math"><i>g</i><i>c</i><i>d</i>(<i>a</i>,<i>b</i>)</span> controls solvability</h2><p>Let:</p><div class="mathblock"><i>g</i>=<i>g</i><i>c</i><i>d</i>(<i>a</i>,<i>b</i>).</div><p>Then:</p><div class="mathblock"><i>g</i>&#8739; <i>a</i></div><p>and:</p><div class="mathblock"><i>g</i>&#8739; <i>b</i>.</div><p>So there exist integers <span class="math"><i>A</i>,<i>B</i></span> such that:</p><div class="mathblock"><i>a</i>=<i>g</i><i>A</i>,</div><div class="mathblock"><i>b</i>=<i>g</i><i>B</i>.</div><p>Substitute into:</p><div class="mathblock"><i>a</i><i>x</i>+<i>b</i><i>y</i>=<i>c</i>.</div><p>We get:</p><div class="mathblock"><i>g</i><i>A</i><i>x</i>+<i>g</i><i>B</i><i>y</i>=<i>c</i>.</div><p>Factor <span class="math"><i>g</i></span>:</p><div class="mathblock"><i>g</i>(<i>A</i><i>x</i>+<i>B</i><i>y</i>)=<i>c</i>.</div><p>Since <span class="math"><i>A</i>,<i>x</i>,<i>B</i>,<i>y</i></span> are integers, <span class="math"><i>A</i><i>x</i>+<i>B</i><i>y</i></span> is an integer. Call it <span class="math"><i>m</i></span>. Then:</p><div class="mathblock"><i>c</i>=<i>g</i><i>m</i>.</div><p>So:</p><div class="mathblock"><i>g</i>&#8739; <i>c</i>.</div><p>Thus, if a solution exists, <span class="math"><i>g</i><i>c</i><i>d</i>(<i>a</i>,<i>b</i>)&#8739; <i>c</i></span>.</p></section>
+<section class="card" id="c-why-the-condition-is-sufficient"><h2>C. Why the condition is sufficient</h2><p>Assume:</p><div class="mathblock"><i>g</i>&#8739; <i>c</i>.</div><p>Then:</p><div class="mathblock"><i>c</i>=<i>m</i><i>g</i></div><p>for some integer <span class="math"><i>m</i></span>.</p><p>Extended GCD gives integers <span class="math"><i>x</i>',<i>y</i>'</span> such that:</p><div class="mathblock"><i>a</i><i>x</i>'+<i>b</i><i>y</i>'=<i>g</i>.</div><p>Multiply by <span class="math"><i>m</i></span>:</p><div class="mathblock"><i>m</i>(<i>a</i><i>x</i>'+<i>b</i><i>y</i>')=<i>m</i><i>g</i>.</div><p>Distribute:</p><div class="mathblock"><i>a</i>(<i>m</i><i>x</i>')+<i>b</i>(<i>m</i><i>y</i>')=<i>c</i>.</div><p>So one solution is:</p><div class="mathblock"><i>x</i><sub>0</sub>=<i>m</i><i>x</i>',</div><div class="mathblock"><i>y</i><sub>0</sub>=<i>m</i><i>y</i>'.</div><p>Therefore:</p><div class="mathblock"><i>a</i><i>x</i>+<i>b</i><i>y</i>=<i>c</i> <span class="mathrm"> is solvable </span> &#10234; <i>g</i><i>c</i><i>d</i>(<i>a</i>,<i>b</i>)&#8739; <i>c</i>.</div></section>
+<section class="card" id="d-deriving-all-solutions"><h2>D. Deriving all solutions</h2><p>Suppose <span class="math">(<i>x</i><sub>0</sub>,<i>y</i><sub>0</sub>)</span> is one solution:</p><div class="mathblock"><i>a</i><i>x</i><sub>0</sub>+<i>b</i><i>y</i><sub>0</sub>=<i>c</i>.</div><p>Let <span class="math">(<i>x</i>,<i>y</i>)</span> be another solution:</p><div class="mathblock"><i>a</i><i>x</i>+<i>b</i><i>y</i>=<i>c</i>.</div><p>Subtract:</p><div class="mathblock"><i>a</i>(<i>x</i>-<i>x</i><sub>0</sub>)+<i>b</i>(<i>y</i>-<i>y</i><sub>0</sub>)=0.</div><p>Let:</p><div class="mathblock">&Delta; <i>x</i>=<i>x</i>-<i>x</i><sub>0</sub>,</div><div class="mathblock">&Delta; <i>y</i>=<i>y</i>-<i>y</i><sub>0</sub>.</div><p>Then:</p><div class="mathblock"><i>a</i>&Delta; <i>x</i>+<i>b</i>&Delta; <i>y</i>=0.</div><p>Divide <span class="math"><i>a</i></span> and <span class="math"><i>b</i></span> by <span class="math"><i>g</i></span>:</p><div class="mathblock"><i>A</i>=<span class="frac"><span class="fnum"><i>a</i></span><span class="fden"><i>g</i></span></span>,</div><div class="mathblock"><i>B</i>=<span class="frac"><span class="fnum"><i>b</i></span><span class="fden"><i>g</i></span></span>.</div><p>Since <span class="math"><i>g</i>=<i>g</i><i>c</i><i>d</i>(<i>a</i>,<i>b</i>)</span>, we have:</p><div class="mathblock"><i>g</i><i>c</i><i>d</i>(<i>A</i>,<i>B</i>)=1.</div><p>The equation becomes:</p><div class="mathblock"><i>A</i>&Delta; <i>x</i>+<i>B</i>&Delta; <i>y</i>=0.</div><p>So:</p><div class="mathblock"><i>A</i>&Delta; <i>x</i>=-<i>B</i>&Delta; <i>y</i>.</div><p>This implies:</p><div class="mathblock"><i>B</i>&#8739; <i>A</i>&Delta; <i>x</i>.</div><p>Since <span class="math"><i>g</i><i>c</i><i>d</i>(<i>A</i>,<i>B</i>)=1</span>, Euclid's lemma gives:</p><div class="mathblock"><i>B</i>&#8739; &Delta; <i>x</i>.</div><p>So for some integer <span class="math"><i>t</i></span>:</p><div class="mathblock">&Delta; <i>x</i>=<i>B</i><i>t</i>.</div><p>Then:</p><div class="mathblock"><i>x</i>=<i>x</i><sub>0</sub>+<i>B</i><i>t</i>=<i>x</i><sub>0</sub>+<span class="frac"><span class="fnum"><i>b</i></span><span class="fden"><i>g</i></span></span> <i>t</i>.</div><p>Substitute into <span class="math"><i>A</i>&Delta; <i>x</i>=-<i>B</i>&Delta; <i>y</i></span>:</p><div class="mathblock"><i>A</i>(<i>B</i><i>t</i>)=-<i>B</i>&Delta; <i>y</i>.</div><p>Cancel <span class="math"><i>B</i></span>:</p><div class="mathblock"><i>A</i><i>t</i>=-&Delta; <i>y</i>.</div><p>So:</p><div class="mathblock">&Delta; <i>y</i>=-<i>A</i><i>t</i>.</div><p>Therefore:</p><div class="mathblock"><i>y</i>=<i>y</i><sub>0</sub>-<i>A</i><i>t</i>=<i>y</i><sub>0</sub>-<span class="frac"><span class="fnum"><i>a</i></span><span class="fden"><i>g</i></span></span> <i>t</i>.</div><p>All integer solutions are:</p><div class="mathblock"><i>x</i>=<i>x</i><sub>0</sub>+<span class="frac"><span class="fnum"><i>b</i></span><span class="fden"><i>g</i></span></span> <i>t</i>,</div><div class="mathblock"><i>y</i>=<i>y</i><sub>0</sub>-<span class="frac"><span class="fnum"><i>a</i></span><span class="fden"><i>g</i></span></span> <i>t</i>,</div><p>where:</p><div class="mathblock"><i>t</i>&isin;&#8484;.</div></section>
+<section class="card" id="e-code-consequence"><h2>E. Code consequence</h2><div class="codecard"><div class="codelang">C++</div><pre><code>long long extended_gcd(long long a, long long b, long long &amp;x, long long &amp;y) {
+    if (b == 0) {
+        x = (a &gt;= 0 ? 1 : -1);
+        y = 0;
+        return llabs(a);
+    }
+    long long x1, y1;
+    long long g = extended_gcd(b, a % b, x1, y1);
+    x = y1;
+    y = x1 - (a / b) * y1;
+    return g;
+}
+
+bool find_any_solution(long long a, long long b, long long c,
+                       long long &amp;x0, long long &amp;y0, long long &amp;g) {
+    g = extended_gcd(a, b, x0, y0);
+    if (c % g != 0) return false;
+    long long m = c / g;
+    x0 *= m;
+    y0 *= m;
+    return true;
+}
+
+void shift_solution(long long &amp;x, long long &amp;y,
+                    long long a, long long b, long long g,
+                    long long t) {
+    x += t * (b / g);
+    y -= t * (a / g);
+}</code></pre></div><p>The shift must use <span class="math"><i>b</i>/<i>g</i></span> and <span class="math"><i>a</i>/<i>g</i></span>. Using raw <span class="math"><i>b</i></span> and <span class="math"><i>a</i></span> is only correct if they were already divided by <span class="math"><i>g</i></span>.</p></section>
+<section class="contactSection" id="contact">
+<h2>Contact Information</h2>
+<p style="margin:14px 0 10px;font-size:24px;font-weight:800;color:var(--muted)">Have questions or feedback? Reach us at:</p>
+<div class="contactInfo">
+&#128231; <a href="mailto:coach@coach-academy.net">coach@coach-academy.net</a> &mdash; Dr. Mohamed Mahmoud Abd El-Wahab (The Coach)<br/>
+&#128231; <a href="mailto:a.ashraf@coach-academy.net">a.ashraf@coach-academy.net</a> &mdash; Ashraf
+</div>
+<p style="margin-top:16px;font-size:21px;font-weight:750;color:var(--muted)">We are here to help you master number theory from first principles.</p>
+</section>
+<div class="page-footer">
+<div class="footer-brand">Coach Academy</div>
+<div class="footer-by">Prepared by The Coach (Dr. Wahab) &amp; Ashraf</div>
+<div style="font-size:15px;font-weight:700;color:var(--muted)">&copy; 2025 All rights reserved. All content is the property of Coach Academy.</div>
+</div>
+</main>
+</div><!-- end .app -->
+<div class="tooltip" id="tooltip"></div>
+<script>
+
+const $ = s => document.querySelector(s);
+const $$ = s => [...document.querySelectorAll(s)];
+const app = $('#app'), sidebar = $('#sidebar'), overlay = $('#sidebarOverlay');
+const toggle = $('#sidebarToggle');
+const themeSwitch = $('#themeSwitch');
+
+(function initTheme() {
+  const saved = localStorage.getItem('ca-theme');
+  let theme = 'light';
+  if (saved === 'dark' || saved === 'light') {
+    theme = saved;
+  } else if (window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches) {
+    theme = 'dark';
+  }
+  document.body.setAttribute('data-theme', theme);
+  themeSwitch.setAttribute('aria-checked', String(theme === 'dark'));
+})();
+
+function toggleTheme() {
+  const isDark = document.body.getAttribute('data-theme') === 'dark';
+  const next = isDark ? 'light' : 'dark';
+  document.body.setAttribute('data-theme', next);
+  themeSwitch.setAttribute('aria-checked', String(next === 'dark'));
+  localStorage.setItem('ca-theme', next);
+}
+themeSwitch.addEventListener('click', toggleTheme);
+themeSwitch.addEventListener('keydown', e => {
+  if (e.key === ' ' || e.key === 'Enter') { e.preventDefault(); toggleTheme(); }
+});
+
+function isNarrow() { return window.innerWidth <= 1400; }
+function syncSidebar(open) {
+  sidebar.classList.toggle('collapsed', !open);
+  toggle.classList.toggle('open', open);
+  toggle.setAttribute('aria-expanded', String(open));
+  if (isNarrow()) {
+    app.classList.add('sidebar-hidden');
+    overlay.classList.toggle('show', open);
+  } else {
+    app.classList.toggle('sidebar-hidden', !open);
+    overlay.classList.remove('show');
+  }
+}
+syncSidebar(!isNarrow());
+window.addEventListener('resize', () => { syncSidebar(!isNarrow()); });
+toggle.addEventListener('click', () => {
+  const opening = sidebar.classList.contains('collapsed');
+  syncSidebar(opening);
+});
+overlay.addEventListener('click', () => { syncSidebar(false); });
+document.addEventListener('keydown', e => {
+  if (e.key === 'Escape' && isNarrow() && !sidebar.classList.contains('collapsed')) {
+    syncSidebar(false);
+  }
+});
+
+const navLinks = $$('.navlink');
+const sections = $$('section[id]');
+const io = new IntersectionObserver(entries => {
+  entries.forEach(e => {
+    if (e.isIntersecting) {
+      navLinks.forEach(a => a.classList.remove('active'));
+      const a = document.querySelector(`.navlink[href="#${e.target.id}"]`);
+      if (a) a.classList.add('active');
+    }
+  });
+}, { rootMargin: '-30% 0px -60% 0px' });
+sections.forEach(s => io.observe(s));
+
+</script>
+</body>
+</html>

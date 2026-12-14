@@ -1,0 +1,528 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8"/>
+<meta content="width=device-width,initial-scale=1" name="viewport"/>
+<title>Coach Academy — C — Specialized Combinatorics Tutorial</title>
+<style>
+:root{
+  --bg:#f7f8fb; --panel:#ffffff; --panel2:#f1f4ff;
+  --text:#0b1220; --muted:#334155; --border:#d6d9e6;
+  --accent:#1e40af; --accent2:#2563eb;
+  --good:#0f766e; --warn:#b45309; --bad:#b91c1c;
+  --codebg:#0b1220; --codetext:#e5e7eb;
+  --shadow:0 12px 30px rgba(2,6,23,.12);
+  --chip:#e8edff; --link:#1d4ed8;
+  --focus:0 0 0 6px rgba(37,99,235,.22);
+  --fs-base:26px; --fs-sm:22px;
+  --fs-h1:54px; --fs-h2:38px; --fs-h3:30px;
+  --radius:18px;
+  --hl-node:rgba(37,99,235,.30);
+  --hl-edge:rgba(180,83,9,.30);
+  --hl-cell:rgba(15,118,110,.30);
+  --hl-path:rgba(234,179,8,.40);
+  --unvisit:#e2e8f0; --current:#fbbf24; --visited:#34d399; --stale:#f87171;
+}
+[data-theme="dark"]{
+  --bg:#070a12; --panel:#0c1220; --panel2:#0b162f;
+  --text:#f1f5ff; --muted:#cbd5ff; --border:#24304c;
+  --accent:#7aa2ff; --accent2:#4f8cff;
+  --good:#34d399; --warn:#fbbf24; --bad:#fb7185;
+  --codebg:#050812; --codetext:#e5e7eb;
+  --shadow:0 18px 40px rgba(0,0,0,.5);
+  --chip:#0f2347; --link:#93c5fd;
+  --unvisit:#1e293b; --current:#d97706; --visited:#059669; --stale:#dc2626;
+}
+*{box-sizing:border-box} html,body{height:100%}
+body{margin:0;font-family:system-ui,-apple-system,Segoe UI,Roboto,Arial,sans-serif;font-size:var(--fs-base);line-height:1.35;background:var(--bg);color:var(--text);}
+a{color:var(--link);text-decoration:none} a:hover{text-decoration:underline}
+.app{display:grid;grid-template-columns:420px 1fr;height:100vh;}
+.sidebar{background:linear-gradient(180deg,var(--panel2),var(--panel));border-right:3px solid var(--border);padding:22px 18px;overflow:auto;transition:transform .45s cubic-bezier(.4,0,.2,1),opacity .35s ease;z-index:150;}
+.content{overflow:auto;padding:26px 30px 90px;}
+.brand{display:flex;align-items:center;gap:14px;padding:10px 10px 18px;border-bottom:3px solid var(--border);position:sticky;top:0;background:linear-gradient(180deg,var(--panel2),var(--panel));z-index:5;}
+.logoBox{width:72px;height:72px;border-radius:18px;background:linear-gradient(135deg,#0B2D72,#1e40af);box-shadow:var(--shadow);border:2px solid rgba(255,255,255,.18);display:flex;align-items:center;justify-content:center;color:white;font-weight:900;font-size:36px;flex:0 0 auto;user-select:none;}
+.brandTitle{display:flex;flex-direction:column;gap:4px;min-width:0;}
+.brandTitle .t1{font-weight:900;font-size:30px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+.brandTitle .t2{font-size:var(--fs-sm);color:var(--muted);font-weight:700;}
+.by-line{font-size:15px;font-weight:800;color:var(--muted);margin-top:2px;letter-spacing:.03em;}
+.nav{padding:14px 6px 0;}
+.nav .groupTitle{font-weight:900;color:var(--muted);margin:16px 8px 10px;text-transform:uppercase;letter-spacing:.06em;font-size:18px;}
+.nav a{display:block;padding:12px 14px;border-radius:14px;border:2px solid transparent;font-weight:800;color:var(--text);margin:6px 6px;background:rgba(0,0,0,0);}
+.nav a small{display:block;font-weight:700;color:var(--muted);font-size:18px;margin-top:2px;}
+.nav a.active,.nav a:hover{border-color:rgba(37,99,235,.35);background:rgba(37,99,235,.10);box-shadow:0 8px 18px rgba(37,99,235,.12);}
+.sub{margin-left:18px;border-left:3px dashed rgba(37,99,235,.35);padding-left:8px;}
+.sub a{font-weight:800;font-size:22px;padding:10px 12px;}
+.topbar{display:flex;align-items:center;justify-content:space-between;gap:18px;flex-wrap:wrap;margin-bottom:18px;}
+h1{margin:4px 0 0;font-size:var(--fs-h1);letter-spacing:-.02em;line-height:1.05;}
+.subtitle{color:var(--muted);font-weight:750;font-size:24px;margin-top:8px;max-width:1200px;}
+.btnRow{display:flex;align-items:center;gap:12px;flex-wrap:wrap;}
+.btn{border:3px solid var(--border);background:var(--panel);color:var(--text);padding:14px 18px;border-radius:16px;font-weight:900;cursor:pointer;font-size:22px;box-shadow:0 10px 22px rgba(2,6,23,.08);user-select:none;}
+.btn:hover{transform:translateY(-1px)} .btn:active{transform:translateY(0)}
+.btn.primary{background:linear-gradient(180deg,var(--accent2),var(--accent));color:white;border-color:rgba(255,255,255,.18);}
+.pill{display:inline-flex;align-items:center;gap:10px;border:3px solid var(--border);background:var(--panel);padding:10px 14px;border-radius:999px;font-weight:900;font-size:20px;}
+.switch{width:72px;height:40px;border-radius:999px;border:3px solid var(--border);background:var(--panel2);position:relative;cursor:pointer;flex:0 0 auto;}
+.switch::after{content:"";position:absolute;top:4px;left:4px;width:28px;height:28px;border-radius:50%;background:linear-gradient(180deg,var(--accent2),var(--accent));transition:all .2s ease;box-shadow:0 10px 22px rgba(37,99,235,.22);}
+[data-theme="dark"] .switch::after{left:36px;}
+.card{background:var(--panel);border:3px solid var(--border);border-radius:var(--radius);padding:18px 18px 16px;box-shadow:var(--shadow);margin:18px 0;}
+.card h2{margin:0 0 10px;font-size:var(--fs-h2);letter-spacing:-.02em;}
+.card h3{margin:18px 0 10px;font-size:var(--fs-h3);letter-spacing:-.01em;}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:18px;}
+.grid3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:18px;}
+@media(max-width:1400px){.app{grid-template-columns:1fr}.grid2,.grid3{grid-template-columns:1fr}}
+.note{color:var(--muted);font-weight:750;font-size:22px;}
+.chips{display:flex;flex-wrap:wrap;gap:10px;margin:10px 0 0;}
+.chip{background:var(--chip);border:2px solid rgba(37,99,235,.18);padding:8px 12px;border-radius:999px;font-weight:900;font-size:18px;}
+.chip.good{background:rgba(15,118,110,.12);border-color:rgba(15,118,110,.30);color:var(--good);}
+.chip.warn{background:rgba(180,83,9,.12);border-color:rgba(180,83,9,.30);color:var(--warn);}
+.chip.bad{background:rgba(185,28,28,.12);border-color:rgba(185,28,28,.30);color:var(--bad);}
+details{border-radius:var(--radius);border:3px solid var(--border);background:var(--panel);box-shadow:var(--shadow);margin:18px 0;overflow:hidden;}
+summary{list-style:none;cursor:pointer;padding:16px 18px;font-weight:950;font-size:30px;display:flex;align-items:center;justify-content:space-between;gap:16px;background:linear-gradient(180deg,rgba(37,99,235,.10),rgba(37,99,235,.02));}
+summary::-webkit-details-marker{display:none}
+summary .rightHint{font-size:20px;color:var(--muted);font-weight:850;}
+.detailsBody{padding:16px 18px 18px;}
+pre{margin:12px 0 0;background:var(--codebg);color:var(--codetext);border-radius:18px;padding:16px;overflow:auto;border:2px solid rgba(255,255,255,.10);font-size:20px;line-height:1.45;}
+pre.ascii{background:var(--panel2);color:var(--text);border:2px solid var(--border);font-weight:700;}
+.asciidiagram{background:var(--panel2);border:2px solid var(--border);border-radius:14px;padding:10px 12px;margin:12px 0;overflow-x:auto;}
+svg.asciisvg{display:block}
+code{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace}
+.diagramWrap{border-radius:18px;border:3px solid var(--border);background:linear-gradient(180deg,rgba(37,99,235,.06),rgba(0,0,0,0));padding:14px;}
+.diagramHeader{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-bottom:10px;}
+.diagramTitle{font-weight:950;font-size:26px;}
+.diagramTools{display:flex;gap:10px;flex-wrap:wrap;}
+.miniBtn{border:3px solid var(--border);background:var(--panel);color:var(--text);padding:10px 14px;border-radius:14px;font-weight:950;cursor:pointer;font-size:20px;user-select:none;}
+.miniBtn.active{background:linear-gradient(180deg,var(--accent2),var(--accent));color:white;border-color:rgba(255,255,255,.18);}
+svg.graphsvg{width:100%;height:470px;border-radius:16px;background:rgba(0,0,0,0);}
+.dsBox{background:var(--panel2);border:3px solid var(--border);border-radius:16px;padding:18px;font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:20px;font-weight:700;overflow-x:auto;}
+table{width:100%;border-collapse:separate;border-spacing:0;overflow:hidden;border-radius:18px;border:3px solid var(--border);margin-top:10px;font-weight:850;font-size:22px;}
+th,td{padding:12px 12px;border-bottom:2px solid var(--border);vertical-align:top;}
+th{background:rgba(37,99,235,.10);font-weight:950;}
+tr:last-child td{border-bottom:none}
+section{scroll-margin-top:16px}
+.tooltip{position:fixed;pointer-events:none;background:var(--panel);border:3px solid var(--border);border-radius:14px;padding:10px 12px;font-weight:900;font-size:20px;box-shadow:var(--shadow);transform:translate(12px,12px);opacity:0;transition:opacity .08s ease;z-index:50;max-width:520px;}
+.tooltip.show{opacity:1}
+.sidebar-toggle{position:fixed;top:18px;left:18px;z-index:200;width:48px;height:48px;border-radius:12px;border:2.5px solid var(--border);background:var(--panel);color:var(--text);display:flex;align-items:center;justify-content:center;cursor:pointer;box-shadow:0 4px 16px rgba(0,0,0,.12);transition:all .35s cubic-bezier(.4,0,.2,1);user-select:none;padding:0;}
+.sidebar-toggle:hover{background:linear-gradient(135deg,var(--accent2),var(--accent));color:white;border-color:rgba(255,255,255,.2);box-shadow:0 6px 24px rgba(37,99,235,.3);transform:scale(1.06);}
+.burger-icon{width:22px;height:16px;position:relative;display:flex;flex-direction:column;justify-content:space-between;}
+.burger-icon span{display:block;height:2.5px;width:100%;background:currentColor;border-radius:2px;transition:all .35s cubic-bezier(.4,0,.2,1);transform-origin:center;}
+.sidebar-toggle.open .burger-icon span:nth-child(1){transform:translateY(6.75px) rotate(45deg);}
+.sidebar-toggle.open .burger-icon span:nth-child(2){opacity:0;transform:scaleX(0);}
+.sidebar-toggle.open .burger-icon span:nth-child(3){transform:translateY(-6.75px) rotate(-45deg);}
+.sidebar.collapsed{transform:translateX(-100%);opacity:0;pointer-events:none;}
+.sidebar-overlay{position:fixed;inset:0;z-index:140;background:rgba(0,0,0,.35);backdrop-filter:blur(3px);opacity:0;pointer-events:none;transition:opacity .35s ease;}
+.sidebar-overlay.show{opacity:1;pointer-events:auto;}
+.app.sidebar-hidden{grid-template-columns:1fr !important;}
+.app.sidebar-hidden .sidebar{position:fixed;top:0;left:0;bottom:0;width:420px;border-right:3px solid var(--border);}
+.app.sidebar-hidden .sidebar:not(.collapsed){transform:translateX(0);opacity:1;pointer-events:auto;box-shadow:20px 0 60px rgba(0,0,0,.35);}
+.app.sidebar-hidden .content{padding-top:80px;}
+.statusPanel{border:3px solid var(--border);border-radius:16px;padding:14px 16px;background:linear-gradient(180deg,rgba(37,99,235,.06),rgba(0,0,0,0));font-weight:850;}
+.legend{display:flex;gap:14px;flex-wrap:wrap;margin-top:10px;font-weight:900;font-size:20px;color:var(--muted);}
+.legend span{display:inline-flex;align-items:center;gap:8px;background:rgba(2,6,23,.04);padding:8px 12px;border-radius:999px;border:2px solid rgba(2,6,23,.08);}
+.swatch{width:16px;height:16px;border-radius:50%;display:inline-block;border:2px solid rgba(0,0,0,.12);}
+.nodeLabel{font-weight:950;font-size:24px;pointer-events:none;}
+.edgeLabel{font-weight:900;font-size:20px;pointer-events:none;}
+.page-footer{margin-top:40px;padding:24px 20px;border-top:3px solid var(--border);text-align:center;}
+.footer-brand{font-weight:950;font-size:22px;color:var(--accent2);margin-bottom:4px;}
+.footer-by{font-weight:800;font-size:17px;color:var(--muted);margin-bottom:8px;}
+.tag{display:inline-block;background:linear-gradient(135deg,var(--accent2),var(--accent));color:white;border-radius:10px;padding:4px 12px;font-size:18px;font-weight:950;margin-right:10px;}
+.sidebar-footer{margin-top:20px;padding-top:16px;border-top:3px solid var(--border);text-align:center;}
+.sidebar-footer .sf-text{font-size:14px;font-weight:800;color:var(--muted);line-height:1.4;}
+.callout{border-radius:14px;border:3px solid rgba(37,99,235,.25);background:rgba(37,99,235,.05);padding:14px 18px;margin:12px 0;font-size:22px;}
+.callout.good{border-color:rgba(15,118,110,.30);background:rgba(15,118,110,.06);}
+.callout.warn{border-color:rgba(180,83,9,.30);background:rgba(180,83,9,.06);color:var(--warn);font-weight:800;}
+.callout.bad{border-color:rgba(185,28,28,.30);background:rgba(185,28,28,.06);}
+.contactSection{background:linear-gradient(135deg,rgba(37,99,235,.10),rgba(37,99,235,.03));border:3px solid var(--border);border-radius:var(--radius);padding:24px 28px;margin:30px 0;text-align:center;}
+.contactSection h2{margin:0 0 14px;font-size:34px;}
+.contactSection .contactInfo{font-size:22px;font-weight:800;line-height:1.8;color:var(--text);}
+.contactSection .contactInfo a{color:var(--accent2);font-weight:950;}
+
+.math{font-family:"Latin Modern Math","STIX Two Math","Cambria Math",Georgia,serif;}
+.math i,.mathblock i{font-family:inherit;font-style:italic;}
+.mathblock{font-family:"Latin Modern Math","STIX Two Math","Cambria Math",Georgia,serif;
+  text-align:center;font-size:24px;line-height:1.8;margin:14px 0;padding:8px 10px;color:var(--text);overflow-x:auto;}
+.mathrm{font-style:normal;}
+.frac{display:inline-flex;flex-direction:column;vertical-align:-0.55em;text-align:center;margin:0 .18em;}
+.frac .fnum{display:block;padding:0 .35em;border-bottom:1.6px solid currentColor;line-height:1.3;}
+.frac .fden{display:block;padding:0 .35em;line-height:1.3;}
+.sqrt{display:inline-flex;align-items:flex-start;}
+.sqrt .sqsign{font-size:1.05em;}
+.sqrt .sqbody{border-top:1.6px solid currentColor;padding:0 .18em;margin-top:.12em;}
+.mboxed{display:inline-block;border:2px solid var(--accent2);border-radius:8px;padding:2px 10px;margin:0 .15em;}
+.moverline{border-top:1.5px solid currentColor;}
+.binom{display:inline-flex;align-items:center;}
+.binom .binp{font-size:1.9em;line-height:0.9;}
+.binom .binstack{display:inline-flex;flex-direction:column;text-align:center;padding:0 .15em;}
+.cases{display:inline-flex;align-items:center;vertical-align:middle;}
+.cases .casesbrace{font-size:2.2em;line-height:0.9;margin-right:.15em;}
+.cases .casesrows{display:inline-flex;flex-direction:column;gap:2px;}
+.cases .casesrow{display:flex;gap:1.2em;text-align:left;}
+.mnot{position:relative;display:inline-block;}
+.mnot::after{content:"\2215";position:absolute;left:0;right:0;text-align:center;}
+.math sub,.math sup,.mathblock sub,.mathblock sup{font-size:0.72em;line-height:0;}
+.noteblock{background:var(--panel2);color:var(--text);border:2px dashed var(--border);font-weight:600;}
+.codecard{margin:12px 0;}
+.codecard .codelang{display:inline-block;font-weight:900;font-size:15px;letter-spacing:.05em;color:var(--muted);
+  background:var(--chip);border:2px solid rgba(37,99,235,.18);border-bottom:none;border-radius:10px 10px 0 0;
+  padding:5px 14px;margin:0;text-transform:uppercase;}
+.codecard pre{margin-top:0;border-top-left-radius:0;}
+.card ul,.card ol{font-size:21px;line-height:1.7;margin:10px 0 10px 1.2em;}
+.card li{margin:4px 0;}
+</style>
+</head>
+<body>
+<button aria-label="Toggle sidebar" aria-controls="sidebar" aria-expanded="false" class="sidebar-toggle" id="sidebarToggle" title="Toggle Menu">
+<div class="burger-icon"><span></span><span></span><span></span></div>
+</button>
+<div class="sidebar-overlay" id="sidebarOverlay"></div>
+<div class="app" id="app">
+<aside class="sidebar" id="sidebar">
+<div class="brand">
+<div class="logoBox">&#8721;</div>
+<div class="brandTitle">
+<div class="t1">Coach Academy</div>
+<div class="t2">Combinatorics C &middot; Specialized</div>
+<div class="by-line">Prepared by The Coach (Dr. Wahab) &amp; Ashraf</div>
+</div>
+</div>
+<nav class="nav" id="nav">
+<div class="groupTitle">Contents</div>
+<a class="navlink" href="#overview">Overview</a>
+<a class="navlink" href="#common-c-helper-used-by-this-file">Common C++ helper used by this file</a>
+<a class="navlink" href="#1-bertrand-s-ballot-theorem">1. Bertrand’s Ballot Theorem</a>
+<a class="navlink" href="#2-young-tableaux-and-hook-length-formula">2. Young Tableaux and Hook Length Formula</a>
+<a class="navlink" href="#3-tutte-matrix">3. Tutte Matrix</a>
+<a class="navlink" href="#4-bernoulli-numbers">4. Bernoulli Numbers</a>
+<a class="navlink" href="#5-babbage-difference-engine-finite-differences">5. Babbage Difference Engine / Finite Differences</a>
+<a class="navlink" href="#6-method-of-four-russians">6. Method of Four Russians</a>
+<a class="navlink" href="#7-oj-practice-pack">7. OJ practice pack</a>
+<a class="navlink" href="#8-final-summary">8. Final summary</a>
+<a class="navlink" href="#contact">Contact<small>Get in touch</small></a>
+</nav>
+<div class="sidebar-footer">
+<div class="sf-text">Coach Academy<br/>Prepared by The Coach (Dr. Wahab) &amp; Ashraf<br/>&copy; 2025 All rights reserved.</div>
+</div>
+</aside>
+<main class="content" id="content">
+<div class="topbar">
+<div>
+<h1>C — Specialized Combinatorics Tutorial</h1>
+<div class="subtitle">Niche but powerful: Bertrand's ballot theorem, Young tableaux &amp; the hook-length formula, the Tutte matrix, Bernoulli numbers, finite differences, and the Method of Four Russians.</div>
+</div>
+<div class="btnRow">
+<div class="pill">Theme <div aria-checked="false" class="switch" id="themeSwitch" role="switch" tabindex="0"></div></div>
+</div>
+</div>
+<section class="card" id="overview"><h2>Overview</h2><div class="callout">Teaching contract for these notes: the reader is assumed to know <b>zero combinatorics</b>.  
+Every formula is followed by a derivation or proof idea, and every algorithm is followed by what the variables mean, why the transitions are valid, and where it is used in contests.</div><p>All C++ code is written as reusable competitive-programming code. Unless stated otherwise, arrays are 0-based and all modular code assumes a positive modulus.</p></section>
+<section class="card" id="common-c-helper-used-by-this-file"><h2>Common C++ helper used by this file</h2><p>Several examples need modular exponentiation and binomial coefficients. The following helper is included here so the snippets are easy to combine into one AC-ready solution.</p><div class="codecard"><div class="codelang">C++</div><pre><code>#include &lt;bits/stdc++.h&gt;
+using namespace std;
+using int64 = long long;
+using i128 = __int128_t;
+
+const long long MOD = 1000000007LL;
+
+long long mod_pow(long long a, long long e) {
+    long long r = 1 % MOD;
+    a %= MOD;
+    while (e &gt; 0) {
+        if (e &amp; 1) r = (i128)r * a % MOD;
+        a = (i128)a * a % MOD;
+        e &gt;&gt;= 1;
+    }
+    return r;
+}
+
+struct CombPrimeMod {
+    int n;
+    vector&lt;long long&gt; fact, invfact;
+
+    CombPrimeMod(int max_n = 0) { init(max_n); }
+
+    void init(int max_n) {
+        n = max_n;
+        fact.assign(n + 1, 1);
+        invfact.assign(n + 1, 1);
+        for (int i = 1; i &lt;= n; i++) fact[i] = fact[i - 1] * i % MOD;
+        invfact[n] = mod_pow(fact[n], MOD - 2);
+        for (int i = n; i &gt;= 1; i--) invfact[i - 1] = invfact[i] * i % MOD;
+    }
+};
+
+long long nCr(int n, int r, const CombPrimeMod&amp; C) {
+    if (r &lt; 0 || r &gt; n) return 0;
+    return C.fact[n] * C.invfact[r] % MOD * C.invfact[n - r] % MOD;
+}</code></pre></div><p>The C category contains topics that are powerful but specialized. They are usually taught late because they require comfort with algebraic modeling, determinants, or less common counting sequences.</p></section>
+<section class="card" id="1-bertrand-s-ballot-theorem"><h2>1. Bertrand’s Ballot Theorem</h2><h3>1.1 Problem definition</h3><p>Ballot theorem counts sequences where one candidate stays strictly ahead of another candidate during counting.</p><p>Suppose candidate A receives <code>a</code> votes and candidate B receives <code>b</code> votes, with:</p><pre class="noteblock">a &gt; b</pre><p>The number of vote orders where A is always strictly ahead of B is:</p><pre class="noteblock">((a-b)/(a+b)) * C(a+b, b)</pre><h3>1.2 Numeric example</h3><p>Let:</p><pre class="noteblock">a = 3, b = 1</pre><p>All vote sequences with 3 A's and 1 B:</p><pre class="noteblock">AAAB
+AABA
+ABAA
+BAAA</pre><p>A must always be strictly ahead after every prefix.</p><p>Check:</p><pre class="noteblock">AAAB -&gt; prefixes A, AA, AAA, AAAB: A always ahead -&gt; valid
+AABA -&gt; A, AA, AAB, AABA: A always ahead -&gt; valid
+ABAA -&gt; A, AB: tie after second vote -&gt; invalid
+BAAA -&gt; B leads first -&gt; invalid</pre><p>Answer is 2.</p><p>Formula:</p><pre class="noteblock">((3-1)/(3+1)) * C(4,1)
+= (2/4)*4
+= 2</pre><h3>1.3 Detailed derivation idea</h3><p>We count the orderings in which candidate <b>A is strictly ahead of B after every prefix</b> (after every initial run of votes).</p><p><b>Step 1 — the first vote must be A.</b> If the very first vote were B, then after one vote B would already be tied with (or ahead of) A, so A would not be strictly ahead. Hence every good sequence begins with an A.</p><p><b>Step 2 — remove that first A.</b> After fixing the first vote as an A, one A-vote is used up. The remaining votes are:</p><pre class="noteblock">a-1 A-votes
+b   B-votes</pre><p>a sequence of length <code>a+b-1</code>. The "strictly ahead" condition on the full sequence turns into a "never falls behind" (non-negative path) condition on this shifted remainder — a classic lattice-path counting problem.</p><p><b>Step 3 — count the remaining sequences.</b> Total ways to arrange the remaining votes (choose the positions of the <code>b</code> B-votes):</p><pre class="noteblock">C(a+b-1, b)</pre><p><b>Step 4 — subtract the bad ones by reflection.</b> A remaining sequence is *bad* if at some prefix B catches up. By the reflection principle the bad sequences are in bijection with sequences that have one more B and one fewer A, counted by:</p><pre class="noteblock">C(a+b-1, b-1)</pre><p><b>Result.</b></p><pre class="noteblock">good = C(a+b-1, b) - C(a+b-1, b-1)</pre><p>which simplifies to the closed Bertrand form:</p><pre class="noteblock">good = ((a-b)/(a+b)) * C(a+b, b)</pre><h4>Check with a = 3, b = 1</h4><pre class="noteblock">C(a+b-1, b) - C(a+b-1, b-1)
+= C(3, 1)   - C(3, 0)
+= 3         - 1
+= 2</pre><p>and the closed form agrees:</p><pre class="noteblock">((a-b)/(a+b)) * C(a+b, b) = (2/4) * C(4, 1) = (1/2) * 4 = 2</pre><p>So with 3 votes for A and 1 for B, exactly <b>2</b> orderings keep A strictly ahead the whole way (<code>AAAB</code> and <code>AABA</code>). Note that the naive <code>bad = C(a+b, b-1) = C(4, 0) = 1</code> is <b>wrong</b> for the strict form: it would give <code>4 - 1 = 3</code>, over-counting. The correct reflection works on the length-<code>(a+b-1)</code> remainder after removing the forced leading A.</p><h3>1.4 C++ implementation modulo prime</h3><div class="codecard"><div class="codelang">C++</div><pre><code>long long ballot_strict(long long a, long long b, const CombPrimeMod&amp; C) {
+    if (a &lt;= b) return 0;
+    long long total = nCr((int)(a + b), (int)b, C);
+    long long numerator = (a - b) % MOD;
+    long long denominator_inv = mod_pow((a + b) % MOD, MOD - 2);
+    return total * numerator % MOD * denominator_inv % MOD;
+}</code></pre></div><h3>1.5 Pitfall</h3><p>Strictly ahead and never below are different. Catalan paths usually allow ties at height 0 after prefixes; strict ballot does not.</p></section>
+<section class="card" id="2-young-tableaux-and-hook-length-formula"><h2>2. Young Tableaux and Hook Length Formula</h2><h3>2.1 Problem definition</h3><p>A Young diagram is a left-aligned collection of boxes, with row lengths non-increasing.</p><p>Example shape <code>(3,2)</code>:</p><pre class="noteblock">[] [] []
+[] []</pre><p>A standard Young tableau fills the boxes with numbers <code>1..n</code> so that rows and columns increase.</p><h3>2.2 Hook length</h3><p>For each cell, its hook consists of:</p><ul><li>the cell itself</li><li>cells to its right</li><li>cells below it</li></ul><p>Hook length = number of cells in its hook.</p><p>For shape <code>(3,2)</code>:</p><pre class="noteblock">cells:
+(0,0) (0,1) (0,2)
+(1,0) (1,1)</pre><p>Hook lengths:</p><pre class="noteblock">4 3 1
+2 1</pre><h3>2.3 Formula</h3><p>If the shape has <code>n</code> cells, number of standard Young tableaux is:</p><pre class="noteblock">n! / product_of_all_hook_lengths</pre><h3>2.4 Detailed derivation idea</h3><p>A full proof is advanced, but the key counting intuition is this:</p><p>Start with all <code>n!</code> ways to put numbers into the boxes. Most fillings violate row/column increasing constraints. The hook-length product measures the amount of local ordering restriction around each cell.</p><p>The hook-walk proof shows that if we repeatedly move through hooks in a random process, each valid increasing filling is reached with equal probability, and the denominator becomes exactly the product of hook sizes.</p><p>So the formula is not a random division; each hook accounts for the local choices that would otherwise overcount invalid orderings.</p><h3>2.5 Numeric example</h3><p>Shape <code>(2,1)</code>:</p><pre class="noteblock">[] []
+[]</pre><p>Hook lengths:</p><pre class="noteblock">3 1
+1</pre><p>There are <code>n=3</code> cells.</p><p>Formula:</p><pre class="noteblock">3! / (3*1*1) = 6/3 = 2</pre><p>Fillings:</p><pre class="noteblock">1 2    1 3
+3      2</pre><p>So answer is 2.</p><h3>2.6 C++ implementation modulo prime</h3><div class="codecard"><div class="codelang">C++</div><pre><code>long long count_standard_young_tableaux(vector&lt;int&gt; row_len, const CombPrimeMod&amp; C) {
+    int cells = 0;
+    for (int x : row_len) cells += x;
+
+    long long ans = C.fact[cells];
+
+    int rows = row_len.size();
+    for (int r = 0; r &lt; rows; r++) {
+        for (int c = 0; c &lt; row_len[r]; c++) {
+            int right = row_len[r] - c - 1;
+            int below = 0;
+            for (int rr = r + 1; rr &lt; rows; rr++) {
+                if (row_len[rr] &gt; c) below++;
+            }
+            int hook = 1 + right + below;
+            ans = ans * mod_pow(hook, MOD - 2) % MOD;
+        }
+    }
+    return ans;
+}</code></pre></div><h3>2.7 Complexity</h3><p>If there are <code>R</code> rows and <code>N</code> cells, the simple implementation is:</p><pre class="noteblock">O(NR)</pre><p>It can be optimized by precomputing column heights.</p></section>
+<section class="card" id="3-tutte-matrix"><h2>3. Tutte Matrix</h2><h3>3.1 Problem definition</h3><p>The Tutte matrix is used to test whether a general graph has a perfect matching.</p><p>A perfect matching is a set of edges where every vertex is matched exactly once.</p><p>For a graph with <code>n</code> vertices, if <code>n</code> is odd, a perfect matching is impossible.</p><h3>3.2 Matrix construction</h3><p>Create an <code>n x n</code> skew-symmetric matrix <code>T</code>:</p><pre class="noteblock">T[i][j] = random value if edge i-j exists and i &lt; j
+T[j][i] = -T[i][j]
+T[i][i] = 0</pre><p>The graph has a perfect matching if and only if the symbolic determinant is not identically zero. With random values modulo a large prime, a nonzero determinant means “perfect matching exists” with high probability.</p><h3>3.3 Why determinant detects matching</h3><p>The determinant expands over permutations:</p><pre class="noteblock">det(T) = sum sign(perm) * product T[i][perm[i]]</pre><p>A nonzero product chooses one outgoing edge from every vertex and one incoming edge to every vertex. In a skew-symmetric matrix, terms corresponding to cycle covers cancel unless they can pair into matching-like structures. The surviving symbolic structure is related to the square of a polynomial whose monomials represent perfect matchings.</p><p>So if no perfect matching exists, the determinant is zero. If a perfect matching exists, the symbolic determinant is nonzero. Random substitution detects this with high probability by the Schwartz–Zippel principle.</p><h3>3.4 C++ implementation: randomized existence test</h3><div class="codecard"><div class="codelang">C++</div><pre><code>long long determinant_mod_general(vector&lt;vector&lt;long long&gt;&gt; a, long long mod) {
+    int n = a.size();
+    long long det = 1;
+
+    auto pow_mod_local = [&amp;](long long base, long long exp) {
+        long long res = 1 % mod;
+        base %= mod;
+        while (exp) {
+            if (exp &amp; 1) res = (__int128)res * base % mod;
+            base = (__int128)base * base % mod;
+            exp &gt;&gt;= 1;
+        }
+        return res;
+    };
+
+    for (int col = 0; col &lt; n; col++) {
+        int pivot = -1;
+        for (int row = col; row &lt; n; row++) {
+            if (a[row][col] != 0) {
+                pivot = row;
+                break;
+            }
+        }
+        if (pivot == -1) return 0;
+
+        if (pivot != col) {
+            swap(a[pivot], a[col]);
+            det = (mod - det) % mod;
+        }
+
+        det = det * a[col][col] % mod;
+        long long inv = pow_mod_local(a[col][col], mod - 2);
+
+        for (int row = col + 1; row &lt; n; row++) {
+            long long factor = a[row][col] * inv % mod;
+            for (int j = col; j &lt; n; j++) {
+                a[row][j] = (a[row][j] - factor * a[col][j]) % mod;
+                if (a[row][j] &lt; 0) a[row][j] += mod;
+            }
+        }
+    }
+    return det;
+}
+
+bool has_perfect_matching_tutte(int n, const vector&lt;pair&lt;int,int&gt;&gt;&amp; edges) {
+    if (n % 2 == 1) return false;
+
+    const long long P = 1000000007LL;
+    mt19937 rng(71236721);
+    uniform_int_distribution&lt;int&gt; dist(1, P - 1);
+
+    vector&lt;vector&lt;long long&gt;&gt; T(n, vector&lt;long long&gt;(n, 0));
+    for (auto [u, v] : edges) {
+        if (u &gt; v) swap(u, v);
+        long long x = dist(rng);
+        T[u][v] = x;
+        T[v][u] = (P - x) % P;
+    }
+
+    return determinant_mod_general(T, P) != 0;
+}</code></pre></div><h3>3.5 Pitfalls</h3><ul><li>This is randomized, not deterministic.</li><li>Use a large prime modulus.</li><li>For bipartite matching, use Hopcroft–Karp instead; it also gives the actual matching.</li><li>Tutte matrix existence test is mainly useful for general graph perfect matching theory or specialized tasks.</li></ul></section>
+<section class="card" id="4-bernoulli-numbers"><h2>4. Bernoulli Numbers</h2><h3>4.1 Problem definition</h3><p>Bernoulli numbers appear in formulas for sums of powers:</p><pre class="noteblock">1^k + 2^k + ... + n^k</pre><p>For example:</p><pre class="noteblock">1 + 2 + ... + n = n(n+1)/2</pre><pre class="noteblock">1^2 + 2^2 + ... + n^2 = n(n+1)(2n+1)/6</pre><p>Bernoulli numbers generalize these formulas.</p><h3>4.2 Why this is combinatorics-related</h3><p>Power sums count weighted objects. In CP, they appear in:</p><ul><li>polynomial sums</li><li>interpolation tasks</li><li>number theory summatory functions</li><li>combinatorial identities</li></ul><h3>4.3 Generating function definition</h3><p>Bernoulli numbers are defined by:</p><pre class="noteblock">x / (e^x - 1) = sum B_n * x^n / n!</pre><h3>4.4 Derivation idea for power sums</h3><p>The sum:</p><pre class="noteblock">S_k(n) = 1^k + 2^k + ... + n^k</pre><p>is a polynomial in <code>n</code> of degree <code>k+1</code>.</p><p>Why? The finite difference of <code>S_k(n)</code> is:</p><pre class="noteblock">S_k(n) - S_k(n-1) = n^k</pre><p>If taking a difference reduces degree by 1, then a function whose difference has degree <code>k</code> should have degree <code>k+1</code>.</p><p>Bernoulli numbers give the exact coefficients of this polynomial.</p><h3>4.5 Modular computation: Akiyama–Tanigawa algorithm</h3><div class="codecard"><div class="codelang">C++</div><pre><code>vector&lt;long long&gt; bernoulli_numbers_mod(int N) {
+    vector&lt;long long&gt; A(N + 1), B(N + 1);
+    for (int m = 0; m &lt;= N; m++) {
+        A[m] = mod_pow(m + 1, MOD - 2);
+        for (int j = m; j &gt;= 1; j--) {
+            A[j - 1] = j * ((A[j - 1] - A[j] + MOD) % MOD) % MOD;
+        }
+        B[m] = A[0];
+    }
+    return B;
+}</code></pre></div><h3>4.6 What the code means</h3><p>The array <code>A</code> stores a triangular recurrence that transforms simple fractions <code>1/(m+1)</code> into Bernoulli numbers. Each inner update performs the finite-difference style correction needed to isolate the next Bernoulli coefficient.</p><p>This is not a first-week combinatorics tool. It is included because some advanced CP polynomial-sum tasks expect it.</p></section>
+<section class="card" id="5-babbage-difference-engine-finite-differences"><h2>5. Babbage Difference Engine / Finite Differences</h2><h3>5.1 Problem definition</h3><p>Finite differences help evaluate polynomial sequences using only addition.</p><p>Example sequence:</p><pre class="noteblock">1, 4, 9, 16, 25</pre><p>This is <code>n^2</code> for <code>n=1..5</code>.</p><p>First differences:</p><pre class="noteblock">3, 5, 7, 9</pre><p>Second differences:</p><pre class="noteblock">2, 2, 2</pre><p>Constant second difference means degree 2 polynomial.</p><h3>5.2 Why this works</h3><p>For a degree <code>d</code> polynomial, each difference operation reduces degree by 1. After <code>d</code> differences, the result becomes constant.</p><p>Example:</p><pre class="noteblock">f(n)=n^2
+f(n+1)-f(n)=(n+1)^2-n^2=2n+1</pre><p>Degree drops from 2 to 1. Taking differences again gives constant 2.</p><h3>5.3 C++ implementation: build difference table</h3><div class="codecard"><div class="codelang">C++</div><pre><code>vector&lt;vector&lt;long long&gt;&gt; difference_table(vector&lt;long long&gt; y) {
+    vector&lt;vector&lt;long long&gt;&gt; table;
+    table.push_back(y);
+    while (table.back().size() &gt; 1) {
+        const auto&amp; prev = table.back();
+        vector&lt;long long&gt; nxt;
+        for (int i = 0; i + 1 &lt; (int)prev.size(); i++) {
+            nxt.push_back((prev[i + 1] - prev[i] + MOD) % MOD);
+        }
+        table.push_back(nxt);
+    }
+    return table;
+}</code></pre></div><h3>5.4 C++ implementation: extend sequence forward</h3><div class="codecard"><div class="codelang">C++</div><pre><code>vector&lt;long long&gt; extend_by_differences(vector&lt;long long&gt; y, int extra) {
+    auto table = difference_table(y);
+
+    for (int step = 0; step &lt; extra; step++) {
+        table.back().push_back(table.back().back());
+        for (int level = (int)table.size() - 2; level &gt;= 0; level--) {
+            long long next_value = (table[level].back() + table[level + 1].back()) % MOD;
+            table[level].push_back(next_value);
+        }
+    }
+    return table[0];
+}</code></pre></div><h3>5.5 Numeric example</h3><p>Start with:</p><pre class="noteblock">1, 4, 9</pre><p>First differences:</p><pre class="noteblock">3, 5</pre><p>Second difference:</p><pre class="noteblock">2</pre><p>Extend:</p><pre class="noteblock">next first difference = 5 + 2 = 7
+next value = 9 + 7 = 16</pre><p>Then:</p><pre class="noteblock">next first difference = 7 + 2 = 9
+next value = 16 + 9 = 25</pre><p>So we continue squares.</p></section>
+<section class="card" id="6-method-of-four-russians"><h2>6. Method of Four Russians</h2><h3>6.1 What it is</h3><p>The Method of Four Russians is a speedup technique based on block precomputation.</p><p>It is not purely combinatorics, but it appears in advanced algorithmic math and Boolean matrix operations.</p><h3>6.2 Beginner mental model</h3><p>Instead of processing one bit/cell at a time, group several bits into a block. There are only <code>2^b</code> possible bit patterns for a block of size <code>b</code>. Precompute answers for all block patterns, then process the input block-by-block.</p><h3>6.3 Tiny example</h3><p>If block size is 3, possible masks are:</p><pre class="noteblock">000, 001, 010, 011, 100, 101, 110, 111</pre><p>There are only 8. So we can precompute what each mask does.</p><h3>6.4 Complete implementation: block-popcount</h3><p>Here is a full, compilable Four Russians example. Goal: count the total number of set bits across a long bit-array stored as 64-bit words. Naively this is 64 operations per word. Instead we <b>precompute the popcount of every 16-bit block once</b> (<code>2^16 = 65536</code> entries), then answer each 64-bit word with four O(1) table lookups.</p><div class="codecard"><div class="codelang">C++</div><pre><code>#include &lt;bits/stdc++.h&gt;
+using namespace std;
+
+// Method of Four Russians (block lookup table).
+// Precompute popcount for every 16-bit block, then count set bits in a 64-bit
+// word with 4 table lookups instead of 64 per-bit checks.
+
+static array&lt;unsigned char, 1 &lt;&lt; 16&gt; POP16;  // popcount of each 16-bit block
+
+void build_block_table() {
+    for (int mask = 0; mask &lt; (1 &lt;&lt; 16); mask++)
+        POP16[mask] = (unsigned char)__builtin_popcount(mask);
+}
+
+long long popcount_array(const vector&lt;unsigned long long&gt;&amp; words) {
+    long long total = 0;
+    for (unsigned long long w : words) {
+        total += POP16[w &amp; 0xFFFF];
+        total += POP16[(w &gt;&gt; 16) &amp; 0xFFFF];
+        total += POP16[(w &gt;&gt; 32) &amp; 0xFFFF];
+        total += POP16[(w &gt;&gt; 48) &amp; 0xFFFF];
+    }
+    return total;
+}
+
+int main() {
+    build_block_table();  // one-time precomputation, reused for every query
+
+    vector&lt;unsigned long long&gt; words = {
+        0xFFFFFFFFFFFFFFFFULL,  // 64 set bits
+        0ULL,                   // 0 set bits
+        0x123456789ABCDEF0ULL   // 32 set bits
+    };
+    cout &lt;&lt; popcount_array(words) &lt;&lt; '\n';  // 64 + 0 + 32 = 96
+}</code></pre></div><p>The same pattern generalizes: replace <code>POP16</code> with any per-block answer table (Boolean row-block OR/XOR, transition tables for bitset DP, edit-distance block transitions, etc.). The block size <code>b</code> trades memory (<code>2^b</code> table entries) for speed (process <code>b</code> cells per lookup); <code>b = 16</code> is a common sweet spot.</p><h3>6.5 When to use</h3><p>Use it only when:</p><ul><li>states can be compressed into small bitmasks</li><li>the same local operation repeats many times</li><li>memory for <code>2^B</code> states is acceptable</li></ul></section>
+<section class="card" id="7-oj-practice-pack"><h2>7. OJ practice pack</h2><div style="overflow-x:auto;margin:10px 0"><table><thead><tr><th>Topic</th><th>Problems</th></tr></thead><tbody><tr><td>Ballot theorem</td><td>Catalan / lattice path variants on CSES, AtCoder, Codeforces</td></tr><tr><td>Hook length / Young tableaux</td><td>Advanced combinatorics sets, VJudge <code>hook length</code> searches</td></tr><tr><td>Tutte matrix</td><td>Library Checker / general matching theory tasks, custom ICPC-style sets</td></tr><tr><td>Bernoulli numbers</td><td>Codeforces <code>622F - The Sum of the k-th Powers</code>, polynomial sum problems</td></tr><tr><td>Finite differences</td><td>Kattis / Codeforces sequence extrapolation tasks, AtCoder polynomial interpolation tasks</td></tr><tr><td>Four Russians</td><td>Advanced bitset/matrix optimization problems, Boolean matrix multiplication theory tasks</td></tr></tbody></table></div></section>
+<section class="card" id="8-final-summary"><h2>8. Final summary</h2><p>The C category should be taught late.</p><ul><li>Ballot theorem: constrained paths with strict lead.</li><li>Hook length: count increasing fillings of Young diagrams.</li><li>Tutte matrix: randomized algebraic perfect matching detection.</li><li>Bernoulli numbers: power-sum polynomial coefficients.</li><li>Finite differences: polynomial sequence extension using repeated differences.</li><li>Four Russians: block precomputation for repeated bit-pattern operations.</li></ul></section>
+<section class="contactSection" id="contact">
+<h2>Contact Information</h2>
+<p style="margin:14px 0 10px;font-size:24px;font-weight:800;color:var(--muted)">Have questions or feedback? Reach us at:</p>
+<div class="contactInfo">
+&#128231; <a href="mailto:coach@coach-academy.net">coach@coach-academy.net</a> &mdash; Dr. Mohamed Mahmoud Abd El-Wahab (The Coach)<br/>
+&#128231; <a href="mailto:a.ashraf@coach-academy.net">a.ashraf@coach-academy.net</a> &mdash; Ashraf
+</div>
+<p style="margin-top:16px;font-size:21px;font-weight:750;color:var(--muted)">We are here to help you master combinatorics from first principles.</p>
+</section>
+<div class="page-footer">
+<div class="footer-brand">Coach Academy</div>
+<div class="footer-by">Prepared by The Coach (Dr. Wahab) &amp; Ashraf</div>
+<div style="font-size:15px;font-weight:700;color:var(--muted)">&copy; 2025 All rights reserved. All content is the property of Coach Academy.</div>
+</div>
+</main>
+</div><!-- end .app -->
+<div class="tooltip" id="tooltip"></div>
+<script>
+
+const $ = s => document.querySelector(s);
+const $$ = s => [...document.querySelectorAll(s)];
+const app = $('#app'), sidebar = $('#sidebar'), overlay = $('#sidebarOverlay');
+const toggle = $('#sidebarToggle');
+const themeSwitch = $('#themeSwitch');
+
+(function initTheme() {
+  const saved = localStorage.getItem('ca-theme');
+  let theme = 'light';
+  if (saved === 'dark' || saved === 'light') {
+    theme = saved;
+  } else if (window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches) {
+    theme = 'dark';
+  }
+  document.body.setAttribute('data-theme', theme);
+  themeSwitch.setAttribute('aria-checked', String(theme === 'dark'));
+})();
+
+function toggleTheme() {
+  const isDark = document.body.getAttribute('data-theme') === 'dark';
+  const next = isDark ? 'light' : 'dark';
+  document.body.setAttribute('data-theme', next);
+  themeSwitch.setAttribute('aria-checked', String(next === 'dark'));
+  localStorage.setItem('ca-theme', next);
+}
+themeSwitch.addEventListener('click', toggleTheme);
+themeSwitch.addEventListener('keydown', e => {
+  if (e.key === ' ' || e.key === 'Enter') { e.preventDefault(); toggleTheme(); }
+});
+
+function isNarrow() { return window.innerWidth <= 1400; }
+function syncSidebar(open) {
+  sidebar.classList.toggle('collapsed', !open);
+  toggle.classList.toggle('open', open);
+  toggle.setAttribute('aria-expanded', String(open));
+  if (isNarrow()) {
+    app.classList.add('sidebar-hidden');
+    overlay.classList.toggle('show', open);
+  } else {
+    app.classList.toggle('sidebar-hidden', !open);
+    overlay.classList.remove('show');
+  }
+}
+syncSidebar(!isNarrow());
+window.addEventListener('resize', () => { syncSidebar(!isNarrow()); });
+toggle.addEventListener('click', () => {
+  const opening = sidebar.classList.contains('collapsed');
+  syncSidebar(opening);
+});
+overlay.addEventListener('click', () => { syncSidebar(false); });
+document.addEventListener('keydown', e => {
+  if (e.key === 'Escape' && isNarrow() && !sidebar.classList.contains('collapsed')) {
+    syncSidebar(false);
+  }
+});
+
+const navLinks = $$('.navlink');
+const sections = $$('section[id]');
+const io = new IntersectionObserver(entries => {
+  entries.forEach(e => {
+    if (e.isIntersecting) {
+      navLinks.forEach(a => a.classList.remove('active'));
+      const a = document.querySelector(`.navlink[href="#${e.target.id}"]`);
+      if (a) a.classList.add('active');
+    }
+  });
+}, { rootMargin: '-30% 0px -60% 0px' });
+sections.forEach(s => io.observe(s));
+
+</script>
+</body>
+</html>

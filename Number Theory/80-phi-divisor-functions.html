@@ -1,0 +1,450 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8"/>
+<meta content="width=device-width,initial-scale=1" name="viewport"/>
+<title>Coach Academy — 08 — Phi and Divisor Functions</title>
+<style>
+:root{
+  --bg:#f7f8fb; --panel:#ffffff; --panel2:#f1f4ff;
+  --text:#0b1220; --muted:#334155; --border:#d6d9e6;
+  --accent:#1e40af; --accent2:#2563eb;
+  --good:#0f766e; --warn:#b45309; --bad:#b91c1c;
+  --codebg:#0b1220; --codetext:#e5e7eb;
+  --shadow:0 12px 30px rgba(2,6,23,.12);
+  --chip:#e8edff; --link:#1d4ed8;
+  --focus:0 0 0 6px rgba(37,99,235,.22);
+  --fs-base:26px; --fs-sm:22px;
+  --fs-h1:54px; --fs-h2:38px; --fs-h3:30px;
+  --radius:18px;
+  --hl-node:rgba(37,99,235,.30);
+  --hl-edge:rgba(180,83,9,.30);
+  --hl-cell:rgba(15,118,110,.30);
+  --hl-path:rgba(234,179,8,.40);
+  --unvisit:#e2e8f0; --current:#fbbf24; --visited:#34d399; --stale:#f87171;
+}
+[data-theme="dark"]{
+  --bg:#070a12; --panel:#0c1220; --panel2:#0b162f;
+  --text:#f1f5ff; --muted:#cbd5ff; --border:#24304c;
+  --accent:#7aa2ff; --accent2:#4f8cff;
+  --good:#34d399; --warn:#fbbf24; --bad:#fb7185;
+  --codebg:#050812; --codetext:#e5e7eb;
+  --shadow:0 18px 40px rgba(0,0,0,.5);
+  --chip:#0f2347; --link:#93c5fd;
+  --unvisit:#1e293b; --current:#d97706; --visited:#059669; --stale:#dc2626;
+}
+*{box-sizing:border-box} html,body{height:100%}
+body{margin:0;font-family:system-ui,-apple-system,Segoe UI,Roboto,Arial,sans-serif;font-size:var(--fs-base);line-height:1.35;background:var(--bg);color:var(--text);}
+a{color:var(--link);text-decoration:none} a:hover{text-decoration:underline}
+.app{display:grid;grid-template-columns:420px 1fr;height:100vh;}
+.sidebar{background:linear-gradient(180deg,var(--panel2),var(--panel));border-right:3px solid var(--border);padding:22px 18px;overflow:auto;transition:transform .45s cubic-bezier(.4,0,.2,1),opacity .35s ease;z-index:150;}
+.content{overflow:auto;padding:26px 30px 90px;}
+.brand{display:flex;align-items:center;gap:14px;padding:10px 10px 18px;border-bottom:3px solid var(--border);position:sticky;top:0;background:linear-gradient(180deg,var(--panel2),var(--panel));z-index:5;}
+.logoBox{width:72px;height:72px;border-radius:18px;background:linear-gradient(135deg,#0B2D72,#1e40af);box-shadow:var(--shadow);border:2px solid rgba(255,255,255,.18);display:flex;align-items:center;justify-content:center;color:white;font-weight:900;font-size:36px;flex:0 0 auto;user-select:none;}
+.brandTitle{display:flex;flex-direction:column;gap:4px;min-width:0;}
+.brandTitle .t1{font-weight:900;font-size:30px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+.brandTitle .t2{font-size:var(--fs-sm);color:var(--muted);font-weight:700;}
+.by-line{font-size:15px;font-weight:800;color:var(--muted);margin-top:2px;letter-spacing:.03em;}
+.nav{padding:14px 6px 0;}
+.nav .groupTitle{font-weight:900;color:var(--muted);margin:16px 8px 10px;text-transform:uppercase;letter-spacing:.06em;font-size:18px;}
+.nav a{display:block;padding:12px 14px;border-radius:14px;border:2px solid transparent;font-weight:800;color:var(--text);margin:6px 6px;background:rgba(0,0,0,0);}
+.nav a small{display:block;font-weight:700;color:var(--muted);font-size:18px;margin-top:2px;}
+.nav a.active,.nav a:hover{border-color:rgba(37,99,235,.35);background:rgba(37,99,235,.10);box-shadow:0 8px 18px rgba(37,99,235,.12);}
+.sub{margin-left:18px;border-left:3px dashed rgba(37,99,235,.35);padding-left:8px;}
+.sub a{font-weight:800;font-size:22px;padding:10px 12px;}
+.topbar{display:flex;align-items:center;justify-content:space-between;gap:18px;flex-wrap:wrap;margin-bottom:18px;}
+h1{margin:4px 0 0;font-size:var(--fs-h1);letter-spacing:-.02em;line-height:1.05;}
+.subtitle{color:var(--muted);font-weight:750;font-size:24px;margin-top:8px;max-width:1200px;}
+.btnRow{display:flex;align-items:center;gap:12px;flex-wrap:wrap;}
+.btn{border:3px solid var(--border);background:var(--panel);color:var(--text);padding:14px 18px;border-radius:16px;font-weight:900;cursor:pointer;font-size:22px;box-shadow:0 10px 22px rgba(2,6,23,.08);user-select:none;}
+.btn:hover{transform:translateY(-1px)} .btn:active{transform:translateY(0)}
+.btn.primary{background:linear-gradient(180deg,var(--accent2),var(--accent));color:white;border-color:rgba(255,255,255,.18);}
+.pill{display:inline-flex;align-items:center;gap:10px;border:3px solid var(--border);background:var(--panel);padding:10px 14px;border-radius:999px;font-weight:900;font-size:20px;}
+.switch{width:72px;height:40px;border-radius:999px;border:3px solid var(--border);background:var(--panel2);position:relative;cursor:pointer;flex:0 0 auto;}
+.switch::after{content:"";position:absolute;top:4px;left:4px;width:28px;height:28px;border-radius:50%;background:linear-gradient(180deg,var(--accent2),var(--accent));transition:all .2s ease;box-shadow:0 10px 22px rgba(37,99,235,.22);}
+[data-theme="dark"] .switch::after{left:36px;}
+.card{background:var(--panel);border:3px solid var(--border);border-radius:var(--radius);padding:18px 18px 16px;box-shadow:var(--shadow);margin:18px 0;}
+.card h2{margin:0 0 10px;font-size:var(--fs-h2);letter-spacing:-.02em;}
+.card h3{margin:18px 0 10px;font-size:var(--fs-h3);letter-spacing:-.01em;}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:18px;}
+.grid3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:18px;}
+@media(max-width:1400px){.app{grid-template-columns:1fr}.grid2,.grid3{grid-template-columns:1fr}}
+.note{color:var(--muted);font-weight:750;font-size:22px;}
+.chips{display:flex;flex-wrap:wrap;gap:10px;margin:10px 0 0;}
+.chip{background:var(--chip);border:2px solid rgba(37,99,235,.18);padding:8px 12px;border-radius:999px;font-weight:900;font-size:18px;}
+.chip.good{background:rgba(15,118,110,.12);border-color:rgba(15,118,110,.30);color:var(--good);}
+.chip.warn{background:rgba(180,83,9,.12);border-color:rgba(180,83,9,.30);color:var(--warn);}
+.chip.bad{background:rgba(185,28,28,.12);border-color:rgba(185,28,28,.30);color:var(--bad);}
+details{border-radius:var(--radius);border:3px solid var(--border);background:var(--panel);box-shadow:var(--shadow);margin:18px 0;overflow:hidden;}
+summary{list-style:none;cursor:pointer;padding:16px 18px;font-weight:950;font-size:30px;display:flex;align-items:center;justify-content:space-between;gap:16px;background:linear-gradient(180deg,rgba(37,99,235,.10),rgba(37,99,235,.02));}
+summary::-webkit-details-marker{display:none}
+summary .rightHint{font-size:20px;color:var(--muted);font-weight:850;}
+.detailsBody{padding:16px 18px 18px;}
+pre{margin:12px 0 0;background:var(--codebg);color:var(--codetext);border-radius:18px;padding:16px;overflow:auto;border:2px solid rgba(255,255,255,.10);font-size:20px;line-height:1.45;}
+pre.ascii{background:var(--panel2);color:var(--text);border:2px solid var(--border);font-weight:700;}
+.asciidiagram{background:var(--panel2);border:2px solid var(--border);border-radius:14px;padding:10px 12px;margin:12px 0;overflow-x:auto;}
+svg.asciisvg{display:block}
+code{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace}
+.diagramWrap{border-radius:18px;border:3px solid var(--border);background:linear-gradient(180deg,rgba(37,99,235,.06),rgba(0,0,0,0));padding:14px;}
+.diagramHeader{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-bottom:10px;}
+.diagramTitle{font-weight:950;font-size:26px;}
+.diagramTools{display:flex;gap:10px;flex-wrap:wrap;}
+.miniBtn{border:3px solid var(--border);background:var(--panel);color:var(--text);padding:10px 14px;border-radius:14px;font-weight:950;cursor:pointer;font-size:20px;user-select:none;}
+.miniBtn.active{background:linear-gradient(180deg,var(--accent2),var(--accent));color:white;border-color:rgba(255,255,255,.18);}
+svg.graphsvg{width:100%;height:470px;border-radius:16px;background:rgba(0,0,0,0);}
+.dsBox{background:var(--panel2);border:3px solid var(--border);border-radius:16px;padding:18px;font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:20px;font-weight:700;overflow-x:auto;}
+table{width:100%;border-collapse:separate;border-spacing:0;overflow:hidden;border-radius:18px;border:3px solid var(--border);margin-top:10px;font-weight:850;font-size:22px;}
+th,td{padding:12px 12px;border-bottom:2px solid var(--border);vertical-align:top;}
+th{background:rgba(37,99,235,.10);font-weight:950;}
+tr:last-child td{border-bottom:none}
+section{scroll-margin-top:16px}
+.tooltip{position:fixed;pointer-events:none;background:var(--panel);border:3px solid var(--border);border-radius:14px;padding:10px 12px;font-weight:900;font-size:20px;box-shadow:var(--shadow);transform:translate(12px,12px);opacity:0;transition:opacity .08s ease;z-index:50;max-width:520px;}
+.tooltip.show{opacity:1}
+.sidebar-toggle{position:fixed;top:18px;left:18px;z-index:200;width:48px;height:48px;border-radius:12px;border:2.5px solid var(--border);background:var(--panel);color:var(--text);display:flex;align-items:center;justify-content:center;cursor:pointer;box-shadow:0 4px 16px rgba(0,0,0,.12);transition:all .35s cubic-bezier(.4,0,.2,1);user-select:none;padding:0;}
+.sidebar-toggle:hover{background:linear-gradient(135deg,var(--accent2),var(--accent));color:white;border-color:rgba(255,255,255,.2);box-shadow:0 6px 24px rgba(37,99,235,.3);transform:scale(1.06);}
+.burger-icon{width:22px;height:16px;position:relative;display:flex;flex-direction:column;justify-content:space-between;}
+.burger-icon span{display:block;height:2.5px;width:100%;background:currentColor;border-radius:2px;transition:all .35s cubic-bezier(.4,0,.2,1);transform-origin:center;}
+.sidebar-toggle.open .burger-icon span:nth-child(1){transform:translateY(6.75px) rotate(45deg);}
+.sidebar-toggle.open .burger-icon span:nth-child(2){opacity:0;transform:scaleX(0);}
+.sidebar-toggle.open .burger-icon span:nth-child(3){transform:translateY(-6.75px) rotate(-45deg);}
+.sidebar.collapsed{transform:translateX(-100%);opacity:0;pointer-events:none;}
+.sidebar-overlay{position:fixed;inset:0;z-index:140;background:rgba(0,0,0,.35);backdrop-filter:blur(3px);opacity:0;pointer-events:none;transition:opacity .35s ease;}
+.sidebar-overlay.show{opacity:1;pointer-events:auto;}
+.app.sidebar-hidden{grid-template-columns:1fr !important;}
+.app.sidebar-hidden .sidebar{position:fixed;top:0;left:0;bottom:0;width:420px;border-right:3px solid var(--border);}
+.app.sidebar-hidden .sidebar:not(.collapsed){transform:translateX(0);opacity:1;pointer-events:auto;box-shadow:20px 0 60px rgba(0,0,0,.35);}
+.app.sidebar-hidden .content{padding-top:80px;}
+.statusPanel{border:3px solid var(--border);border-radius:16px;padding:14px 16px;background:linear-gradient(180deg,rgba(37,99,235,.06),rgba(0,0,0,0));font-weight:850;}
+.legend{display:flex;gap:14px;flex-wrap:wrap;margin-top:10px;font-weight:900;font-size:20px;color:var(--muted);}
+.legend span{display:inline-flex;align-items:center;gap:8px;background:rgba(2,6,23,.04);padding:8px 12px;border-radius:999px;border:2px solid rgba(2,6,23,.08);}
+.swatch{width:16px;height:16px;border-radius:50%;display:inline-block;border:2px solid rgba(0,0,0,.12);}
+.nodeLabel{font-weight:950;font-size:24px;pointer-events:none;}
+.edgeLabel{font-weight:900;font-size:20px;pointer-events:none;}
+.page-footer{margin-top:40px;padding:24px 20px;border-top:3px solid var(--border);text-align:center;}
+.footer-brand{font-weight:950;font-size:22px;color:var(--accent2);margin-bottom:4px;}
+.footer-by{font-weight:800;font-size:17px;color:var(--muted);margin-bottom:8px;}
+.tag{display:inline-block;background:linear-gradient(135deg,var(--accent2),var(--accent));color:white;border-radius:10px;padding:4px 12px;font-size:18px;font-weight:950;margin-right:10px;}
+.sidebar-footer{margin-top:20px;padding-top:16px;border-top:3px solid var(--border);text-align:center;}
+.sidebar-footer .sf-text{font-size:14px;font-weight:800;color:var(--muted);line-height:1.4;}
+.callout{border-radius:14px;border:3px solid rgba(37,99,235,.25);background:rgba(37,99,235,.05);padding:14px 18px;margin:12px 0;font-size:22px;}
+.callout.good{border-color:rgba(15,118,110,.30);background:rgba(15,118,110,.06);}
+.callout.warn{border-color:rgba(180,83,9,.30);background:rgba(180,83,9,.06);color:var(--warn);font-weight:800;}
+.callout.bad{border-color:rgba(185,28,28,.30);background:rgba(185,28,28,.06);}
+.contactSection{background:linear-gradient(135deg,rgba(37,99,235,.10),rgba(37,99,235,.03));border:3px solid var(--border);border-radius:var(--radius);padding:24px 28px;margin:30px 0;text-align:center;}
+.contactSection h2{margin:0 0 14px;font-size:34px;}
+.contactSection .contactInfo{font-size:22px;font-weight:800;line-height:1.8;color:var(--text);}
+.contactSection .contactInfo a{color:var(--accent2);font-weight:950;}
+
+.math{font-family:"Latin Modern Math","STIX Two Math","Cambria Math",Georgia,serif;}
+.math i,.mathblock i{font-family:inherit;font-style:italic;}
+.mathblock{font-family:"Latin Modern Math","STIX Two Math","Cambria Math",Georgia,serif;
+  text-align:center;font-size:24px;line-height:1.8;margin:14px 0;padding:8px 10px;color:var(--text);overflow-x:auto;}
+.mathrm{font-style:normal;}
+.frac{display:inline-flex;flex-direction:column;vertical-align:-0.55em;text-align:center;margin:0 .18em;}
+.frac .fnum{display:block;padding:0 .35em;border-bottom:1.6px solid currentColor;line-height:1.3;}
+.frac .fden{display:block;padding:0 .35em;line-height:1.3;}
+.sqrt{display:inline-flex;align-items:flex-start;}
+.sqrt .sqsign{font-size:1.05em;}
+.sqrt .sqbody{border-top:1.6px solid currentColor;padding:0 .18em;margin-top:.12em;}
+.mboxed{display:inline-block;border:2px solid var(--accent2);border-radius:8px;padding:2px 10px;margin:0 .15em;}
+.moverline{border-top:1.5px solid currentColor;}
+.binom{display:inline-flex;align-items:center;}
+.binom .binp{font-size:1.9em;line-height:0.9;}
+.binom .binstack{display:inline-flex;flex-direction:column;text-align:center;padding:0 .15em;}
+.cases{display:inline-flex;align-items:center;vertical-align:middle;}
+.cases .casesbrace{font-size:2.2em;line-height:0.9;margin-right:.15em;}
+.cases .casesrows{display:inline-flex;flex-direction:column;gap:2px;}
+.cases .casesrow{display:flex;gap:1.2em;text-align:left;}
+.mnot{position:relative;display:inline-block;}
+.mnot::after{content:"\2215";position:absolute;left:0;right:0;text-align:center;}
+.math sub,.math sup,.mathblock sub,.mathblock sup{font-size:0.72em;line-height:0;}
+.noteblock{background:var(--panel2);color:var(--text);border:2px dashed var(--border);font-weight:600;}
+.codecard{margin:12px 0;}
+.codecard .codelang{display:inline-block;font-weight:900;font-size:15px;letter-spacing:.05em;color:var(--muted);
+  background:var(--chip);border:2px solid rgba(37,99,235,.18);border-bottom:none;border-radius:10px 10px 0 0;
+  padding:5px 14px;margin:0;text-transform:uppercase;}
+.codecard pre{margin-top:0;border-top-left-radius:0;}
+.card ul,.card ol{font-size:21px;line-height:1.7;margin:10px 0 10px 1.2em;}
+.card li{margin:4px 0;}
+</style>
+</head>
+<body>
+<button aria-label="Toggle sidebar" aria-controls="sidebar" aria-expanded="false" class="sidebar-toggle" id="sidebarToggle" title="Toggle Menu">
+<div class="burger-icon"><span></span><span></span><span></span></div>
+</button>
+<div class="sidebar-overlay" id="sidebarOverlay"></div>
+<div class="app" id="app">
+<aside class="sidebar" id="sidebar">
+<div class="brand">
+<div class="logoBox">&#8484;</div>
+<div class="brandTitle">
+<div class="t1">Coach Academy</div>
+<div class="t2">NT 08 &amp;middot; Euler &amp;phi; &amp;amp; Divisor Functions</div>
+<div class="by-line">Prepared by The Coach (Dr. Wahab) &amp; Ashraf</div>
+</div>
+</div>
+<nav class="nav" id="nav">
+<div class="groupTitle">Contents</div>
+<a class="navlink" href="#overview">Overview</a>
+<a class="navlink" href="#course-material-contract-for-this-file">Course-material contract for this file</a>
+<a class="navlink" href="#full-tutorial-structure-checklist">Full tutorial structure checklist</a>
+<a class="navlink" href="#how-to-read-this-tutorial">How to read this tutorial</a>
+<a class="navlink" href="#1-prime-factorization-controls-divisors">1. Prime factorization controls divisors</a>
+<a class="navlink" href="#2-number-of-divisors-formula">2. Number of divisors formula</a>
+<a class="navlink" href="#3-sum-of-divisors-formula">3. Sum of divisors formula</a>
+<a class="navlink" href="#4-euler-phi-definition">4. Euler phi definition</a>
+<a class="navlink" href="#5-phi-formula-derivation">5. Phi formula derivation</a>
+<a class="navlink" href="#6-why-ans-ans-p-matches-the-formula">6. Why <code>ans -= ans/p</code> matches the formula</a>
+<a class="navlink" href="#7-master-template">7. Master template</a>
+<a class="navlink" href="#8-correctness-proof">8. Correctness proof</a>
+<a class="navlink" href="#9-edge-cases">9. Edge cases</a>
+<a class="navlink" href="#10-practice-problems">10. Practice problems</a>
+<a class="navlink" href="#11-line-by-line-template-explanation">11. Line-by-line template explanation</a>
+<a class="navlink" href="#12-common-mistakes">12. Common mistakes</a>
+<a class="navlink" href="#final-checklist-before-solving-problems">Final checklist before solving problems</a>
+<a class="navlink" href="#foundation-lemmas-used-in-this-tutorial">Foundation lemmas used in this tutorial</a>
+<a class="navlink" href="#deep-derivation-bank-divisor-functions-and-phi">Deep derivation bank: divisor functions and phi</a>
+<a class="navlink" href="#decision-guide">Decision guide</a>
+<a class="navlink" href="#problem-based-learning">Problem-based learning</a>
+<a class="navlink" href="#missing-ideas-and-extensions">Missing ideas and extensions</a>
+<a class="navlink" href="#final-summary">Final summary</a>
+<a class="navlink" href="#full-derivation-repair-pass-deriving-divisor-cou">Full Derivation Repair Pass — Deriving Divisor Count, Sig...</a>
+<a class="navlink" href="#a-prime-factorization-controls-divisors">A. Prime factorization controls divisors</a>
+<a class="navlink" href="#b-sum-of-divisors">B. Sum of divisors</a>
+<a class="navlink" href="#c-euler-phi-definition">C. Euler phi definition</a>
+<a class="navlink" href="#d-code-consequence">D. Code consequence</a>
+<a class="navlink" href="#contact">Contact<small>Get in touch</small></a>
+</nav>
+<div class="sidebar-footer">
+<div class="sf-text">Coach Academy<br/>Prepared by The Coach (Dr. Wahab) &amp; Ashraf<br/>&copy; 2025 All rights reserved.</div>
+</div>
+</aside>
+<main class="content" id="content">
+<div class="topbar">
+<div>
+<h1>08 — Phi and Divisor Functions</h1>
+<div class="subtitle">Multiplicative functions: Euler's totient, divisor count, and divisor sum, derived from prime factorization.</div>
+</div>
+<div class="btnRow">
+<div class="pill">Theme <div aria-checked="false" class="switch" id="themeSwitch" role="switch" tabindex="0"></div></div>
+</div>
+</div>
+<section class="card" id="overview"><h2>Overview</h2></section>
+<section class="card" id="course-material-contract-for-this-file"><h2>Course-material contract for this file</h2><p>This Markdown file is a complete learner-facing tutorial. It does not require the reader to open any other source, code archive, or previous note. Every template needed for the topic is embedded directly here.</p><p>The teaching rule used in this file is:</p><pre class="noteblock">Beginner-friendly changes the explanation, not the depth.</pre><p>So this file deliberately includes definitions, derivations, proofs, invariants, edge cases, variants, and implementation subtleties. The explanations are slow because the intended learner may be new to mathematical reasoning, logic, discrete mathematics, and proof-based thinking.</p><h3>The proof pattern used repeatedly</h3><p>For every important formula, read the explanation in this order:</p><pre class="noteblock">definition
+→ plain-language meaning
+→ tiny numerical example
+→ lemma
+→ proof of lemma
+→ derived formula
+→ algorithm consequence
+→ code consequence</pre><p>This is why the tutorial may repeat simple ideas. Repetition is intentional: it trains the reader to justify formulas instead of memorizing them.</p></section>
+<section class="card" id="full-tutorial-structure-checklist"><h2>Full tutorial structure checklist</h2><p>This file is meant to satisfy the following complete tutorial structure:</p><ol><li>Problem Definition</li><li>Intuition</li><li>Visual Mental Model</li><li>Abstraction</li><li>Model Construction</li><li>Key Observations</li><li>Invariants</li><li>Algorithm Explanation</li><li>Proof</li><li>Complexity</li><li>When NOT to use</li><li>Edge-case audit</li><li>Recognition rules</li><li>Comparison</li><li>Pitfalls</li><li>Final summary</li><li>Variants</li><li>Decision guide</li><li>Problem-based learning</li><li>Missing ideas and extensions</li></ol><p>Some headings may be grouped together when the mathematical flow is clearer that way, but all items are covered.</p><div class="callout">This tutorial is written for a learner who is not yet comfortable with mathematical reasoning.
+We will not use formulas as magic. Every important formula is built from definitions, then proved, then connected to code.
+
+All code is embedded directly below. You do not need any external material to understand or use the template.</div></section>
+<section class="card" id="how-to-read-this-tutorial"><h2>How to read this tutorial</h2><p>Whenever a formula appears, read it in this order:</p><ol><li><b>Definition.</b> What does every symbol mean?</li><li><b>Small lemma.</b> What tiny fact are we allowed to use?</li><li><b>Derivation.</b> How do we move from the definition to the formula?</li><li><b>Algorithm consequence.</b> Why does this make the algorithm safe?</li><li><b>Code consequence.</b> Which line of code is justified by the formula?</li></ol><p>The most important habit is this:</p><pre class="noteblock">Never memorize a formula before you know why it is true.</pre></section>
+<section class="card" id="1-prime-factorization-controls-divisors"><h2>1. Prime factorization controls divisors</h2><p>Let:</p><div class="mathblock"><i>n</i>=<i>p</i><sub>1</sub><sup><i>e</i><sub>1</sub></sup><i>p</i><sub>2</sub><sup><i>e</i><sub>2</sub></sup>&middot;&middot;&middot; <i>p</i><sub><i>k</i></sub><sup><i>e</i><sub><i>k</i></sub></sup>.</div><p>Every divisor <code>d</code> of <code>n</code> must use only these primes, and cannot use a larger exponent than <code>n</code> has.</p><p>So:</p><div class="mathblock"><i>d</i>=<i>p</i><sub>1</sub><sup><i>f</i><sub>1</sub></sup><i>p</i><sub>2</sub><sup><i>f</i><sub>2</sub></sup>&middot;&middot;&middot; <i>p</i><sub><i>k</i></sub><sup><i>f</i><sub><i>k</i></sub></sup></div><p>where:</p><div class="mathblock">0&le; <i>f</i><sub><i>i</i></sub>&le; <i>e</i><sub><i>i</i></sub>.</div></section>
+<section class="card" id="2-number-of-divisors-formula"><h2>2. Number of divisors formula</h2><p>For prime <code>p_i</code>, there are:</p><div class="mathblock"><i>e</i><sub><i>i</i></sub>+1</div><p>choices for <code>f_i</code>:</p><div class="mathblock">0,1,2,&hellip;,<i>e</i><sub><i>i</i></sub>.</div><p>The choices are independent across different primes. By the multiplication rule:</p><div class="mathblock"><span class="mboxed"><i>d</i>(<i>n</i>)=(<i>e</i><sub>1</sub>+1)(<i>e</i><sub>2</sub>+1)&middot;&middot;&middot;(<i>e</i><sub><i>k</i></sub>+1).</span></div></section>
+<section class="card" id="3-sum-of-divisors-formula"><h2>3. Sum of divisors formula</h2><p>For a single prime power:</p><div class="mathblock"><i>p</i><sup><i>e</i></sup>,</div><p>its divisors are:</p><div class="mathblock">1,<i>p</i>,<i>p</i><sup>2</sup>,&hellip;,<i>p</i><sup><i>e</i></sup>.</div><p>Their sum is:</p><div class="mathblock">1+<i>p</i>+<i>p</i><sup>2</sup>+&middot;&middot;&middot;+<i>p</i><sup><i>e</i></sup>.</div><p>For several prime powers, every divisor is created by choosing one power from each prime. Therefore the full sum is:</p><div class="mathblock"><span class="mboxed">&sigma;(<i>n</i>)=&prod;<sub><i>i</i>=1</sub><sup><i>k</i></sup>(1+<i>p</i><sub><i>i</i></sub>+<i>p</i><sub><i>i</i></sub><sup>2</sup>+&middot;&middot;&middot;+<i>p</i><sub><i>i</i></sub><sup><i>e</i><sub><i>i</i></sub></sup>).</span></div><p>This formula is not magic; it is expanding a product of choices. Each expanded term corresponds to exactly one divisor.</p></section>
+<section class="card" id="4-euler-phi-definition"><h2>4. Euler phi definition</h2><p>Euler's phi function counts numbers from <code>1</code> to <code>n</code> that are coprime to <code>n</code>:</p><div class="mathblock">&phi;(<i>n</i>)=|{1&le; <i>x</i>&le; <i>n</i>: <i>g</i><i>c</i><i>d</i>(<i>x</i>,<i>n</i>)=1}|.</div></section>
+<section class="card" id="5-phi-formula-derivation"><h2>5. Phi formula derivation</h2><p>Let the distinct prime divisors of <code>n</code> be:</p><div class="mathblock"><i>p</i><sub>1</sub>,<i>p</i><sub>2</sub>,&hellip;,<i>p</i><sub><i>k</i></sub>.</div><p>A number <code>x</code> is not coprime to <code>n</code> iff it is divisible by at least one of these primes.</p><p>Start with all <code>n</code> numbers:</p><div class="mathblock">1,2,&hellip;,<i>n</i>.</div><p>For one prime <code>p</code>, exactly <code>n/p</code> numbers are divisible by <code>p</code> because <code>p|n</code>.</p><p>So the fraction not divisible by <code>p</code> is:</p><div class="mathblock">1-<span class="frac"><span class="fnum">1</span><span class="fden"><i>p</i></span></span>.</div><p>For multiple distinct prime factors, inclusion-exclusion gives:</p><div class="mathblock">&phi;(<i>n</i>)=<i>n</i>(1-<span class="frac"><span class="fnum">1</span><span class="fden"><i>p</i><sub>1</sub></span></span>)(1-<span class="frac"><span class="fnum">1</span><span class="fden"><i>p</i><sub>2</sub></span></span>)&middot;&middot;&middot;(1-<span class="frac"><span class="fnum">1</span><span class="fden"><i>p</i><sub><i>k</i></sub></span></span>).</div><p>The common CP implementation applies this as:</p><div class="codecard"><div class="codelang">C++</div><pre><code>ans -= ans / p;</code></pre></div><p>for every distinct prime factor <code>p</code>.</p></section>
+<section class="card" id="6-why-ans-ans-p-matches-the-formula"><h2>6. Why <code>ans -= ans/p</code> matches the formula</h2><p>Multiplying by:</p><div class="mathblock">1-<span class="frac"><span class="fnum">1</span><span class="fden"><i>p</i></span></span></div><p>means:</p><div class="mathblock"><i>a</i><i>n</i><i>s</i> &larr; <i>a</i><i>n</i><i>s</i>&middot;<span class="frac"><span class="fnum"><i>p</i>-1</span><span class="fden"><i>p</i></span></span>=<i>a</i><i>n</i><i>s</i>-<span class="frac"><span class="fnum"><i>a</i><i>n</i><i>s</i></span><span class="fden"><i>p</i></span></span>.</div><p>Since in this process <code>ans</code> remains divisible appropriately at each step for integer <code>n</code>, the code uses integer division safely.</p></section>
+<section class="card" id="7-master-template"><h2>7. Master template</h2><div class="codecard"><div class="codelang">C++</div><pre><code>#include &lt;bits/stdc++.h&gt;
+using namespace std;
+
+using int64 = long long;
+using i128 = __int128_t;
+
+int64 phi_single(int64 n) {
+    if (n == 0) return 0;
+    int64 ans = n;
+    for (int64 p = 2; p &lt;= n / p; p++) {   // p*p &lt;= n, written overflow-safe
+        if (n % p == 0) {
+            while (n % p == 0) n /= p;
+            ans -= ans / p;
+        }
+    }
+    if (n &gt; 1) ans -= ans / n;
+    return ans;
+}
+
+int64 count_divisors(const vector&lt;pair&lt;int64,int&gt;&gt; &amp;f) {
+    int64 ans = 1;
+    for (auto [p, e] : f) ans *= (e + 1);
+    return ans;
+}
+
+int64 sum_divisors(const vector&lt;pair&lt;int64,int&gt;&gt; &amp;f) {
+    int64 ans = 1;
+    for (auto [p, e] : f) {
+        int64 pw = 1;
+        int64 term = 1;
+        for (int i = 1; i &lt;= e; i++) {
+            pw *= p;
+            term += pw;
+        }
+        ans *= term;
+    }
+    return ans;
+}
+
+vector&lt;int&gt; phi_sieve(int n) {
+    vector&lt;int&gt; phi(n + 1);
+    iota(phi.begin(), phi.end(), 0);
+    for (int p = 2; p &lt;= n; p++) {
+        if (phi[p] == p) {
+            for (int j = p; j &lt;= n; j += p) {
+                phi[j] -= phi[j] / p;
+            }
+        }
+    }
+    return phi;
+}
+
+int main() {
+    cout &lt;&lt; phi_single(36) &lt;&lt; '\n'; // 12
+}</code></pre></div></section>
+<section class="card" id="8-correctness-proof"><h2>8. Correctness proof</h2><ul><li>The divisor count formula follows from independent exponent choices.</li><li>The divisor sum formula follows from expanding products of prime-power sums.</li><li>The phi formula follows from inclusion-exclusion over the set of prime divisors of <code>n</code>.</li></ul></section>
+<section class="card" id="9-edge-cases"><h2>9. Edge cases</h2><ul><li><code>phi(1)=1</code> in most number-theory conventions because the set <code>{1}</code> has one number coprime to <code>1</code>.</li><li><code>phi(0)</code> is not normally used; the template returns <code>0</code> defensively.</li><li>Divisor sums can overflow quickly.</li><li>If the result is required modulo <code>MOD</code>, compute each multiplication modulo <code>MOD</code>.</li></ul></section>
+<section class="card" id="10-practice-problems"><h2>10. Practice problems</h2><ul><li>Compute <code>d(360)</code>, <code>sigma(360)</code>, and <code>phi(360)</code> by hand.</li><li>Count numbers ≤ <code>n</code> coprime to <code>n</code>.</li><li>Precompute phi for all values up to <code>N</code>.</li></ul></section>
+<section class="card" id="11-line-by-line-template-explanation"><h2>11. Line-by-line template explanation</h2><div class="codecard"><div class="codelang">C++</div><pre><code>int64 ans = n;</code></pre></div><p>Phi starts from all numbers <code>1..n</code>.</p><div class="codecard"><div class="codelang">C++</div><pre><code>if (n % p == 0)</code></pre></div><p>This means <code>p</code> is a distinct prime divisor of the original number still remaining.</p><div class="codecard"><div class="codelang">C++</div><pre><code>while (n % p == 0) n /= p;</code></pre></div><p>We remove the full power of <code>p</code>, because phi only needs each distinct prime factor once.</p><div class="codecard"><div class="codelang">C++</div><pre><code>ans -= ans / p;</code></pre></div><p>This applies the factor:</p><div class="mathblock">1-<span class="frac"><span class="fnum">1</span><span class="fden"><i>p</i></span></span>.</div><p>For divisor count:</p><div class="codecard"><div class="codelang">C++</div><pre><code>ans *= (e + 1);</code></pre></div><p>The exponent of each prime in a divisor can be chosen in <code>e+1</code> ways.</p><p>For divisor sum:</p><div class="codecard"><div class="codelang">C++</div><pre><code>term = 1 + p + p^2 + ... + p^e;
+ans *= term;</code></pre></div><p>Each prime-power choice contributes independently, so sums multiply.</p></section>
+<section class="card" id="12-common-mistakes"><h2>12. Common mistakes</h2><ol><li>Using the exponent in phi formula; phi needs distinct primes only.</li><li>Forgetting <code>phi(1)=1</code> in precomputation.</li><li>Overflowing divisor sums.</li><li>Confusing number of divisors with sum of divisors.</li><li>Assuming all multiplicative functions are completely multiplicative; most are not.</li></ol></section>
+<section class="card" id="final-checklist-before-solving-problems"><h2>Final checklist before solving problems</h2><ul><li>Did I write the exact mathematical definition first?</li><li>Did I check the zero cases?</li><li>Did I check whether negative numbers can appear?</li><li>Did I normalize C++ modulo values when a value may be negative?</li><li>Did I avoid overflow when multiplying two <code>long long</code> values?</li><li>Did I test the smallest examples by hand?</li><li>Did I know whether the problem asks for existence, construction, counting, or optimization?</li></ul></section>
+<section class="card" id="foundation-lemmas-used-in-this-tutorial"><h2>Foundation lemmas used in this tutorial</h2><p>These lemmas are intentionally written from first principles. They are reused throughout number theory.</p><h3>Lemma A: Meaning of divisibility</h3><p>For integers <code>d</code> and <code>n</code>, with <code>d ≠ 0</code>,</p><div class="mathblock"><i>d</i> &#8739; <i>n</i></div><p>means:</p><div class="mathblock">&exist; <i>q</i> &isin; &#8484;: <i>n</i> = <i>q</i><i>d</i>.</div><p>If we write the division form:</p><div class="mathblock"><i>n</i> = <i>q</i><i>d</i> + <i>r</i>,</div><p>then exact divisibility is the special case:</p><div class="mathblock"><i>r</i> = 0.</div><p>So:</p><div class="mathblock"><i>d</i> &#8739; <i>n</i> &#10234; <i>n</i> = <i>q</i><i>d</i> + 0 <span class="mathrm"> for some </span> <i>q</i> &isin; &#8484;.</div><p>This is the definition, not a theorem. We are allowed to use it because it tells us what the symbol <code>|</code> means.</p><h3>Lemma B: Divisibility is closed under integer multiples</h3><p>If:</p><div class="mathblock"><i>d</i> &#8739; <i>a</i>,</div><p>then for every integer <code>t</code>:</p><div class="mathblock"><i>d</i> &#8739; <i>t</i><i>a</i>.</div><p><b>Proof.</b> From <code>d | a</code>, there exists an integer <code>q</code> such that:</p><div class="mathblock"><i>a</i> = <i>q</i><i>d</i>.</div><p>Multiply both sides by <code>t</code>:</p><div class="mathblock"><i>t</i><i>a</i> = <i>t</i>(<i>q</i><i>d</i>) = (<i>t</i><i>q</i>)<i>d</i>.</div><p>Since <code>tq</code> is also an integer, <code>ta</code> is an integer multiple of <code>d</code>. Therefore:</p><div class="mathblock"><i>d</i> &#8739; <i>t</i><i>a</i>.</div><h3>Lemma C: Divisibility is closed under addition and subtraction</h3><p>If:</p><div class="mathblock"><i>d</i> &#8739; <i>a</i></div><p>and:</p><div class="mathblock"><i>d</i> &#8739; <i>b</i>,</div><p>then:</p><div class="mathblock"><i>d</i> &#8739; (<i>a</i>+<i>b</i>)</div><p>and:</p><div class="mathblock"><i>d</i> &#8739; (<i>a</i>-<i>b</i>).</div><p><b>Proof.</b> From the definition, there exist integers <code>u</code> and <code>v</code> such that:</p><div class="mathblock"><i>a</i> = <i>u</i><i>d</i>,</div><div class="mathblock"><i>b</i> = <i>v</i><i>d</i>.</div><p>Then:</p><div class="mathblock"><i>a</i>+<i>b</i> = <i>u</i><i>d</i> + <i>v</i><i>d</i> = (<i>u</i>+<i>v</i>)<i>d</i>.</div><p>Because <code>u+v</code> is an integer, <code>d | (a+b)</code>.</p><p>Also:</p><div class="mathblock"><i>a</i>-<i>b</i> = <i>u</i><i>d</i> - <i>v</i><i>d</i> = (<i>u</i>-<i>v</i>)<i>d</i>.</div><p>Because <code>u-v</code> is an integer, <code>d | (a-b)</code>.</p><p>This tiny lemma justifies many later transformations, including Euclid, CRT consistency, and linear equation shifts.</p></section>
+<section class="card" id="deep-derivation-bank-divisor-functions-and-phi"><h2>Deep derivation bank: divisor functions and phi</h2><h3>1. Number of divisors formula</h3><p>Let:</p><div class="mathblock"><i>n</i>=<i>p</i><sub>1</sub><sup><i>e</i><sub>1</sub></sup><i>p</i><sub>2</sub><sup><i>e</i><sub>2</sub></sup>&middot;&middot;&middot; <i>p</i><sub><i>k</i></sub><sup><i>e</i><sub><i>k</i></sub></sup>.</div><p>A divisor <code>d</code> of <code>n</code> cannot contain any prime outside this factorization. For each prime <code>p_i</code>, the divisor may choose exponent:</p><div class="mathblock">0,1,2,&hellip;,<i>e</i><sub><i>i</i></sub>.</div><p>That gives <code>e_i+1</code> choices for prime <code>p_i</code>. Choices are independent, so by the multiplication rule:</p><div class="mathblock">&tau;(<i>n</i>)=&prod;<sub><i>i</i>=1</sub><sup><i>k</i></sup>(<i>e</i><sub><i>i</i></sub>+1).</div><h3>2. Sum of divisors formula</h3><p>For one prime power:</p><div class="mathblock"><i>p</i><sup><i>e</i></sup>,</div><p>its divisors are:</p><div class="mathblock">1,<i>p</i>,<i>p</i><sup>2</sup>,&hellip;,<i>p</i><sup><i>e</i></sup>.</div><p>Their sum is:</p><div class="mathblock">1+<i>p</i>+<i>p</i><sup>2</sup>+&middot;&middot;&middot;+<i>p</i><sup><i>e</i></sup>.</div><p>For multiple prime powers, every divisor is formed by choosing one power from each prime and multiplying them. Therefore the full sum is the product of these sums:</p><div class="mathblock">&sigma;(<i>n</i>)=&prod;<sub><i>i</i>=1</sub><sup><i>k</i></sup>(1+<i>p</i><sub><i>i</i></sub>+<i>p</i><sub><i>i</i></sub><sup>2</sup>+&middot;&middot;&middot;+<i>p</i><sub><i>i</i></sub><sup><i>e</i><sub><i>i</i></sub></sup>).</div><h3>3. Euler phi formula</h3><p><code>phi(n)</code> counts integers in:</p><div class="mathblock">1,2,&hellip;,<i>n</i></div><p>that are coprime to <code>n</code>.</p><p>If:</p><div class="mathblock"><i>n</i>=<i>p</i><sub>1</sub><sup><i>e</i><sub>1</sub></sup>&middot;&middot;&middot; <i>p</i><sub><i>k</i></sub><sup><i>e</i><sub><i>k</i></sub></sup>,</div><p>then a number is not coprime to <code>n</code> iff it is divisible by at least one prime <code>p_i</code>.</p><p>For one prime <code>p</code>, exactly <code>n/p</code> numbers from <code>1..n</code> are divisible by <code>p</code>.</p><p>Using inclusion-exclusion, removing multiples of all prime divisors gives:</p><div class="mathblock">&phi;(<i>n</i>)=<i>n</i>&prod;<sub><i>p</i>&#8739; <i>n</i></sub>(1-<span class="frac"><span class="fnum">1</span><span class="fden"><i>p</i></span></span>).</div><p>Code implements this as:</p><div class="codecard"><div class="codelang">C++</div><pre><code>ans -= ans / p;</code></pre></div><p>for each distinct prime divisor <code>p</code>.</p><h3>4. Why we remove each prime only once</h3><p>If <code>n</code> contains <code>p^e</code>, a number fails coprimality when divisible by <code>p</code>, not when divisible by <code>p^e</code>. Therefore the formula uses distinct prime divisors, not prime powers.</p></section>
+<section class="card" id="decision-guide"><h2>Decision guide</h2><p>Use this topic when the problem statement contains clues matching the mathematical object taught here. Do not decide by keywords alone; first translate the story into equations, divisibility, remainders, primes, or counting constraints.</p><div style="overflow-x:auto;margin:10px 0"><table><thead><tr><th>Question to ask</th><th>Why it matters</th></tr></thead><tbody><tr><td>Is the problem asking for existence, construction, counting, or optimization?</td><td>The same formula may solve existence but not counting.</td></tr><tr><td>Are variables required to be integers?</td><td>Integer constraints create gcd, modulo, and divisibility conditions.</td></tr><tr><td>Can values be negative?</td><td>C++ modulo and formula bounds may change.</td></tr><tr><td>Can multiplication overflow <code>long long</code>?</td><td>Use <code>__int128</code> before taking modulo.</td></tr><tr><td>Is the modulus prime?</td><td>Prime modulus allows tools that composite modulus may not allow.</td></tr><tr><td>Are there many queries?</td><td>Precomputation may be better than per-query computation.</td></tr></tbody></table></div></section>
+<section class="card" id="problem-based-learning"><h2>Problem-based learning</h2><p>For each problem below, the goal is not only to get accepted. The goal is to identify the abstraction, write the equations, select the right invariant, and then use the template safely.</p><div style="overflow-x:auto;margin:10px 0"><table><thead><tr><th>Problem</th><th>Why it is here</th><th>VJudge</th></tr></thead><tbody><tr><td>SPOJ ETF</td><td>Practice the main modeling decision of this tutorial.</td><td><a href="https://vjudge.net/problem/SPOJ-ETF" target="_blank" rel="noopener">https://vjudge.net/problem/SPOJ-ETF</a></td></tr><tr><td>SPOJ ETFS</td><td>Practice the main modeling decision of this tutorial.</td><td><a href="https://vjudge.net/problem/SPOJ-ETFS" target="_blank" rel="noopener">https://vjudge.net/problem/SPOJ-ETFS</a></td></tr><tr><td>Codeforces 284A</td><td>Practice the main modeling decision of this tutorial.</td><td><a href="https://vjudge.net/problem/CodeForces-284A" target="_blank" rel="noopener">https://vjudge.net/problem/CodeForces-284A</a></td></tr></tbody></table></div><h3>How to study each problem</h3><p>For every problem, write the following before coding:</p><pre class="noteblock">1. What is the mathematical object?
+2. What are the variables?
+3. What constraints are integer constraints?
+4. Which formula applies, and why has it been proved?
+5. Which edge case can break the formula?
+6. What is the maximum value, and can multiplication overflow?</pre></section>
+<section class="card" id="missing-ideas-and-extensions"><h2>Missing ideas and extensions</h2><p>The master template in this file is intentionally the main contest-ready version. After mastering it, study these extensions:</p><ul><li>randomized stress testing against brute force for small values;</li><li>overflow-safe implementations using <code>__int128</code> or arbitrary precision;</li><li>multiple-query versions using precomputation;</li><li>proof-writing practice: restate every formula from definitions;</li><li>problem-specific optimizations when constraints are much larger than the template target.</li></ul></section>
+<section class="card" id="final-summary"><h2>Final summary</h2><p>The important skill is not memorizing the final code. The important skill is knowing why each line is forced by a definition, lemma, invariant, or derived formula. When the problem changes, this understanding tells you exactly what part of the template may be reused and what part must be adapted.</p></section>
+<section class="card" id="full-derivation-repair-pass-deriving-divisor-cou"><h2>Full Derivation Repair Pass — Deriving Divisor Count, Sigma, and Phi</h2><p>This section adds complete derivations for the multiplicative formulas.</p></section>
+<section class="card" id="a-prime-factorization-controls-divisors"><h2>A. Prime factorization controls divisors</h2><p>Let:</p><div class="mathblock"><i>n</i>=<i>p</i><sub>1</sub><sup><i>e</i><sub>1</sub></sup><i>p</i><sub>2</sub><sup><i>e</i><sub>2</sub></sup>&middot;&middot;&middot; <i>p</i><sub><i>k</i></sub><sup><i>e</i><sub><i>k</i></sub></sup>.</div><p>Every divisor <span class="math"><i>d</i></span> of <span class="math"><i>n</i></span> has the form:</p><div class="mathblock"><i>d</i>=<i>p</i><sub>1</sub><sup><i>f</i><sub>1</sub></sup><i>p</i><sub>2</sub><sup><i>f</i><sub>2</sub></sup>&middot;&middot;&middot; <i>p</i><sub><i>k</i></sub><sup><i>f</i><sub><i>k</i></sub></sup>,</div><p>where:</p><div class="mathblock">0&le; <i>f</i><sub><i>i</i></sub>&le; <i>e</i><sub><i>i</i></sub>.</div><p>For each prime <span class="math"><i>p</i><sub><i>i</i></sub></span>, we independently choose the exponent <span class="math"><i>f</i><sub><i>i</i></sub></span>. There are <span class="math"><i>e</i><sub><i>i</i></sub>+1</span> choices:</p><div class="mathblock">0,1,2,&hellip;,<i>e</i><sub><i>i</i></sub>.</div><p>Therefore:</p><div class="mathblock"><i>d</i>(<i>n</i>)=(<i>e</i><sub>1</sub>+1)(<i>e</i><sub>2</sub>+1)&middot;&middot;&middot;(<i>e</i><sub><i>k</i></sub>+1).</div></section>
+<section class="card" id="b-sum-of-divisors"><h2>B. Sum of divisors</h2><p>The sum of all divisors is obtained by choosing one power from each prime and multiplying choices. For one prime power <span class="math"><i>p</i><sup><i>e</i></sup></span>, possible divisor contributions are:</p><div class="mathblock">1,<i>p</i>,<i>p</i><sup>2</sup>,&hellip;,<i>p</i><sup><i>e</i></sup>.</div><p>So for all primes:</p><div class="mathblock">&sigma;(<i>n</i>)=&prod;<sub><i>i</i>=1</sub><sup><i>k</i></sup>(1+<i>p</i><sub><i>i</i></sub>+<i>p</i><sub><i>i</i></sub><sup>2</sup>+&middot;&middot;&middot;+<i>p</i><sub><i>i</i></sub><sup><i>e</i><sub><i>i</i></sub></sup>).</div><p>If needed, the geometric sum is:</p><div class="mathblock">1+<i>p</i>+&middot;&middot;&middot;+<i>p</i><sup><i>e</i></sup>=<span class="frac"><span class="fnum"><i>p</i><sup><i>e</i>+1</sup>-1</span><span class="fden"><i>p</i>-1</span></span>.</div><p>This follows because:</p><div class="mathblock">(<i>p</i>-1)(1+<i>p</i>+&middot;&middot;&middot;+<i>p</i><sup><i>e</i></sup>)=<i>p</i><sup><i>e</i>+1</sup>-1.</div></section>
+<section class="card" id="c-euler-phi-definition"><h2>C. Euler phi definition</h2><div class="mathblock">&phi;(<i>n</i>)=|{1&le; <i>x</i>&le; <i>n</i>:<i>g</i><i>c</i><i>d</i>(<i>x</i>,<i>n</i>)=1}|.</div><p>It counts integers from <span class="math">1</span> to <span class="math"><i>n</i></span> that share no prime factor with <span class="math"><i>n</i></span>.</p><p>Let the distinct prime factors of <span class="math"><i>n</i></span> be:</p><div class="mathblock"><i>p</i><sub>1</sub>,<i>p</i><sub>2</sub>,&hellip;,<i>p</i><sub><i>k</i></sub>.</div><p>A number is not coprime to <span class="math"><i>n</i></span> iff it is divisible by at least one of these primes.</p><p>By inclusion-exclusion, the count that remains after excluding multiples of these primes is:</p><div class="mathblock"><i>n</i>(1-<span class="frac"><span class="fnum">1</span><span class="fden"><i>p</i><sub>1</sub></span></span>)  (1-<span class="frac"><span class="fnum">1</span><span class="fden"><i>p</i><sub>2</sub></span></span>)  &middot;&middot;&middot;  (1-<span class="frac"><span class="fnum">1</span><span class="fden"><i>p</i><sub><i>k</i></sub></span></span>).</div><p>Therefore:</p><div class="mathblock">&phi;(<i>n</i>)=<i>n</i>&prod;<sub><i>p</i>&#8739; <i>n</i></sub>(1-<span class="frac"><span class="fnum">1</span><span class="fden"><i>p</i></span></span>).</div></section>
+<section class="card" id="d-code-consequence"><h2>D. Code consequence</h2><div class="codecard"><div class="codelang">C++</div><pre><code>long long phi_single(long long n) {
+    long long ans = n;
+    for (long long p = 2; p &lt;= n / p; p++) {   // p*p &lt;= n, written overflow-safe
+        if (n % p == 0) {
+            while (n % p == 0) n /= p;
+            ans -= ans / p;
+        }
+    }
+    if (n &gt; 1) ans -= ans / n;
+    return ans;
+}
+
+long long count_divisors(const vector&lt;pair&lt;long long,int&gt;&gt; &amp;f) {
+    long long ans = 1;
+    for (auto [p, e] : f) ans *= (e + 1);
+    return ans;
+}
+
+long long sum_divisors(const vector&lt;pair&lt;long long,int&gt;&gt; &amp;f) {
+    long long ans = 1;
+    for (auto [p, e] : f) {
+        long long term = 1;
+        long long pw = 1;
+        for (int i = 1; i &lt;= e; i++) {
+            pw *= p;
+            term += pw;
+        }
+        ans *= term;
+    }
+    return ans;
+}</code></pre></div><p>Each line follows directly from the formulas above.</p></section>
+<section class="contactSection" id="contact">
+<h2>Contact Information</h2>
+<p style="margin:14px 0 10px;font-size:24px;font-weight:800;color:var(--muted)">Have questions or feedback? Reach us at:</p>
+<div class="contactInfo">
+&#128231; <a href="mailto:coach@coach-academy.net">coach@coach-academy.net</a> &mdash; Dr. Mohamed Mahmoud Abd El-Wahab (The Coach)<br/>
+&#128231; <a href="mailto:a.ashraf@coach-academy.net">a.ashraf@coach-academy.net</a> &mdash; Ashraf
+</div>
+<p style="margin-top:16px;font-size:21px;font-weight:750;color:var(--muted)">We are here to help you master number theory from first principles.</p>
+</section>
+<div class="page-footer">
+<div class="footer-brand">Coach Academy</div>
+<div class="footer-by">Prepared by The Coach (Dr. Wahab) &amp; Ashraf</div>
+<div style="font-size:15px;font-weight:700;color:var(--muted)">&copy; 2025 All rights reserved. All content is the property of Coach Academy.</div>
+</div>
+</main>
+</div><!-- end .app -->
+<div class="tooltip" id="tooltip"></div>
+<script>
+
+const $ = s => document.querySelector(s);
+const $$ = s => [...document.querySelectorAll(s)];
+const app = $('#app'), sidebar = $('#sidebar'), overlay = $('#sidebarOverlay');
+const toggle = $('#sidebarToggle');
+const themeSwitch = $('#themeSwitch');
+
+(function initTheme() {
+  const saved = localStorage.getItem('ca-theme');
+  let theme = 'light';
+  if (saved === 'dark' || saved === 'light') {
+    theme = saved;
+  } else if (window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches) {
+    theme = 'dark';
+  }
+  document.body.setAttribute('data-theme', theme);
+  themeSwitch.setAttribute('aria-checked', String(theme === 'dark'));
+})();
+
+function toggleTheme() {
+  const isDark = document.body.getAttribute('data-theme') === 'dark';
+  const next = isDark ? 'light' : 'dark';
+  document.body.setAttribute('data-theme', next);
+  themeSwitch.setAttribute('aria-checked', String(next === 'dark'));
+  localStorage.setItem('ca-theme', next);
+}
+themeSwitch.addEventListener('click', toggleTheme);
+themeSwitch.addEventListener('keydown', e => {
+  if (e.key === ' ' || e.key === 'Enter') { e.preventDefault(); toggleTheme(); }
+});
+
+function isNarrow() { return window.innerWidth <= 1400; }
+function syncSidebar(open) {
+  sidebar.classList.toggle('collapsed', !open);
+  toggle.classList.toggle('open', open);
+  toggle.setAttribute('aria-expanded', String(open));
+  if (isNarrow()) {
+    app.classList.add('sidebar-hidden');
+    overlay.classList.toggle('show', open);
+  } else {
+    app.classList.toggle('sidebar-hidden', !open);
+    overlay.classList.remove('show');
+  }
+}
+syncSidebar(!isNarrow());
+window.addEventListener('resize', () => { syncSidebar(!isNarrow()); });
+toggle.addEventListener('click', () => {
+  const opening = sidebar.classList.contains('collapsed');
+  syncSidebar(opening);
+});
+overlay.addEventListener('click', () => { syncSidebar(false); });
+document.addEventListener('keydown', e => {
+  if (e.key === 'Escape' && isNarrow() && !sidebar.classList.contains('collapsed')) {
+    syncSidebar(false);
+  }
+});
+
+const navLinks = $$('.navlink');
+const sections = $$('section[id]');
+const io = new IntersectionObserver(entries => {
+  entries.forEach(e => {
+    if (e.isIntersecting) {
+      navLinks.forEach(a => a.classList.remove('active'));
+      const a = document.querySelector(`.navlink[href="#${e.target.id}"]`);
+      if (a) a.classList.add('active');
+    }
+  });
+}, { rootMargin: '-30% 0px -60% 0px' });
+sections.forEach(s => io.observe(s));
+
+</script>
+</body>
+</html>

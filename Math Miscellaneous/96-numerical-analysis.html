@@ -1,0 +1,853 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1"/>
+<title>Coach Academy — Math 07 · Numerical Analysis</title>
+<style>
+  :root{
+    --bg:#f7f8fb; --panel:#ffffff; --panel2:#f1f4ff;
+    --text:#0b1220; --muted:#334155; --border:#d6d9e6;
+    --accent:#1e40af; --accent2:#2563eb;
+    --good:#0f766e; --warn:#b45309; --bad:#b91c1c;
+    --codebg:#0b1220; --codetext:#e5e7eb;
+    --shadow:0 12px 30px rgba(2,6,23,.12);
+    --chip:#e8edff; --link:#1d4ed8;
+    --focus:0 0 0 6px rgba(37,99,235,.22);
+    --fs-base:26px; --fs-sm:22px;
+    --fs-h1:54px; --fs-h2:38px; --fs-h3:30px;
+    --radius:18px;
+    --hl-node: rgba(37,99,235,.30);
+    --hl-edge: rgba(180,83,9,.30);
+    --hl-cell: rgba(15,118,110,.30);
+  }
+  [data-theme="dark"]{
+    --bg:#070a12; --panel:#0c1220; --panel2:#0b162f;
+    --text:#f1f5ff; --muted:#cbd5ff; --border:#24304c;
+    --accent:#7aa2ff; --accent2:#4f8cff;
+    --good:#34d399; --warn:#fbbf24; --bad:#fb7185;
+    --codebg:#050812; --codetext:#e5e7eb;
+    --shadow:0 18px 40px rgba(0,0,0,.5);
+    --chip:#0f2347; --link:#93c5fd;
+    --focus:0 0 0 6px rgba(99,102,241,.28);
+    --hl-node: rgba(79,140,255,.25);
+    --hl-edge: rgba(251,191,36,.25);
+    --hl-cell: rgba(52,211,153,.20);
+  }
+  *{box-sizing:border-box} html,body{height:100%}
+  body{margin:0;font-family:system-ui,-apple-system,Segoe UI,Roboto,Arial,sans-serif;font-size:var(--fs-base);line-height:1.35;background:var(--bg);color:var(--text);}
+  a{color:var(--link);text-decoration:none} a:hover{text-decoration:underline}
+  .app{display:grid;grid-template-columns:420px 1fr;height:100vh;}
+  .sidebar{background:linear-gradient(180deg,var(--panel2),var(--panel));border-right:3px solid var(--border);padding:22px 18px;overflow:auto;transition:transform .45s cubic-bezier(.4,0,.2,1), opacity .35s ease;z-index:150;}
+  .content{overflow:auto;padding:26px 30px 90px;}
+  .brand{display:flex;align-items:center;gap:14px;padding:10px 10px 18px;border-bottom:3px solid var(--border);position:sticky;top:0;background:linear-gradient(180deg,var(--panel2),var(--panel));z-index:5;}
+  .logoBox{width:72px;height:72px;border-radius:18px;background:#0B2D72;box-shadow:var(--shadow);border:2px solid rgba(255,255,255,.18);display:flex;align-items:center;justify-content:center;color:white;font-weight:900;font-size:28px;flex:0 0 auto;user-select:none;overflow:hidden;padding:0;}
+  .brandTitle{display:flex;flex-direction:column;gap:4px;min-width:0;}
+  .brandTitle .t1{font-weight:900;font-size:30px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+  .brandTitle .t2{font-size:var(--fs-sm);color:var(--muted);font-weight:700;}
+  .by-line{font-size:15px; font-weight:800; color:var(--muted);margin-top:2px; letter-spacing:.03em;}
+  .nav{padding:14px 6px 0;}
+  .nav .groupTitle{font-weight:900;color:var(--muted);margin:16px 8px 10px;text-transform:uppercase;letter-spacing:.06em;font-size:18px;}
+  .nav a{display:block;padding:12px 14px;border-radius:14px;border:2px solid transparent;font-weight:800;color:var(--text);margin:6px 6px;background:rgba(0,0,0,0);}
+  .nav a small{display:block;font-weight:700;color:var(--muted);font-size:18px;margin-top:2px;}
+  .nav a.active{border-color:rgba(37,99,235,.35);background:rgba(37,99,235,.10);box-shadow:0 8px 18px rgba(37,99,235,.12);}
+  .sub{margin-left:18px;border-left:3px dashed rgba(37,99,235,.35);padding-left:8px;}
+  .sub a{font-weight:800;font-size:22px;padding:10px 12px;}
+  .topbar{display:flex;align-items:center;justify-content:space-between;gap:18px;flex-wrap:wrap;margin-bottom:18px;}
+  h1{margin:4px 0 0;font-size:var(--fs-h1);letter-spacing:-.02em;line-height:1.05;}
+  .subtitle{color:var(--muted);font-weight:750;font-size:24px;margin-top:8px;max-width:1200px;}
+  .btnRow{display:flex;align-items:center;gap:12px;flex-wrap:wrap;}
+  .btn{border:3px solid var(--border);background:var(--panel);color:var(--text);padding:14px 18px;border-radius:16px;font-weight:900;cursor:pointer;font-size:22px;box-shadow:0 10px 22px rgba(2,6,23,.08);user-select:none;}
+  .pill{display:inline-flex;align-items:center;gap:10px;border:3px solid var(--border);background:var(--panel);padding:10px 14px;border-radius:999px;font-weight:900;font-size:20px;}
+  .switch{width:72px;height:40px;border-radius:999px;border:3px solid var(--border);background:var(--panel2);position:relative;cursor:pointer;flex:0 0 auto;outline:none;}
+  .switch:focus-visible{box-shadow:var(--focus);}
+  .switch::after{content:"";position:absolute;top:4px;left:4px;width:28px;height:28px;border-radius:50%;background:linear-gradient(180deg,var(--accent2),var(--accent));transition:all .2s ease;box-shadow:0 10px 22px rgba(37,99,235,.22);}
+  [data-theme="dark"] .switch::after{left:36px;}
+  .card{background:var(--panel);border:3px solid var(--border);border-radius:var(--radius);padding:18px 18px 16px;box-shadow:var(--shadow);margin:18px 0;}
+  .card h2{margin:0 0 10px;font-size:var(--fs-h2);letter-spacing:-.02em;}
+  .card h3{margin:18px 0 10px;font-size:var(--fs-h3);letter-spacing:-.01em;}
+  .grid2{display:grid;grid-template-columns:1fr 1fr;gap:18px;}
+  .grid3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:18px;}
+  @media(max-width:1400px){.app{grid-template-columns:1fr}.grid2,.grid3{grid-template-columns:1fr}}
+  .note{color:var(--muted);font-weight:750;font-size:22px;}
+  .chips{display:flex;flex-wrap:wrap;gap:10px;margin:10px 0 0;}
+  .chip{background:var(--chip);border:2px solid rgba(37,99,235,.18);padding:8px 12px;border-radius:999px;font-weight:900;font-size:18px;}
+  .chip.good{background:rgba(15,118,110,.12);border-color:rgba(15,118,110,.30);color:var(--good);}
+  .chip.warn{background:rgba(180,83,9,.12);border-color:rgba(180,83,9,.30);color:var(--warn);}
+  .chip.bad{background:rgba(185,28,28,.12);border-color:rgba(185,28,28,.30);color:var(--bad);}
+  details{border-radius:var(--radius);border:3px solid var(--border);background:var(--panel);box-shadow:var(--shadow);margin:18px 0;overflow:hidden;}
+  summary{list-style:none;cursor:pointer;padding:16px 18px;font-weight:950;font-size:28px;display:flex;align-items:center;justify-content:space-between;gap:16px;background:linear-gradient(180deg,rgba(37,99,235,.10),rgba(37,99,235,.02));}
+  summary::-webkit-details-marker{display:none}
+  summary .rightHint{font-size:20px;color:var(--muted);font-weight:850;}
+  .detailsBody{padding:16px 18px 18px;}
+  pre{margin:12px 0 0;background:var(--codebg);color:var(--codetext);border-radius:18px;padding:16px;overflow:auto;border:2px solid rgba(255,255,255,.10);font-size:19px;line-height:1.5;}
+  code{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace}
+  .inlineCode{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;background:var(--panel2);border:2px solid var(--border);border-radius:8px;padding:2px 8px;font-size:22px;font-weight:900;}
+  .diagramWrap{border-radius:18px;border:3px solid var(--border);background:linear-gradient(180deg,rgba(37,99,235,.06),rgba(0,0,0,0));padding:14px;}
+  .diagramHeader{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-bottom:10px;}
+  .diagramTitle{font-weight:950;font-size:24px;}
+  svg.graphsvg{width:100%;height:440px;border-radius:16px;background:rgba(0,0,0,0);color:var(--accent2);}
+  table{width:100%;border-collapse:separate;border-spacing:0;overflow:hidden;border-radius:18px;border:3px solid var(--border);margin-top:10px;font-weight:850;font-size:20px;}
+  th,td{padding:11px 12px;border-bottom:2px solid var(--border);vertical-align:top;}
+  th{background:rgba(37,99,235,.10);font-weight:950;}
+  tr:last-child td{border-bottom:none}
+  section{scroll-margin-top:16px}
+  .sidebar-toggle{position:fixed; top:18px; left:18px; z-index:200; width:48px; height:48px; border-radius:12px; border:2.5px solid var(--border); background:var(--panel); color:var(--text); display:flex; align-items:center; justify-content:center; cursor:pointer; box-shadow:0 4px 16px rgba(0,0,0,.12); transition:all .35s cubic-bezier(.4,0,.2,1); user-select:none; padding:0;}
+  .sidebar-toggle:hover{background:linear-gradient(135deg,var(--accent2),var(--accent));color:white;border-color:rgba(255,255,255,.2);box-shadow:0 6px 24px rgba(37,99,235,.3);transform:scale(1.06);}
+  .burger-icon{width:22px; height:16px; position:relative;display:flex; flex-direction:column; justify-content:space-between;}
+  .burger-icon span{display:block; height:2.5px; width:100%; background:currentColor; border-radius:2px; transition:all .35s cubic-bezier(.4,0,.2,1); transform-origin:center;}
+  .sidebar-toggle.open .burger-icon span:nth-child(1){transform:translateY(6.75px) rotate(45deg);}
+  .sidebar-toggle.open .burger-icon span:nth-child(2){opacity:0; transform:scaleX(0);}
+  .sidebar-toggle.open .burger-icon span:nth-child(3){transform:translateY(-6.75px) rotate(-45deg);}
+  .sidebar.collapsed{transform:translateX(-100%);opacity:0;pointer-events:none;}
+  .sidebar-overlay{position:fixed; inset:0; z-index:140;background:rgba(0,0,0,.35);backdrop-filter:blur(3px);opacity:0; pointer-events:none;transition:opacity .35s ease;}
+  .sidebar-overlay.show{opacity:1; pointer-events:auto;}
+  .app.sidebar-hidden{grid-template-columns:1fr !important;}
+  .app.sidebar-hidden .sidebar{position:fixed; top:0; left:0; bottom:0; width:420px;border-right:3px solid var(--border);}
+  .app.sidebar-hidden .sidebar:not(.collapsed){transform:translateX(0); opacity:1; pointer-events:auto;box-shadow:20px 0 60px rgba(0,0,0,.35);}
+  .app.sidebar-hidden .content{padding-top:80px;}
+  .sidebar-footer{margin-top:20px;padding-top:16px;border-top:3px solid var(--border);text-align:center;}
+  .sidebar-footer .sf-text{font-size:14px;font-weight:800;color:var(--muted);line-height:1.4;}
+  .statusPanel{border:3px solid var(--border);border-radius:16px;padding:14px 16px;background:linear-gradient(180deg,rgba(37,99,235,.06),rgba(0,0,0,0));font-weight:850;}
+  .callout{border-left:6px solid var(--accent2);background:rgba(37,99,235,.06);padding:12px 16px;border-radius:0 12px 12px 0;margin:14px 0;font-weight:800;}
+  .callout.good{border-left-color:var(--good);background:rgba(15,118,110,.07);}
+  .callout.warn{border-left-color:var(--warn);background:rgba(180,83,9,.07);}
+  .callout.bad{border-left-color:var(--bad);background:rgba(185,28,28,.07);}
+  .twoCol{display:grid;grid-template-columns:1.1fr 1fr;gap:18px;}
+  @media(max-width:1400px){.twoCol{grid-template-columns:1fr;}}
+  ul.checklist{list-style:none;padding:0;margin:0;}
+  ul.checklist li{padding:10px 12px;border-radius:12px;margin:6px 0;background:var(--panel2);border:2px solid var(--border);font-weight:800;}
+  ul.checklist li::before{content:"✓ ";color:var(--good);font-weight:950;margin-right:4px;}
+  .lineExp{display:grid;grid-template-columns:60px 1.4fr 2fr;gap:0;border:3px solid var(--border);border-radius:16px;overflow:hidden;margin-top:12px;font-size:18px;}
+  .lineExp > div{padding:10px 12px;border-bottom:2px solid var(--border);}
+  .lineExp .lh{background:rgba(37,99,235,.10);font-weight:950;}
+  .lineExp .lineNo{background:var(--codebg);color:var(--codetext);font-family:ui-monospace,monospace;font-weight:900;text-align:center;}
+  .lineExp .lineCode{background:var(--panel2);font-family:ui-monospace,monospace;font-weight:850;}
+  .lineExp .lineExpl{background:var(--panel);font-weight:750;}
+  .lineExp > div:last-child, .lineExp > div:nth-last-child(2), .lineExp > div:nth-last-child(3){border-bottom:none;}
+  .miniBtn{border:3px solid var(--border);background:var(--panel);color:var(--text);padding:8px 14px;border-radius:12px;font-weight:950;cursor:pointer;font-size:18px;user-select:none;}
+  .miniBtn.active{background:linear-gradient(180deg,var(--accent2),var(--accent));color:white;border-color:rgba(255,255,255,.18);}
+  .contactBlock{margin-top:24px;padding:22px 20px;border-top:3px solid var(--border);text-align:center;}
+  .contactBlock .cb-brand{font-weight:950;font-size:24px;color:var(--accent2);margin-bottom:6px;}
+  .contactBlock .cb-by{font-weight:850;font-size:19px;color:var(--muted);margin-bottom:10px;}
+  .contactBlock .cb-mail{font-size:18px;font-weight:850;margin:4px 0;}
+  .contactBlock .cb-note{font-size:16px;font-weight:750;color:var(--muted);margin-top:8px;}
+</style>
+<style>
+.mathfig{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;white-space:pre;overflow-x:auto;
+  background:var(--panel2);border:2px solid var(--border);border-left:6px solid var(--accent2);
+  border-radius:0 12px 12px 0;padding:12px 16px;margin:14px 0;font-size:18px;line-height:1.5;color:var(--text);}
+.figcap{font-size:15px;font-weight:800;color:var(--muted);margin:-6px 0 14px 2px;}
+.ix{border:3px solid var(--border);border-radius:16px;background:linear-gradient(180deg,rgba(37,99,235,.06),rgba(0,0,0,0));padding:16px;margin:16px 0;}
+.ix h4{margin:0 0 10px;font-size:22px;font-weight:950;color:var(--accent);}
+.ix .row{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin:8px 0;}
+.ix button{font:inherit;font-weight:800;cursor:pointer;border:2px solid var(--border);border-radius:10px;
+  background:var(--panel);color:var(--text);padding:8px 14px;transition:all .15s;}
+.ix button:hover{background:linear-gradient(135deg,var(--accent2),var(--accent));color:#fff;border-color:transparent;}
+.ix input[type=number],.ix input[type=text]{font:inherit;width:88px;padding:6px 8px;border:2px solid var(--border);
+  border-radius:8px;background:var(--panel);color:var(--text);}
+.ix .out{font-family:ui-monospace,Consolas,monospace;font-size:18px;font-weight:800;background:var(--panel2);
+  border:2px solid var(--border);border-radius:10px;padding:10px 14px;margin-top:8px;white-space:pre-wrap;}
+.ix .hint{font-size:15px;color:var(--muted);font-weight:700;}
+</style>
+</head>
+<body data-theme="light">
+
+<svg width="0" height="0" style="position:absolute;left:-9999px;top:-9999px;overflow:hidden" aria-hidden="true" focusable="false">
+  <defs><marker id="arrow1" markerWidth="14" markerHeight="14" refX="10" refY="5" orient="auto" markerUnits="strokeWidth">
+    <path d="M0,0 L10,5 L0,10 z" fill="currentColor"></path></marker></defs>
+</svg>
+
+<button aria-label="Toggle sidebar" aria-controls="sidebar" aria-expanded="true" class="sidebar-toggle" id="sidebarToggle" title="Toggle Menu">
+  <div class="burger-icon"><span></span><span></span><span></span></div>
+</button>
+<div class="sidebar-overlay" id="sidebarOverlay"></div>
+<div class="app" id="app">
+<aside class="sidebar" id="sidebar">
+  <div class="brand">
+    <div class="logoBox">📐</div>
+    <div class="brandTitle">
+      <div class="t1">Coach Academy</div>
+      <div class="t2">Math 07 · Numerical Analysis</div>
+      <div class="by-line">Prepared by The Coach (Dr. Wahab) &amp; Ashraf</div>
+    </div>
+  </div>
+<nav class="nav">
+<div class="groupTitle">Foundations</div>
+<a href="#overview" id="nav-overview">Overview</a>
+<a href="#the-big-idea-numerical-algorithms-approximate" id="nav-the-big-idea-numerical-algorithms-approximate">The big idea: numerical algorithms approximate answers</a>
+<a href="#intuition-visual-mental-model-and-abstraction" id="nav-intuition-visual-mental-model-and-abstraction">Intuition, visual mental model, and abstraction</a>
+<a href="#bisection-method-for-roots" id="nav-bisection-method-for-roots">Bisection method for roots</a>
+<a href="#binary-search-on-a-real-answer" id="nav-binary-search-on-a-real-answer">Binary search on a real answer</a>
+<div class="groupTitle">Method &amp; Proof</div>
+<a href="#newton-method" id="nav-newton-method">Newton method</a>
+<a href="#safeguarded-newton-newton-speed-bisection-safe" id="nav-safeguarded-newton-newton-speed-bisection-safe">Safeguarded Newton: Newton speed + bisection safety</a>
+<a href="#secant-method" id="nav-secant-method">Secant method</a>
+<a href="#fixed-point-iteration" id="nav-fixed-point-iteration">Fixed-point iteration</a>
+<a href="#ternary-search-for-continuous-unimodal-optimiz" id="nav-ternary-search-for-continuous-unimodal-optimiz">Ternary search for continuous unimodal optimization</a>
+<a href="#golden-section-search" id="nav-golden-section-search">Golden-section search</a>
+<div class="groupTitle">Implementation</div>
+<a href="#simpson-integration" id="nav-simpson-integration">Simpson integration</a>
+<a href="#adaptive-simpson-integration" id="nav-adaptive-simpson-integration">Adaptive Simpson integration</a>
+<a href="#complete-root-finding-decision-guide" id="nav-complete-root-finding-decision-guide">Complete root-finding decision guide</a>
+<a href="#edge-case-audit" id="nav-edge-case-audit">Edge-case audit</a>
+<a href="#cp-templates-collection" id="nav-cp-templates-collection">CP templates collection</a>
+<div class="groupTitle">Practice &amp; Reference</div>
+<a href="#practice-problems-and-modeling-notes" id="nav-practice-problems-and-modeling-notes">Practice problems and modeling notes</a>
+<a href="#projection-onto-the-probability-simplex" id="nav-projection-onto-the-probability-simplex">Projection onto the probability simplex</a>
+<a href="#final-summary" id="nav-final-summary">Final summary</a>
+<a href="#decision-recognition-guide" id="nav-decision-recognition-guide">Decision &amp; Recognition Guide</a>
+<a href="#final-summary-2" id="nav-final-summary-2">Final Summary</a>
+<a href="#contact" id="nav-contact">Footer / Contact</a>
+</nav>
+  <div class="sidebar-footer">
+    <div style="width:44px;height:44px;border-radius:12px;margin:0 auto 8px;background:#0B2D72;border:2px solid rgba(255,255,255,.18);display:flex;align-items:center;justify-content:center;font-size:24px;">📐</div>
+    <div class="sf-text">Coach Academy · Math 07 · Numerical Analysis<br/>Prepared by The Coach (Dr. Wahab) &amp; Ashraf</div>
+    <div style="margin-top:8px;display:flex;flex-direction:column;gap:4px;">
+      <a href="mailto:coach@coach-academy.net" style="color:var(--accent2);font-weight:800;font-size:13px;text-decoration:none;display:block;">coach@coach-academy.net</a>
+      <a href="mailto:a.ashraf@coach-academy.net" style="color:var(--accent2);font-weight:800;font-size:13px;text-decoration:none;display:block;">a.ashraf@coach-academy.net</a>
+    </div>
+  </div>
+</aside>
+
+<main class="content">
+  <div class="topbar">
+    <div style="display:flex;align-items:center;gap:18px;">
+      <div style="width:64px;height:64px;border-radius:16px;background:#0B2D72;box-shadow:var(--shadow);border:2px solid rgba(255,255,255,.18);display:flex;align-items:center;justify-content:center;flex:0 0 auto;">
+        <span style="font-size:34px;line-height:1;">📐</span>
+      </div>
+      <div>
+        <div style="font-size:15px;font-weight:900;color:var(--muted);text-transform:uppercase;letter-spacing:.07em;margin-bottom:2px;">Coach Academy · Math Miscellaneous · Numerical Analysis</div>
+        <h1>Math 07 — Numerical Analysis for CP</h1>
+        <div class="subtitle">How to find roots, optimise, and integrate with floating point — and how to do it without the precision traps that fail half of all submissions.</div>
+      </div>
+    </div>
+    <div class="btnRow">
+      <label class="pill"><span style="font-size:20px">🌙</span>
+        <div class="switch" id="themeSwitch" role="switch" aria-checked="false" aria-label="Toggle dark mode" tabindex="0" title="Toggle dark mode"></div>
+      </label>
+    </div>
+  </div>
+
+<section class="card" id="overview"><h2>Overview</h2><div class="callout"><b>No math background needed.</b> Computers store real numbers with tiny rounding errors. This lesson is a toolbox for getting reliable answers anyway: trap a root inside an interval, shrink it, and stop when the interval is tiny &mdash; plus safe optimisation and integration.</div><p>This tutorial is written from zero. It does not assume that the reader already knows numerical methods.</p><p>The goal is not only to give code. The goal is to explain why every formula appears, why every loop is safe, when the method is allowed, and when it can fail.</p><p>Covered methods:</p><ol><li>Floating-point error and how judges check answers</li><li>Bisection method for roots</li><li>Binary search on a real answer</li><li>Newton method</li><li>Safeguarded Newton method</li><li>Secant method</li><li>Fixed-point iteration</li><li>Ternary search for continuous unimodal optimization</li><li>Golden-section search</li><li>Simpson integration</li><li>Adaptive Simpson integration</li><li>Practical CP decision guide</li></ol></section>
+<section class="card" id="the-big-idea-numerical-algorithms-approximate"><h2>The big idea: numerical algorithms approximate answers</h2><p>In many CP problems, the answer is not an integer.</p><p>Examples:</p><ul><li>Find the time when two moving objects meet.</li><li>Find the radius of a circle that satisfies an area condition.</li><li>Find the root of an equation.</li><li>Find the minimum value of a continuous function.</li><li>Find the area under a curve.</li></ul><p>We usually cannot print the exact real number. We print an approximation.</p><p>A judge usually accepts if:</p><pre class="mathfig">absolute error &lt;= 1e-6</pre><p>or:</p><pre class="mathfig">relative error &lt;= 1e-6</pre><h3>Absolute error</h3><p>If the correct answer is <span class="inlineCode">A</span> and we print <span class="inlineCode">B</span>, absolute error is:</p><pre class="mathfig">|A - B|</pre><p>Example:</p><pre class="mathfig">correct = 1.41421356237
+printed = 1.41421400000
+absolute error ≈ 0.00000043763</pre><p>This is about <span class="inlineCode">4.3e-7</span>, so it passes a <span class="inlineCode">1e-6</span> error limit.</p><h3>Relative error</h3><p>Relative error compares the error to the size of the answer:</p><pre class="mathfig">|A - B| / max(1, |A|)</pre><p>Why use <span class="inlineCode">max(1, |A|)</span>? Because if <span class="inlineCode">A</span> is very close to zero, dividing by <span class="inlineCode">|A|</span> becomes unstable.</p><h3>CP rule</h3><p>When possible, use:</p><pre><code>using ld = long double;</code></pre><p>and print with:</p><pre><code>cout &lt;&lt; fixed &lt;&lt; setprecision(12) &lt;&lt; ans &lt;&lt; '\n';</code></pre><p>Printing more digits is usually safe. The judge will ignore small extra precision.</p></section>
+<section class="card" id="intuition-visual-mental-model-and-abstraction"><h2>Intuition, visual mental model, and abstraction</h2><h3>Intuition</h3><p>Numerical analysis in CP is about replacing an exact symbolic answer with a controlled approximation. We do not guess blindly; we keep an interval, tangent, secant, or area estimate whose error can be reasoned about.</p><h3>Visual mental model</h3><ul><li>Bisection keeps a shrinking box around the root.</li><li>Newton follows a tangent line to jump toward the root.</li><li>Secant follows a line through two previous points when derivative is unavailable.</li><li>Ternary and golden-section search keep a shrinking box around an optimum.</li><li>Simpson integration replaces a curve segment with a parabola.</li><li>Adaptive Simpson splits only where the curve is difficult.</li></ul><h3>Abstraction</h3><p>Every numerical method needs:</p><pre class="mathfig">state        -&gt; current interval/point/estimate
+transition   -&gt; how the estimate changes
+invariant    -&gt; what remains true after the transition
+stop rule    -&gt; when the error is small enough</pre></section>
+<section class="card" id="bisection-method-for-roots"><h2>Bisection method for roots</h2><h3>1.1 Problem definition</h3><p>We have a continuous function <span class="inlineCode">f(x)</span>. We want to find a value <span class="inlineCode">x</span> such that:</p><pre class="mathfig">f(x) = 0</pre><p>This value is called a root.</p><p>Example:</p><pre class="mathfig">f(x) = x^2 - 2</pre><p>The root is:</p><pre class="mathfig">x = sqrt(2) ≈ 1.41421356237</pre><p>because:</p><pre class="mathfig">sqrt(2)^2 - 2 = 0</pre><h3>1.2 What information do we need?</h3><p>Bisection needs an interval <span class="inlineCode">[L, R]</span> such that:</p><pre class="mathfig">f(L) and f(R) have opposite signs</pre><p>For example:</p><pre class="mathfig">f(1) = 1^2 - 2 = -1
+f(2) = 2^2 - 2 = 2</pre><p>So the root is between <span class="inlineCode">1</span> and <span class="inlineCode">2</span>.</p><h3>1.3 Why does opposite sign imply a root?</h3><p>Because the function is continuous.</p><p>Continuous means: it cannot jump.</p><p>If the function starts below zero and ends above zero, then while moving from <span class="inlineCode">L</span> to <span class="inlineCode">R</span>, it must touch zero at least once.</p><p>Picture:</p><pre class="mathfig">f(L) &lt; 0                         f(R) &gt; 0
+   |                                  |
+   v                                  v
+below zero ---- must cross 0 ---- above zero</pre><p>This is the Intermediate Value Theorem. In CP we use it as a simple rule:</p><p>&gt; If <span class="inlineCode">f</span> is continuous and the signs at the two ends are different, a root exists inside.</p><h3>1.4 The algorithm</h3><p>We keep an interval that contains a root.</p><p>At each step:</p><pre class="mathfig">M = (L + R) / 2</pre><p>Then we check the sign of <span class="inlineCode">f(M)</span>.</p><p>If <span class="inlineCode">f(M)</span> has the same sign as <span class="inlineCode">f(L)</span>, the root is not between <span class="inlineCode">L</span> and <span class="inlineCode">M</span>, so we move <span class="inlineCode">L</span> to <span class="inlineCode">M</span>.</p><p>Otherwise, the root is between <span class="inlineCode">L</span> and <span class="inlineCode">M</span>, so we move <span class="inlineCode">R</span> to <span class="inlineCode">M</span>.</p><h3>1.5 Working example: <span class="inlineCode">sqrt(2)</span></h3><p>Function:</p><pre class="mathfig">f(x) = x^2 - 2</pre><p>Start:</p><pre class="mathfig">L = 1, f(L) = -1
+R = 2, f(R) =  2</pre><p>First middle:</p><pre class="mathfig">M = 1.5
+f(1.5) = 2.25 - 2 = 0.25</pre><p><span class="inlineCode">f(M)</span> is positive, like <span class="inlineCode">f(R)</span>, so the root is in <span class="inlineCode">[1, 1.5]</span>.</p><p>Second middle:</p><pre class="mathfig">M = 1.25
+f(1.25) = 1.5625 - 2 = -0.4375</pre><p><span class="inlineCode">f(M)</span> is negative, like <span class="inlineCode">f(L)</span>, so the root is in <span class="inlineCode">[1.25, 1.5]</span>.</p><p>The interval keeps shrinking.</p><h3>1.6 Invariant</h3><p>An invariant is something that remains true after every step.</p><p>For bisection, the invariant is:</p><pre class="mathfig">The interval [L, R] contains at least one root.</pre><p>Initially it is true because <span class="inlineCode">f(L)</span> and <span class="inlineCode">f(R)</span> have opposite signs.</p><p>After one step, we choose the half that still has opposite signs at its endpoints, so the invariant remains true.</p><h3>1.7 Correctness proof</h3><p>We prove that the algorithm returns a value close to a root.</p><h4>Initialization</h4><p>At the beginning, <span class="inlineCode">f(L)</span> and <span class="inlineCode">f(R)</span> have opposite signs. Since <span class="inlineCode">f</span> is continuous, at least one root lies in <span class="inlineCode">[L, R]</span>.</p><p>So the invariant is true.</p><h4>Maintenance</h4><p>Assume before an iteration <span class="inlineCode">[L, R]</span> contains a root.</p><p>Let:</p><pre class="mathfig">M = (L + R) / 2</pre><p>There are two halves:</p><pre class="mathfig">[L, M]
+[M, R]</pre><p>If <span class="inlineCode">f(L)</span> and <span class="inlineCode">f(M)</span> have opposite signs, then by continuity a root lies in <span class="inlineCode">[L, M]</span>, so we set <span class="inlineCode">R = M</span>.</p><p>Otherwise, the sign change is in <span class="inlineCode">[M, R]</span>, so we set <span class="inlineCode">L = M</span>.</p><p>In both cases, the new interval still contains a root.</p><h4>Termination</h4><p>After each iteration, the interval length is divided by 2.</p><p>After <span class="inlineCode">k</span> iterations, the interval length is:</p><pre class="mathfig">(R0 - L0) / 2^k</pre><p>When this length is tiny, every point in the interval is close to the root inside the interval.</p><p>Returning the midpoint is therefore close to a root.</p><h3>1.8 Complexity derivation</h3><p>Suppose the original interval length is:</p><pre class="mathfig">D = R - L</pre><p>After <span class="inlineCode">k</span> iterations:</p><pre class="mathfig">length = D / 2^k</pre><p>We want:</p><pre class="mathfig">D / 2^k &lt;= EPS</pre><p>Rearrange:</p><pre class="mathfig">2^k &gt;= D / EPS</pre><p>Take log base 2:</p><pre class="mathfig">k &gt;= log2(D / EPS)</pre><p>So the complexity is:</p><pre class="mathfig">O(log((R-L)/EPS)) function evaluations</pre><p>In practice, for <span class="inlineCode">long double</span>, 100 to 200 iterations is usually enough.</p><h3>1.9 Complete code: bisection for <span class="inlineCode">sqrt(2)</span></h3><pre><code>#include &lt;bits/stdc++.h&gt;
+using namespace std;
+
+using ld = long double;
+
+ld f(ld x) {
+    return x * x - 2.0L;
+}
+
+ld bisection(ld L, ld R) {
+    // Precondition: f(L) and f(R) have opposite signs or one is zero.
+    for (int it = 0; it &lt; 200; it++) {
+        ld M = (L + R) / 2.0L;
+
+        if (f(M) == 0) {
+            return M;
+        }
+
+        bool same_sign_as_left = (f(L) &lt; 0 &amp;&amp; f(M) &lt; 0) || (f(L) &gt; 0 &amp;&amp; f(M) &gt; 0);
+
+        if (same_sign_as_left) {
+            L = M;
+        } else {
+            R = M;
+        }
+    }
+
+    return (L + R) / 2.0L;
+}
+
+int main() {
+    cout &lt;&lt; fixed &lt;&lt; setprecision(15);
+    cout &lt;&lt; bisection(1.0L, 2.0L) &lt;&lt; '\n';
+    return 0;
+}</code></pre><h3>1.10 Safer sign helper</h3><p>Directly testing <span class="inlineCode">f(M) == 0</span> is not important in floating point. Usually we use signs with an epsilon.</p><pre><code>int sign(long double x) {
+    const long double EPS = 1e-18L;
+    if (x &gt; EPS) return 1;
+    if (x &lt; -EPS) return -1;
+    return 0;
+}</code></pre><h3>1.11 When not to use bisection</h3><p>Do not use plain bisection if:</p><ul><li>the function is not continuous;</li><li>you do not have a sign-changing interval;</li><li>the function touches zero but does not cross it.</li></ul><p>Example:</p><pre class="mathfig">f(x) = (x - 2)^2</pre><p>The root is <span class="inlineCode">x=2</span>, but:</p><pre class="mathfig">f(1) = 1
+f(3) = 1</pre><p>No sign change exists, although a root exists.</p><div class="diagramWrap"><div class="diagramHeader"><div class="diagramTitle">Diagram &middot; Bisection: trap a root, halve the interval</div></div>
+<svg class="graphsvg" viewBox="0 0 760 420" preserveAspectRatio="xMidYMid meet">
+<line x1="100" y1="240" x2="680" y2="240" stroke="var(--border)" stroke-width="2"/>
+<path d="M140,360 Q400,-40 660,120" fill="none" stroke="var(--accent2)" stroke-width="3"/>
+<circle cx="430" cy="240" r="8" fill="var(--good)"/><text x="408" y="225" font-size="15" font-weight="900" fill="var(--good)">root</text>
+<line x1="250" y1="250" x2="250" y2="230" stroke="var(--bad)" stroke-width="3"/><text x="232" y="280" font-size="15" font-weight="800" fill="var(--bad)">lo (f&lt;0)</text>
+<line x1="600" y1="250" x2="600" y2="230" stroke="var(--bad)" stroke-width="3"/><text x="582" y="280" font-size="15" font-weight="800" fill="var(--bad)">hi (f&gt;0)</text>
+<line x1="425" y1="255" x2="425" y2="225" stroke="var(--warn)" stroke-width="3"/><text x="405" y="305" font-size="15" font-weight="800" fill="var(--warn)">mid</text>
+<text x="120" y="60" font-size="18" font-weight="900" fill="var(--muted)">If f changes sign across [lo,hi], a root is trapped inside. Halve, repeat.</text>
+</svg></div><div class="ix"><h4>Try it: bisection for a square root</h4><div class="row">&radic; of <input id="bT" type="number" value="2"> &mdash; <button onclick="bGo()">run bisection</button></div><div class="out" id="bOut"></div><div class="hint">Each step halves the interval, so the error drops by 2&times; per iteration &mdash; about 50 steps gives full double precision.</div></div></section>
+<section class="card" id="binary-search-on-a-real-answer"><h2>Binary search on a real answer</h2><p>Bisection finds a root using a sign change.</p><p>Binary search on real answers is similar, but instead of checking <span class="inlineCode">f(x) &lt; 0</span>, we check a monotone predicate.</p><h3>2.1 Problem definition</h3><p>We have a condition <span class="inlineCode">ok(x)</span>.</p><p>For small <span class="inlineCode">x</span>, it is false.</p><p>For large <span class="inlineCode">x</span>, it is true.</p><pre class="mathfig">false false false false true true true true</pre><p>We want the smallest <span class="inlineCode">x</span> such that <span class="inlineCode">ok(x)</span> is true.</p><h3>2.2 Example problem</h3><p>Suppose a machine produces <span class="inlineCode">speed</span> units per second. We need at least <span class="inlineCode">100</span> units.</p><p>Question:</p><pre class="mathfig">What is the minimum time T needed?</pre><p>Predicate:</p><pre class="mathfig">ok(T) = (speed * T &gt;= 100)</pre><p>If <span class="inlineCode">ok(5)</span> is true, then <span class="inlineCode">ok(6)</span> is also true.</p><p>So the predicate is monotone.</p><h3>2.3 Why binary search works</h3><p>The invariant is:</p><pre class="mathfig">L is known bad.
+R is known good.</pre><p>At each step:</p><pre class="mathfig">M = (L + R) / 2</pre><p>If <span class="inlineCode">ok(M)</span> is true, then the answer is at most <span class="inlineCode">M</span>, so set <span class="inlineCode">R = M</span>.</p><p>If <span class="inlineCode">ok(M)</span> is false, then the answer is greater than <span class="inlineCode">M</span>, so set <span class="inlineCode">L = M</span>.</p><h3>2.4 Correctness proof</h3><h4>Initialization</h4><p>We choose <span class="inlineCode">L</span> so that <span class="inlineCode">ok(L)</span> is false, and <span class="inlineCode">R</span> so that <span class="inlineCode">ok(R)</span> is true.</p><p>So the answer lies in <span class="inlineCode">(L, R]</span>.</p><h4>Maintenance</h4><p>If <span class="inlineCode">ok(M)</span> is true, then <span class="inlineCode">M</span> is a valid answer candidate. Because we want the minimum valid value, the answer lies in <span class="inlineCode">(L, M]</span>, so we set <span class="inlineCode">R=M</span>.</p><p>If <span class="inlineCode">ok(M)</span> is false, every value <span class="inlineCode">&lt;= M</span> is false because the predicate is monotone. So the answer lies in <span class="inlineCode">(M, R]</span>, and we set <span class="inlineCode">L=M</span>.</p><h4>Termination</h4><p>The interval shrinks by half every iteration. When it is tiny, <span class="inlineCode">R</span> is a very accurate approximation of the first true point.</p><h3>2.5 Complexity</h3><p>Same as bisection:</p><pre class="mathfig">O(log((R-L)/EPS)) predicate evaluations</pre><h3>2.6 Complete reusable code</h3><pre><code>#include &lt;bits/stdc++.h&gt;
+using namespace std;
+
+using ld = long double;
+
+template&lt;class Predicate&gt;
+ld real_binary_search(ld L, ld R, Predicate ok) {
+    // Precondition: ok(L) == false, ok(R) == true.
+    for (int it = 0; it &lt; 200; it++) {
+        ld M = (L + R) / 2.0L;
+        if (ok(M)) R = M;
+        else L = M;
+    }
+    return R;
+}
+
+int main() {
+    cout &lt;&lt; fixed &lt;&lt; setprecision(12);
+
+    ld speed = 3.0L;
+    ld need = 100.0L;
+
+    auto ok = [&amp;](ld t) {
+        return speed * t &gt;= need;
+    };
+
+    cout &lt;&lt; real_binary_search(0.0L, 100.0L, ok) &lt;&lt; '\n';
+    return 0;
+}</code></pre><h3>2.7 Recognition rules</h3><p>Use real binary search when the statement says:</p><ul><li>minimum value such that possible;</li><li>maximum value such that possible;</li><li>answer accepted with <span class="inlineCode">1e-6</span> error;</li><li>feasibility improves as the candidate answer increases.</li></ul><h3>2.8 Common confusion: root bisection vs answer binary search</h3><table><thead><tr><th>Situation</th><th>Method</th></tr></thead><tbody><tr><td>You have <span class="inlineCode">f(L)</span> and <span class="inlineCode">f(R)</span> with opposite signs</td><td>Bisection root finding</td></tr><tr><td>You have a true/false condition that changes once</td><td>Binary search on real answer</td></tr><tr><td>You have a hill-shaped function and need max/min</td><td>Ternary search, not binary search</td></tr></tbody></table></section>
+<section class="card" id="newton-method"><h2>Newton method</h2><h3>3.1 Problem definition</h3><p>We want to solve:</p><pre class="mathfig">f(x) = 0</pre><p>Newton method is faster than bisection when it works.</p><p>Bisection is safe but slow.</p><p>Newton is fast but can fail if used carelessly.</p><h3>3.2 Visual idea</h3><p>Suppose we are currently at a guess <span class="inlineCode">x</span>.</p><p>The function value is <span class="inlineCode">f(x)</span>.</p><p>If we draw the tangent line at <span class="inlineCode">x</span>, that tangent line may cross the x-axis close to the true root.</p><p>Newton says:</p><pre class="mathfig">Use the tangent crossing as the next guess.</pre><h3>3.3 Derivation from tangent line</h3><p>Near <span class="inlineCode">x</span>, the function can be approximated by its tangent:</p><pre class="mathfig">f(x + dx) ≈ f(x) + f'(x) * dx</pre><p>We want the next point to be a root, so we want:</p><pre class="mathfig">f(x + dx) = 0</pre><p>Using the tangent approximation:</p><pre class="mathfig">0 ≈ f(x) + f'(x) * dx</pre><p>Move <span class="inlineCode">f(x)</span> to the other side:</p><pre class="mathfig">-f(x) ≈ f'(x) * dx</pre><p>Divide by <span class="inlineCode">f'(x)</span>:</p><pre class="mathfig">dx ≈ -f(x) / f'(x)</pre><p>So:</p><pre class="mathfig">x_new = x + dx
+x_new = x - f(x) / f'(x)</pre><p>That is Newton's formula.</p><h3>3.4 Working example: <span class="inlineCode">sqrt(2)</span></h3><p>We want:</p><pre class="mathfig">x^2 = 2</pre><p>So:</p><pre class="mathfig">f(x) = x^2 - 2
+f'(x) = 2x</pre><p>Newton update:</p><pre class="mathfig">x_new = x - (x^2 - 2) / (2x)</pre><p>Start with <span class="inlineCode">x = 2</span>:</p><pre class="mathfig">x1 = 2 - (4 - 2) / 4 = 1.5</pre><p>Next:</p><pre class="mathfig">x2 = 1.5 - (2.25 - 2) / 3 = 1.4166666667</pre><p>Next:</p><pre class="mathfig">x3 ≈ 1.4142156863</pre><p>Next:</p><pre class="mathfig">x4 ≈ 1.4142135624</pre><p>Very fast.</p><h3>3.5 Why Newton is fast near the root</h3><p>If the current error is small, the tangent line is a very good approximation of the curve.</p><p>Under nice conditions:</p><ul><li><span class="inlineCode">f</span> is smooth;</li><li>the root is simple, meaning <span class="inlineCode">f'(root) != 0</span>;</li><li>the starting guess is close enough;</li></ul><p>Newton roughly squares the number of correct digits each step.</p><p>This is called quadratic convergence.</p><h3>3.6 Correctness limits</h3><p>Newton is not globally guaranteed.</p><p>It can fail if:</p><ul><li>the derivative is zero or almost zero;</li><li>the initial guess is far away;</li><li>the tangent jumps outside the useful region;</li><li>the function has multiple roots or bad curvature.</li></ul><p>So in CP, pure Newton is used only when the problem structure is safe, or when combined with bisection.</p><h3>3.7 Complexity</h3><p>Each iteration evaluates <span class="inlineCode">f(x)</span> and <span class="inlineCode">f'(x)</span>.</p><p>If Newton converges, it usually needs very few iterations:</p><pre class="mathfig">O(iterations)</pre><p>where <span class="inlineCode">iterations</span> is often around 20 to 50.</p><p>But unlike bisection, there is no universal <span class="inlineCode">log((R-L)/EPS)</span> guarantee unless we add safeguards.</p><h3>3.8 Complete code: pure Newton for <span class="inlineCode">sqrt(2)</span></h3><pre><code>#include &lt;bits/stdc++.h&gt;
+using namespace std;
+
+using ld = long double;
+
+ld newton_sqrt2(ld x) {
+    for (int it = 0; it &lt; 100; it++) {
+        ld fx = x * x - 2.0L;
+        ld dfx = 2.0L * x;
+
+        if (fabsl(dfx) &lt; 1e-18L) break;
+
+        ld nx = x - fx / dfx;
+
+        if (fabsl(nx - x) &lt; 1e-15L) return nx;
+        x = nx;
+    }
+    return x;
+}
+
+int main() {
+    cout &lt;&lt; fixed &lt;&lt; setprecision(15);
+    cout &lt;&lt; newton_sqrt2(2.0L) &lt;&lt; '\n';
+    return 0;
+}</code></pre><h3>3.9 When not to use pure Newton</h3><p>Do not use pure Newton when the problem only gives a black-box monotone condition. Use binary search instead.</p><p>Do not use pure Newton when the derivative is hard or unstable.</p><p>Do not trust pure Newton if the function has many roots and you need a specific one.</p></section>
+<section class="card" id="safeguarded-newton-newton-speed-bisection-safe"><h2>Safeguarded Newton: Newton speed + bisection safety</h2><p>Pure Newton can jump away.</p><p>Bisection never jumps away but is slower.</p><p>Safeguarded Newton combines them.</p><h3>4.1 Problem shape</h3><p>We know a bracket <span class="inlineCode">[L, R]</span> such that a root exists inside.</p><p>We also know derivative <span class="inlineCode">f'(x)</span>.</p><p>At each step:</p><ol><li>Try Newton from current <span class="inlineCode">x</span>.</li><li>If Newton stays inside <span class="inlineCode">[L, R]</span>, use it.</li><li>Otherwise, use bisection.</li><li>Update the bracket using signs.</li></ol><h3>4.2 Why this is safe</h3><p>The bracket invariant remains true:</p><pre class="mathfig">[L, R] always contains a root.</pre><p>Even if Newton gives a bad point, we ignore it and bisect.</p><p>So safeguarded Newton cannot run away.</p><h3>4.3 Correctness proof</h3><p>The proof is basically bisection's proof plus a safe optional jump.</p><p>Before each iteration, <span class="inlineCode">[L, R]</span> contains a root.</p><p>We choose a candidate <span class="inlineCode">nx</span> inside <span class="inlineCode">[L, R]</span>.</p><p>Then we check signs and keep the half/subinterval that still contains a sign change.</p><p>Therefore the invariant remains true.</p><p>Because the interval keeps shrinking whenever Newton is not trusted, the method converges.</p><h3>4.4 Complete code</h3><pre><code>#include &lt;bits/stdc++.h&gt;
+using namespace std;
+
+using ld = long double;
+
+ld f(ld x) {
+    return x * x - 2.0L;
+}
+
+ld df(ld x) {
+    return 2.0L * x;
+}
+
+ld safeguarded_newton(ld L, ld R) {
+    // Precondition: f(L) and f(R) have opposite signs.
+    ld x = (L + R) / 2.0L;
+
+    for (int it = 0; it &lt; 100; it++) {
+        ld fx = f(x);
+        ld dfx = df(x);
+
+        ld nx;
+        bool newton_ok = false;
+
+        if (fabsl(dfx) &gt; 1e-18L) {
+            nx = x - fx / dfx;
+            if (L &lt;= nx &amp;&amp; nx &lt;= R) {
+                newton_ok = true;
+            }
+        }
+
+        if (!newton_ok) {
+            nx = (L + R) / 2.0L;
+        }
+
+        if ((f(L) &lt;= 0 &amp;&amp; f(nx) &lt;= 0) || (f(L) &gt;= 0 &amp;&amp; f(nx) &gt;= 0)) {
+            L = nx;
+        } else {
+            R = nx;
+        }
+
+        x = nx;
+    }
+
+    return (L + R) / 2.0L;
+}
+
+int main() {
+    cout &lt;&lt; fixed &lt;&lt; setprecision(15);
+    cout &lt;&lt; safeguarded_newton(1.0L, 2.0L) &lt;&lt; '\n';
+    return 0;
+}</code></pre><h3>4.5 CP rule</h3><p>If you are unsure whether Newton is safe, use safeguarded Newton or bisection.</p></section>
+<section class="card" id="secant-method"><h2>Secant method</h2><h3>5.1 Problem definition</h3><p>Secant method also finds a root of:</p><pre class="mathfig">f(x) = 0</pre><p>but unlike Newton, it does not need the derivative formula.</p><h3>5.2 Idea</h3><p>Newton uses tangent slope:</p><pre class="mathfig">f'(x)</pre><p>Secant approximates the slope using two previous points:</p><pre class="mathfig">slope ≈ (f(x1) - f(x0)) / (x1 - x0)</pre><p>This is the slope of the line through the two points.</p><h3>5.3 Derivation</h3><p>Line through <span class="inlineCode">(x0, f(x0))</span> and <span class="inlineCode">(x1, f(x1))</span> has slope:</p><pre class="mathfig">m = (f(x1) - f(x0)) / (x1 - x0)</pre><p>Near <span class="inlineCode">x1</span>, approximate:</p><pre class="mathfig">f(x) ≈ f(x1) + m * (x - x1)</pre><p>Set this approximation to zero:</p><pre class="mathfig">0 = f(x1) + m * (x_new - x1)</pre><p>Move:</p><pre class="mathfig">-m * (x_new - x1) = f(x1)</pre><p>So:</p><pre class="mathfig">x_new = x1 - f(x1) / m</pre><p>Substitute <span class="inlineCode">m</span>:</p><pre class="mathfig">x_new = x1 - f(x1) * (x1 - x0) / (f(x1) - f(x0))</pre><h3>5.4 Complete code</h3><pre><code>#include &lt;bits/stdc++.h&gt;
+using namespace std;
+
+using ld = long double;
+
+ld f(ld x) {
+    return x * x - 2.0L;
+}
+
+ld secant(ld x0, ld x1) {
+    for (int it = 0; it &lt; 100; it++) {
+        ld f0 = f(x0);
+        ld f1 = f(x1);
+
+        if (fabsl(f1 - f0) &lt; 1e-18L) break;
+
+        ld x2 = x1 - f1 * (x1 - x0) / (f1 - f0);
+
+        if (fabsl(x2 - x1) &lt; 1e-15L) return x2;
+
+        x0 = x1;
+        x1 = x2;
+    }
+    return x1;
+}
+
+int main() {
+    cout &lt;&lt; fixed &lt;&lt; setprecision(15);
+    cout &lt;&lt; secant(1.0L, 2.0L) &lt;&lt; '\n';
+    return 0;
+}</code></pre><h3>5.5 Correctness discussion</h3><p>Secant is not guaranteed globally, just like pure Newton.</p><p>It is based on a local linear approximation.</p><p>If the two starting points are close to a simple root and the function behaves nicely, it usually converges quickly.</p><p>But it can fail if:</p><ul><li><span class="inlineCode">f(x1) - f(x0)</span> is very small;</li><li>the line points away from the root;</li><li>the function is not smooth;</li><li>the chosen starting points are bad.</li></ul><h3>5.6 Complexity</h3><p>Each iteration evaluates <span class="inlineCode">f</span> at one new point.</p><p>In practice it is often slower than Newton but faster than bisection.</p><p>The complexity is:</p><pre class="mathfig">O(iterations)</pre><p>with no universal guarantee unless the problem gives nice conditions.</p><h3>5.7 When to use secant</h3><p>Use secant when:</p><ul><li>derivative is hard to write;</li><li>bisection is too slow or awkward;</li><li>you have good initial guesses;</li><li>approximate convergence is accepted.</li></ul><p>For most CP tasks, bisection is still safer.</p></section>
+<section class="card" id="fixed-point-iteration"><h2>Fixed-point iteration</h2><h3>6.1 Problem definition</h3><p>Sometimes the equation can be written as:</p><pre class="mathfig">x = g(x)</pre><p>A solution to this equation is called a fixed point.</p><p>The algorithm is:</p><pre class="mathfig">x_{next} = g(x)</pre><h3>6.2 Example</h3><p>Suppose:</p><pre class="mathfig">x = cos(x)</pre><p>Start with:</p><pre class="mathfig">x0 = 1</pre><p>Then:</p><pre class="mathfig">x1 = cos(1)
+x2 = cos(x1)
+x3 = cos(x2)</pre><p>This converges to about:</p><pre class="mathfig">0.739085...</pre><h3>6.3 Why can this work?</h3><p>If <span class="inlineCode">g</span> pulls points closer together, iteration converges.</p><p>The useful condition is:</p><pre class="mathfig">|g(x) - g(y)| &lt;= q |x - y|, where 0 &lt;= q &lt; 1</pre><p>This means distances shrink by at least a factor <span class="inlineCode">q</span>.</p><p>Such a function is called a contraction.</p><h3>6.4 Correctness proof under contraction</h3><p>Let <span class="inlineCode">r</span> be the true fixed point:</p><pre class="mathfig">r = g(r)</pre><p>Let current error be:</p><pre class="mathfig">error_k = |x_k - r|</pre><p>Next:</p><pre class="mathfig">error_{k+1} = |x_{k+1} - r|</pre><p>Since:</p><pre class="mathfig">x_{k+1} = g(x_k)
+r = g(r)</pre><p>we get:</p><pre class="mathfig">error_{k+1} = |g(x_k) - g(r)|</pre><p>Using contraction:</p><pre class="mathfig">error_{k+1} &lt;= q |x_k - r|</pre><p>So:</p><pre class="mathfig">error_{k+1} &lt;= q * error_k</pre><p>After many iterations:</p><pre class="mathfig">error_k &lt;= q^k * error_0</pre><p>Since <span class="inlineCode">q &lt; 1</span>, <span class="inlineCode">q^k</span> goes to zero.</p><p>Therefore the sequence converges to the fixed point.</p><h3>6.5 Complete code</h3><pre><code>#include &lt;bits/stdc++.h&gt;
+using namespace std;
+
+using ld = long double;
+
+ld fixed_point(ld x) {
+    for (int it = 0; it &lt; 200; it++) {
+        ld nx = cosl(x);
+        if (fabsl(nx - x) &lt; 1e-15L) return nx;
+        x = nx;
+    }
+    return x;
+}
+
+int main() {
+    cout &lt;&lt; fixed &lt;&lt; setprecision(15);
+    cout &lt;&lt; fixed_point(1.0L) &lt;&lt; '\n';
+    return 0;
+}</code></pre><h3>6.6 When not to use fixed-point iteration</h3><p>Do not use it unless you know the iteration is stable.</p><p>Example:</p><pre class="mathfig">x = 2x</pre><p>The iteration:</p><pre class="mathfig">x_next = 2x</pre><p>moves away from zero unless <span class="inlineCode">x</span> is already zero.</p></section>
+<section class="card" id="ternary-search-for-continuous-unimodal-optimiz"><h2>Ternary search for continuous unimodal optimization</h2><h3>7.1 Problem definition</h3><p>We have a function <span class="inlineCode">f(x)</span> and want to find its minimum or maximum on an interval <span class="inlineCode">[L, R]</span>.</p><p>Ternary search is used when the function is unimodal.</p><h3>7.2 What does unimodal mean?</h3><p>For a minimum problem, unimodal means:</p><pre class="mathfig">f decreases, reaches one lowest valley, then increases</pre><p>Picture:</p><pre class="mathfig">\        /
+ \      /
+  \____/</pre><p>For a maximum problem:</p><pre class="mathfig">f increases, reaches one highest peak, then decreases</pre><p>Picture:</p><pre class="mathfig">  /\
+ /  \
+/    \</pre><h3>7.3 Why binary search is not enough</h3><p>Binary search needs a yes/no condition.</p><p>Ternary search compares function values.</p><p>It asks:</p><pre class="mathfig">Which side cannot contain the optimum?</pre><h3>7.4 Derivation of the discard rule</h3><p>Choose two points inside the interval:</p><pre class="mathfig">m1 = L + (R-L)/3
+m2 = R - (R-L)/3</pre><p>So:</p><pre class="mathfig">L &lt; m1 &lt; m2 &lt; R</pre><p>For a minimum problem:</p><h4>Case 1</h4><pre class="mathfig">f(m1) &lt; f(m2)</pre><p>At <span class="inlineCode">m1</span>, the value is smaller than at <span class="inlineCode">m2</span>.</p><p>If the function is valley-shaped, the minimum cannot be strictly to the right of <span class="inlineCode">m2</span>.</p><p>Why? Because after the minimum, values increase. If <span class="inlineCode">m2</span> is already worse than <span class="inlineCode">m1</span>, then going farther right cannot become the unique lower valley.</p><p>So we discard the right third:</p><pre class="mathfig">R = m2</pre><h4>Case 2</h4><pre class="mathfig">f(m1) &gt; f(m2)</pre><p>Then the minimum cannot be strictly to the left of <span class="inlineCode">m1</span>.</p><p>So we discard the left third:</p><pre class="mathfig">L = m1</pre><h3>7.5 Invariant</h3><p>The invariant is:</p><pre class="mathfig">The global optimum inside the original interval still lies inside [L, R].</pre><p>Every step discards only a region that cannot contain the optimum because of unimodality.</p><h3>7.6 Correctness proof</h3><p>For a minimum unimodal function, values move down until the minimum and then move up.</p><p>If <span class="inlineCode">f(m1) &lt; f(m2)</span>, then the function is not better at <span class="inlineCode">m2</span> than at <span class="inlineCode">m1</span>. The valley must be at or before <span class="inlineCode">m2</span>. Therefore discarding <span class="inlineCode">(m2, R]</span> is safe.</p><p>If <span class="inlineCode">f(m1) &gt; f(m2)</span>, the valley must be at or after <span class="inlineCode">m1</span>. Therefore discarding <span class="inlineCode">[L, m1)</span> is safe.</p><p>If equal, both sides are safe to shrink toward the middle.</p><p>Because the interval shrinks every iteration and always keeps the optimum, the final interval is tiny around the optimum.</p><h3>7.7 Complexity derivation</h3><p>Each iteration keeps length:</p><pre class="mathfig">2/3 of previous length</pre><p>After <span class="inlineCode">k</span> iterations:</p><pre class="mathfig">length = D * (2/3)^k</pre><p>We want:</p><pre class="mathfig">D * (2/3)^k &lt;= EPS</pre><p>So:</p><pre class="mathfig">k = O(log(D/EPS))</pre><p>The constant is larger than binary search because the interval shrinks by <span class="inlineCode">2/3</span>, not <span class="inlineCode">1/2</span>.</p><h3>7.8 Complete code: continuous minimum</h3><pre><code>#include &lt;bits/stdc++.h&gt;
+using namespace std;
+
+using ld = long double;
+
+ld f(ld x) {
+    // Minimum at x = 3
+    return (x - 3.0L) * (x - 3.0L) + 5.0L;
+}
+
+ld ternary_search_min(ld L, ld R) {
+    for (int it = 0; it &lt; 200; it++) {
+        ld m1 = L + (R - L) / 3.0L;
+        ld m2 = R - (R - L) / 3.0L;
+
+        if (f(m1) &lt; f(m2)) {
+            R = m2;
+        } else {
+            L = m1;
+        }
+    }
+    return (L + R) / 2.0L;
+}
+
+int main() {
+    cout &lt;&lt; fixed &lt;&lt; setprecision(15);
+    ld x = ternary_search_min(-100.0L, 100.0L);
+    cout &lt;&lt; "x = " &lt;&lt; x &lt;&lt; '\n';
+    cout &lt;&lt; "f(x) = " &lt;&lt; f(x) &lt;&lt; '\n';
+    return 0;
+}</code></pre><h3>7.9 Maximum version</h3><p>For maximum, reverse the comparison:</p><pre><code>if (f(m1) &lt; f(m2)) {
+    L = m1;
+} else {
+    R = m2;
+}</code></pre><h3>7.10 When not to use ternary search</h3><p>Do not use ternary search if:</p><ul><li>the function has multiple valleys or peaks;</li><li>the function is noisy/discontinuous;</li><li>the optimum is controlled by a monotone feasibility condition, where binary search is better;</li><li>the domain is integer and small enough to brute force.</li></ul></section>
+<section class="card" id="golden-section-search"><h2>Golden-section search</h2><h3>8.1 Why another search?</h3><p>Ternary search evaluates two new points every iteration.</p><p>Golden-section search reuses one old function value, so after the first step it usually evaluates the function only once per iteration.</p><p>This matters when <span class="inlineCode">f(x)</span> is expensive.</p><h3>8.2 Idea</h3><p>We keep two interior points:</p><pre class="mathfig">x1 &lt; x2</pre><p>When we discard one side, one of these points remains useful for the next interval.</p><p>The golden ratio chooses the points so that this reuse works perfectly.</p><h3>8.3 Formula</h3><p>Let:</p><pre class="mathfig">phi = (sqrt(5) - 1) / 2 ≈ 0.618</pre><p>For minimizing:</p><pre class="mathfig">x1 = R - phi * (R - L)
+x2 = L + phi * (R - L)</pre><h3>8.4 Complete code</h3><pre><code>#include &lt;bits/stdc++.h&gt;
+using namespace std;
+
+using ld = long double;
+
+ld f(ld x) {
+    return (x - 3.0L) * (x - 3.0L) + 5.0L;
+}
+
+ld golden_section_min(ld L, ld R) {
+    const ld phi = (sqrtl(5.0L) - 1.0L) / 2.0L;
+
+    ld x1 = R - phi * (R - L);
+    ld x2 = L + phi * (R - L);
+    ld f1 = f(x1);
+    ld f2 = f(x2);
+
+    for (int it = 0; it &lt; 200; it++) {
+        if (f1 &lt; f2) {
+            R = x2;
+            x2 = x1;
+            f2 = f1;
+            x1 = R - phi * (R - L);
+            f1 = f(x1);
+        } else {
+            L = x1;
+            x1 = x2;
+            f1 = f2;
+            x2 = L + phi * (R - L);
+            f2 = f(x2);
+        }
+    }
+
+    return (L + R) / 2.0L;
+}
+
+int main() {
+    cout &lt;&lt; fixed &lt;&lt; setprecision(15);
+    cout &lt;&lt; golden_section_min(-100.0L, 100.0L) &lt;&lt; '\n';
+    return 0;
+}</code></pre><h3>8.5 Correctness</h3><p>Golden-section search discards the same kind of impossible side as ternary search.</p><p>The only difference is where it places interior points to reuse a previous function value.</p><p>So the correctness proof is the ternary-search proof plus the observation that the reused point is still inside the new interval.</p><h3>8.6 Complexity</h3><p>Still:</p><pre class="mathfig">O(log((R-L)/EPS)) iterations</pre><p>but with fewer function evaluations than ternary search.</p></section>
+<section class="card" id="simpson-integration"><h2>Simpson integration</h2><h3>9.1 Problem definition</h3><p>We want to approximate an area:</p><pre class="mathfig">integral from a to b of f(x) dx</pre><p>This is the signed area under the curve.</p><p>In CP, this appears in geometry, probability density, physics, and continuous expected values.</p><h3>9.2 Why not just rectangles?</h3><p>A rectangle method uses constant height.</p><p>But a curve bends.</p><p>Simpson's method uses a parabola to approximate the curve over an interval.</p><p>A parabola is much better than a flat rectangle for smooth functions.</p><h3>9.3 Simpson formula</h3><p>For interval <span class="inlineCode">[a, b]</span>, define:</p><pre class="mathfig">m = (a + b) / 2
+h = b - a</pre><p>Simpson approximation is:</p><pre class="mathfig">S(a,b) = h / 6 * ( f(a) + 4 f(m) + f(b) )</pre><h3>9.4 Where does <span class="inlineCode">1, 4, 1</span> come from?</h3><p>Simpson fits a quadratic curve through three points:</p><pre class="mathfig">(a, f(a)), (m, f(m)), (b, f(b))</pre><p>Then it integrates that quadratic exactly.</p><p>To see why the weights are <span class="inlineCode">1,4,1</span>, move the interval to <span class="inlineCode">[-1, 1]</span>.</p><p>The three sample points become:</p><pre class="mathfig">-1, 0, 1</pre><p>Let the fitted quadratic be:</p><pre class="mathfig">q(x) = A x^2 + B x + C</pre><p>Values:</p><pre class="mathfig">q(-1) = A - B + C
+q(0)  = C
+q(1)  = A + B + C</pre><p>The integral is:</p><pre class="mathfig">integral from -1 to 1 of (A x^2 + B x + C) dx</pre><p>Compute each part:</p><pre class="mathfig">integral x^2 from -1 to 1 = 2/3
+integral x   from -1 to 1 = 0
+integral 1   from -1 to 1 = 2</pre><p>So:</p><pre class="mathfig">integral q(x) dx = (2/3)A + 2C</pre><p>Now look at:</p><pre class="mathfig">(q(-1) + 4q(0) + q(1)) / 3</pre><p>Substitute:</p><pre class="mathfig">q(-1) + 4q(0) + q(1)
+= (A-B+C) + 4C + (A+B+C)
+= 2A + 6C</pre><p>Divide by 3:</p><pre class="mathfig">(2/3)A + 2C</pre><p>This is exactly the integral.</p><p>So on <span class="inlineCode">[-1,1]</span>:</p><pre class="mathfig">integral ≈ (q(-1) + 4q(0) + q(1)) / 3</pre><p>When scaled back to <span class="inlineCode">[a,b]</span>, this becomes:</p><pre class="mathfig">(b-a)/6 * (f(a) + 4f(m) + f(b))</pre><p>That is Simpson's formula.</p><h3>9.5 Correctness idea</h3><p>Simpson is exact for any polynomial of degree at most 3.</p><p>Why degree 3 too? The odd cubic part is symmetric around the midpoint and cancels over the interval.</p><p>For general smooth functions, Simpson is an approximation. It becomes more accurate when the interval is split into smaller pieces.</p><h3>9.6 Composite Simpson</h3><p>Instead of applying Simpson once on <span class="inlineCode">[a,b]</span>, split into many even subintervals.</p><p>If <span class="inlineCode">n</span> is even:</p><pre class="mathfig">h = (b-a)/n
+x_i = a + i*h</pre><p>Composite Simpson formula:</p><pre class="mathfig">integral ≈ h/3 * [
+    f(x0) + f(xn)
+    + 4 * sum f(x_i) for odd i
+    + 2 * sum f(x_i) for even i, 0&lt;i&lt;n
+]</pre><h3>9.7 Why odd indices get 4 and even get 2</h3><p>Each pair of subintervals uses Simpson:</p><pre class="mathfig">[x0, x2] uses x0, x1, x2 with weights 1,4,1
+[x2, x4] uses x2, x3, x4 with weights 1,4,1</pre><p>The shared point <span class="inlineCode">x2</span> appears as the right endpoint of the first pair and left endpoint of the second pair:</p><pre class="mathfig">1 + 1 = 2</pre><p>So internal even points get weight 2.</p><p>Middle points of each pair get weight 4.</p><h3>9.8 Complete code: composite Simpson</h3><pre><code>#include &lt;bits/stdc++.h&gt;
+using namespace std;
+
+using ld = long double;
+
+ld f(ld x) {
+    return sqrtl(1.0L - x * x); // quarter circle on [0,1]
+}
+
+ld composite_simpson(ld a, ld b, int n) {
+    if (n % 2 == 1) n++; // Simpson needs even number of subintervals.
+
+    ld h = (b - a) / n;
+    ld sum = f(a) + f(b);
+
+    for (int i = 1; i &lt; n; i++) {
+        ld x = a + h * i;
+        if (i % 2 == 1) sum += 4.0L * f(x);
+        else sum += 2.0L * f(x);
+    }
+
+    return sum * h / 3.0L;
+}
+
+int main() {
+    cout &lt;&lt; fixed &lt;&lt; setprecision(15);
+
+    // Integral sqrt(1-x^2) from 0 to 1 is pi/4.
+    ld area = composite_simpson(0.0L, 1.0L, 100000);
+    cout &lt;&lt; area &lt;&lt; '\n';
+    cout &lt;&lt; acosl(-1.0L) / 4.0L &lt;&lt; '\n';
+
+    return 0;
+}</code></pre><h3>9.9 Complexity</h3><p>If we use <span class="inlineCode">n</span> subintervals:</p><pre class="mathfig">O(n) function evaluations</pre><p>Memory:</p><pre class="mathfig">O(1)</pre><h3>9.10 Pitfalls</h3><ul><li><span class="inlineCode">n</span> must be even.</li><li>The function should be reasonably smooth.</li><li>Very sharp spikes require many intervals.</li><li>Infinite intervals need transformation or problem-specific handling.</li></ul></section>
+<section class="card" id="adaptive-simpson-integration"><h2>Adaptive Simpson integration</h2><h3>10.1 Why adaptive?</h3><p>Composite Simpson uses the same step size everywhere.</p><p>But many functions are simple in one area and complicated in another.</p><p>Adaptive Simpson spends more work where the curve is difficult.</p><h3>10.2 Core idea</h3><p>Compute Simpson on the whole interval:</p><pre class="mathfig">whole = S(a,b)</pre><p>Then split:</p><pre class="mathfig">left = S(a,m)
+right = S(m,b)</pre><p>If:</p><pre class="mathfig">left + right ≈ whole</pre><p>then the interval is already accurate enough.</p><p>If not, recursively split more.</p><h3>10.3 Why comparing <span class="inlineCode">left+right</span> to <span class="inlineCode">whole</span> estimates error</h3><p>If Simpson is already accurate on <span class="inlineCode">[a,b]</span>, then splitting should not change the answer much.</p><p>If splitting changes the answer a lot, the interval was too large for the curve shape.</p><p>So:</p><pre class="mathfig">|left + right - whole|</pre><p>is an error indicator.</p><h3>10.4 The correction term <span class="inlineCode">/15</span></h3><p>Adaptive Simpson often returns:</p><pre class="mathfig">left + right + (left + right - whole) / 15</pre><p>The <span class="inlineCode">/15</span> comes from Simpson's error order.</p><p>Simple explanation:</p><ul><li>Simpson error on an interval of width <span class="inlineCode">h</span> behaves roughly like <span class="inlineCode">K*h^5</span>.</li><li>Splitting the interval halves the width.</li><li>Two half intervals have total error roughly:</li></ul><pre class="mathfig">2 * K * (h/2)^5 = K*h^5 / 16</pre><p>So the refined error is about <span class="inlineCode">1/16</span> of the original error.</p><p>The difference between coarse and refined estimates is approximately:</p><pre class="mathfig">old_error - new_error ≈ 15 * new_error</pre><p>Therefore:</p><pre class="mathfig">new_error ≈ difference / 15</pre><p>That is why the correction uses <span class="inlineCode">/15</span>.</p><h3>10.5 Correctness idea</h3><p>Adaptive Simpson recursively splits intervals until the estimated local error is small.</p><p>If the function is smooth and the recursion limit is sufficient, the total error is controlled by distributing the allowed error over subintervals.</p><p>This is not an exact proof for every wild function. It is a reliable numerical method for smooth CP functions.</p><h3>10.6 Complete code: adaptive Simpson</h3><pre><code>#include &lt;bits/stdc++.h&gt;
+using namespace std;
+
+using ld = long double;
+
+ld f(ld x) {
+    return sqrtl(1.0L - x * x); // integral from 0 to 1 = pi/4
+}
+
+ld simpson(ld l, ld r) {
+    ld m = (l + r) / 2.0L;
+    return (r - l) / 6.0L * (f(l) + 4.0L * f(m) + f(r));
+}
+
+ld adaptive_simpson_rec(ld l, ld r, ld eps, ld whole, int depth) {
+    ld m = (l + r) / 2.0L;
+    ld left = simpson(l, m);
+    ld right = simpson(m, r);
+    ld refined = left + right;
+
+    if (depth &lt;= 0 || fabsl(refined - whole) &lt;= 15.0L * eps) {
+        return refined + (refined - whole) / 15.0L;
+    }
+
+    return adaptive_simpson_rec(l, m, eps / 2.0L, left, depth - 1)
+         + adaptive_simpson_rec(m, r, eps / 2.0L, right, depth - 1);
+}
+
+ld adaptive_simpson(ld l, ld r, ld eps = 1e-12L) {
+    return adaptive_simpson_rec(l, r, eps, simpson(l, r), 30);
+}
+
+int main() {
+    cout &lt;&lt; fixed &lt;&lt; setprecision(15);
+    cout &lt;&lt; adaptive_simpson(0.0L, 1.0L) &lt;&lt; '\n';
+    cout &lt;&lt; acosl(-1.0L) / 4.0L &lt;&lt; '\n';
+    return 0;
+}</code></pre><h3>10.7 Complexity</h3><p>Adaptive Simpson has input-dependent complexity.</p><p>If the function is smooth, it may use few intervals.</p><p>If the function oscillates or has sharp changes, it may split many times.</p><p>Worst-case practical bound is controlled by recursion depth.</p><p>Memory:</p><pre class="mathfig">O(depth)</pre><p>because of recursion stack.</p><h3>10.8 Pitfalls</h3><ul><li>Do not use it on discontinuous functions unless you split at discontinuities.</li><li>Avoid evaluating invalid points, such as <span class="inlineCode">sqrt(negative)</span> due to precision.</li><li>Add recursion depth limit.</li><li>If the function has a known singularity, split the interval around it.</li></ul></section>
+<section class="card" id="complete-root-finding-decision-guide"><h2>Complete root-finding decision guide</h2><table><thead><tr><th>Problem shape</th><th>Best method</th><th>Why</th></tr></thead><tbody><tr><td>Continuous <span class="inlineCode">f</span>, sign change known</td><td>Bisection</td><td>Always safe</td></tr><tr><td>Monotone true/false condition</td><td>Real binary search</td><td>Finds boundary</td></tr><tr><td>Smooth root, derivative known, good initial guess</td><td>Newton</td><td>Very fast</td></tr><tr><td>Smooth root, derivative known, but safety needed</td><td>Safeguarded Newton</td><td>Fast and safe</td></tr><tr><td>Smooth root, derivative unknown</td><td>Secant</td><td>No derivative needed</td></tr><tr><td>Equation can be written as contraction <span class="inlineCode">x=g(x)</span></td><td>Fixed-point iteration</td><td>Simple if stable</td></tr><tr><td>Continuous unimodal min/max</td><td>Ternary search</td><td>Discards impossible side</td></tr><tr><td>Expensive unimodal function</td><td>Golden-section search</td><td>Reuses function values</td></tr><tr><td>Smooth area/integral</td><td>Simpson</td><td>High accuracy</td></tr><tr><td>Area with uneven difficulty</td><td>Adaptive Simpson</td><td>Splits where needed</td></tr></tbody></table></section>
+<section class="card" id="edge-case-audit"><h2>Edge-case audit</h2><h3>12.1 Floating point</h3><p>Check:</p><ul><li>Does the answer need <span class="inlineCode">double</span> or <span class="inlineCode">long double</span>?</li><li>Are values large enough to overflow?</li><li>Should you compare using <span class="inlineCode">EPS</span>?</li><li>Are you printing enough digits?</li></ul><h3>12.2 Bisection</h3><p>Check:</p><ul><li>Is the function continuous?</li><li>Do endpoints really bracket a root?</li><li>Is there exactly one root, or is any root acceptable?</li><li>Does the function touch zero without crossing?</li></ul><h3>12.3 Real binary search</h3><p>Check:</p><ul><li>Is the predicate monotone?</li><li>Is <span class="inlineCode">L</span> definitely false?</li><li>Is <span class="inlineCode">R</span> definitely true?</li><li>Are 100–200 iterations enough for the coordinate range?</li></ul><h3>12.4 Newton/secant</h3><p>Check:</p><ul><li>Can derivative be zero?</li><li>Can the method jump outside the valid domain?</li><li>Is the starting point good?</li><li>Would safeguarded Newton be safer?</li></ul><h3>12.5 Ternary/golden search</h3><p>Check:</p><ul><li>Is the function truly unimodal?</li><li>Are there multiple local minima/maxima?</li><li>Is the domain continuous or integer?</li><li>For integer domain, should you finish by checking a small range manually?</li></ul><h3>12.6 Simpson/adaptive Simpson</h3><p>Check:</p><ul><li>Is the function smooth?</li><li>Are there discontinuities?</li><li>Are there singularities at endpoints?</li><li>Is the recursion depth enough?</li></ul></section>
+<section class="card" id="cp-templates-collection"><h2>CP templates collection</h2><h3>13.1 Bisection root template</h3><pre><code>template&lt;class F&gt;
+long double bisection_root(long double L, long double R, F f) {
+    for (int it = 0; it &lt; 200; it++) {
+        long double M = (L + R) / 2.0L;
+        if ((f(L) &lt;= 0 &amp;&amp; f(M) &lt;= 0) || (f(L) &gt;= 0 &amp;&amp; f(M) &gt;= 0)) {
+            L = M;
+        } else {
+            R = M;
+        }
+    }
+    return (L + R) / 2.0L;
+}</code></pre><h3>13.2 Real binary search template</h3><pre><code>template&lt;class Predicate&gt;
+long double binary_search_real(long double L, long double R, Predicate ok) {
+    for (int it = 0; it &lt; 200; it++) {
+        long double M = (L + R) / 2.0L;
+        if (ok(M)) R = M;
+        else L = M;
+    }
+    return R;
+}</code></pre><h3>13.3 Ternary minimum template</h3><pre><code>template&lt;class F&gt;
+long double ternary_min(long double L, long double R, F f) {
+    for (int it = 0; it &lt; 200; it++) {
+        long double m1 = L + (R - L) / 3.0L;
+        long double m2 = R - (R - L) / 3.0L;
+        if (f(m1) &lt; f(m2)) R = m2;
+        else L = m1;
+    }
+    return (L + R) / 2.0L;
+}</code></pre><h3>13.4 Adaptive Simpson template with function parameter</h3><pre><code>template&lt;class F&gt;
+long double simpson(long double l, long double r, F f) {
+    long double m = (l + r) / 2.0L;
+    return (r - l) / 6.0L * (f(l) + 4.0L * f(m) + f(r));
+}
+
+template&lt;class F&gt;
+long double adaptive_simpson_rec(
+    long double l,
+    long double r,
+    long double eps,
+    long double whole,
+    int depth,
+    F f
+) {
+    long double m = (l + r) / 2.0L;
+    long double left = simpson(l, m, f);
+    long double right = simpson(m, r, f);
+    long double refined = left + right;
+
+    if (depth &lt;= 0 || fabsl(refined - whole) &lt;= 15.0L * eps) {
+        return refined + (refined - whole) / 15.0L;
+    }
+
+    return adaptive_simpson_rec(l, m, eps / 2.0L, left, depth - 1, f)
+         + adaptive_simpson_rec(m, r, eps / 2.0L, right, depth - 1, f);
+}
+
+template&lt;class F&gt;
+long double adaptive_simpson(long double l, long double r, F f, long double eps = 1e-12L) {
+    return adaptive_simpson_rec(l, r, eps, simpson(l, r, f), 30, f);
+}</code></pre></section>
+<section class="card" id="practice-problems-and-modeling-notes"><h2>Practice problems and modeling notes</h2><p>Pick the template that matches the structure of the answer you are searching for; each links to its exact Virtual Judge page.</p><ul><li><a href="https://vjudge.net/problem/UVA-10341" target="_blank" rel="noopener">UVA 10341 — Solve It (root finding)</a></li><li><a href="https://vjudge.net/problem/LightOJ-1137" target="_blank" rel="noopener">LightOJ 1137 — Expanding Rods (root finding)</a></li><li><a href="https://vjudge.net/problem/poj-1064" target="_blank" rel="noopener">POJ 1064 — Cable Master (real binary search)</a></li><li><a href="https://vjudge.net/problem/LightOJ-1146" target="_blank" rel="noopener">LightOJ 1146 — Closest Distance (continuous ternary search)</a></li><li><a href="https://vjudge.net/problem/HDU-2899" target="_blank" rel="noopener">HDU 2899 — Strange Function (continuous ternary search)</a></li><li><a href="https://vjudge.net/problem/HDU-1724" target="_blank" rel="noopener">HDU 1724 — Ellipse (numerical integration)</a></li><li><a href="https://vjudge.net/problem/CodeForces-1251D" target="_blank" rel="noopener">Codeforces 1251D — Salary Changing (resource allocation)</a></li></ul></section>
+<section class="card" id="projection-onto-the-probability-simplex"><h2>Projection onto the probability simplex</h2><p>Some optimisation and probability tasks need the closest valid distribution to a target <span class="inlineCode">a</span>: every coordinate <span class="inlineCode">&gt;= 0</span> and the coordinates summing to <span class="inlineCode">S</span>. That is the Euclidean projection onto the simplex.</p><pre><code>#include &lt;bits/stdc++.h&gt;
+using namespace std;
+// Euclidean projection of a onto the simplex { x : x_i &gt;= 0, sum x_i = S }.
+// Assumes S &gt;= 0. There is one threshold tau with x_i = max(a_i - tau, 0) and
+// sum x_i = S; the sum is non-increasing in tau, so bisect on tau.
+// Bounds are DERIVED from the data (never a fixed [-1e9, 1e9]) -&gt; scale-safe.
+vector&lt;double&gt; project_simplex(vector&lt;double&gt; a, double S) {
+    double L = *min_element(a.begin(), a.end()) - S;       // f(L) &gt;= S
+    double R = *max_element(a.begin(), a.end());           // f(R) = 0 &lt;= S
+    for (int it = 0; it &lt; 200; it++) {
+        double tau = (L + R) / 2.0, s = 0.0;
+        for (double v : a) s += max(v - tau, 0.0);
+        if (s &gt; S) L = tau; else R = tau;
+    }
+    double tau = (L + R) / 2.0;
+    vector&lt;double&gt; x(a.size());
+    for (size_t i = 0; i &lt; a.size(); i++) x[i] = max(a[i] - tau, 0.0);
+    return x;                                              // x &gt;= 0 and sum(x) ~ S
+}</code></pre><ul><li>Assumes <span class="inlineCode">S &gt;= 0</span>; the result is non-negative and sums to <span class="inlineCode">S</span>.</li><li>The bracket comes from <span class="inlineCode">min(a) - S</span> and <span class="inlineCode">max(a)</span>, so it is <b>scale-safe</b> &amp;mdash; projecting <span class="inlineCode">{2e9}</span> onto sum <span class="inlineCode">1</span> correctly returns <span class="inlineCode">~{1}</span>, where a hard-coded <span class="inlineCode">[-1e9, 1e9]</span> bracket would fail.</li></ul></section>
+<section class="card" id="final-summary"><h2>Final summary</h2><p>Numerical analysis in CP is not about memorizing formulas.</p><p>Each method has a condition that makes it valid:</p><ul><li>Bisection works because a continuous function with opposite signs must cross zero.</li><li>Real binary search works because a predicate changes from false to true once.</li><li>Newton works because a tangent line approximates a smooth function near the root.</li><li>Secant works by replacing the tangent slope with a slope from two points.</li><li>Fixed-point iteration works when the update function shrinks distances.</li><li>Ternary search works because a unimodal function has only one valley or peak.</li><li>Golden-section search is ternary search optimized to reuse one function value.</li><li>Simpson works because a parabola through three points can be integrated exactly.</li><li>Adaptive Simpson works by recursively splitting intervals whose Simpson estimate is not stable.</li></ul><p>The most important CP habit is to ask before coding:</p><pre class="mathfig">What property makes this method legal here?</pre><p>If you cannot answer that, do not use the method yet.</p></section>
+<section class="card" id="decision-recognition-guide"><h2>Decision &amp; Recognition Guide</h2><table><thead><tr><th>If you see&hellip;</th><th>Reach for</th><th>Why</th></tr></thead><tbody><tr><td>solve <span class="inlineCode">f(x)=0</span>, f changes sign</td><td>bisection</td><td>always converges, <span class="inlineCode">O(log)</span> steps</td></tr><tr><td>monotone yes/no test on a real answer</td><td>binary search on the answer</td><td>same idea, problem-specific check</td></tr><tr><td>maximise/minimise a unimodal function</td><td>ternary / golden-section search</td><td>drop a third of the range each step</td></tr><tr><td>definite integral of a smooth function</td><td>(adaptive) Simpson</td><td>matches cubics exactly, refines where needed</td></tr></tbody></table><div class="callout"><b>Reflex rules.</b><ul><li>Loop a <b>fixed number</b> of iterations (e.g. 100) instead of comparing floats for equality.</li><li>Keep a bracket where the sign changes &mdash; bisection can never escape it.</li><li>Prefer <span class="inlineCode">a + (b-a)/2</span> over <span class="inlineCode">(a+b)/2</span> to avoid overflow / cancellation.</li></ul></div><div class="callout warn"><b>Common confusion.</b> Newton is fast but can diverge; if you are unsure, bracket with bisection (or use safeguarded Newton).</div></section>
+<section class="card" id="final-summary-2"><h2>Final Summary</h2><ul class="checklist"><li>&#10003; Floating point is approximate &mdash; design loops around that, never around <span class="inlineCode">==</span>.</li><li>&#10003; Bisection trades speed for guaranteed convergence by keeping a sign-changing bracket.</li><li>&#10003; Binary-search-on-answer is bisection wearing a costume.</li><li>&#10003; Ternary / golden-section find extrema of unimodal functions.</li><li>&#10003; Adaptive Simpson integrates smooth functions to high accuracy.</li></ul></section>
+<section class="card" id="contact"><h2>Footer / Contact</h2><h3>You finished this lesson</h3><p>You have worked through this topic end to end &mdash; the intuition, the proofs, the templates, the pitfalls, and the practice links. Re-derive the small example by hand before you trust a template in a contest.</p><h3 id="checklist">Runtime / submission checklist</h3><ul class="checklist"><li>&#10003; Did I define the object/state clearly?</li><li>&#10003; Did I prove the update keeps the invariant?</li><li>&#10003; Did I handle impossible / degenerate cases?</li><li>&#10003; Did I derive the complexity from the loops, not guess it?</li><li>&#10003; Did I test the tiny example by hand?</li></ul><div class="callout"><b>Coach Academy</b> &middot; Prepared by The Coach (Dr. Wahab) &amp; Ashraf &middot; <a href="mailto:coach@coach-academy.net">coach@coach-academy.net</a> &middot; <a href="mailto:a.ashraf@coach-academy.net">a.ashraf@coach-academy.net</a></div></section>
+</main>
+</div>
+<script>
+"use strict";
+const $  = (s, r=document) => r.querySelector(s);
+const $$ = (s, r=document) => [...r.querySelectorAll(s)];
+
+// -------------- THEME ---------------------------------------------
+(function themeModule(){
+  const themeKey = 'coach_math_theme';
+  const sw = $('#themeSwitch');
+
+  function applyTheme(theme){
+    document.body.setAttribute('data-theme', theme);
+    if (sw) sw.setAttribute('aria-checked', theme === 'dark' ? 'true' : 'false');
+  }
+
+  const saved = localStorage.getItem(themeKey);
+  if (saved === 'dark' || saved === 'light') {
+    applyTheme(saved);
+  } else if (window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches) {
+    applyTheme('dark');
+  } else {
+    applyTheme('light');
+  }
+
+  function toggleTheme(){
+    const next = document.body.getAttribute('data-theme') === 'dark' ? 'light' : 'dark';
+    applyTheme(next);
+    localStorage.setItem(themeKey, next);
+  }
+
+  if (sw) {
+    sw.addEventListener('click', toggleTheme);
+    sw.addEventListener('keydown', (e) => {
+      if (e.key === ' ' || e.key === 'Enter') {
+        e.preventDefault();
+        toggleTheme();
+      }
+    });
+  }
+})();
+
+// -------------- SIDEBAR + HAMBURGER -------------------------------
+(function sidebarModule(){
+  const sb  = $('#sidebar');
+  const tog = $('#sidebarToggle');
+  const ovl = $('#sidebarOverlay');
+  const app = $('#app');
+  if (!sb || !tog || !app) return;
+
+  let open = window.innerWidth > 1400;
+
+  function isNarrow(){
+    return window.innerWidth <= 1400;
+  }
+
+  function setSidebar(nextOpen){
+    open = nextOpen;
+
+    tog.setAttribute('aria-expanded', open ? 'true' : 'false');
+    tog.classList.toggle('open', open);
+
+    if (open) {
+      sb.classList.remove('collapsed');
+
+      if (isNarrow()) {
+        app.classList.add('sidebar-hidden');
+        if (ovl) ovl.classList.add('show');
+      } else {
+        app.classList.remove('sidebar-hidden');
+        if (ovl) ovl.classList.remove('show');
+      }
+    } else {
+      sb.classList.add('collapsed');
+      app.classList.add('sidebar-hidden');
+      if (ovl) ovl.classList.remove('show');
+    }
+  }
+
+  tog.addEventListener('click', () => {
+    setSidebar(!open);
+  });
+
+  if (ovl) {
+    ovl.addEventListener('click', () => {
+      setSidebar(false);
+    });
+  }
+
+  document.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape' && open && isNarrow()) {
+      setSidebar(false);
+    }
+  });
+
+  document.querySelectorAll('.nav a[href^="#"]').forEach(a => {
+    a.addEventListener('click', () => {
+      if (isNarrow()) setSidebar(false);
+    });
+  });
+
+  let resizeTimer = null;
+  window.addEventListener('resize', () => {
+    clearTimeout(resizeTimer);
+    resizeTimer = setTimeout(() => {
+      if (isNarrow()) setSidebar(false);
+      else setSidebar(true);
+    }, 120);
+  });
+
+  setSidebar(open);
+})();
+
+// -------------- SCROLL-SPY ----------------------------------------
+(function scrollSpyModule(){
+  const sections = $$('section[id]');
+  const navLinks = $$('.nav a[href^="#"]');
+  const contentEl = $('.content');
+  if (!contentEl) return;
+
+  function updateNav() {
+    let cur = '';
+    for (const s of sections) {
+      if (s.getBoundingClientRect().top < 180) cur = s.id;
+    }
+    for (const a of navLinks) {
+      a.classList.toggle('active', a.getAttribute('href') === '#' + cur);
+    }
+  }
+  contentEl.addEventListener('scroll', updateNav);
+  window.addEventListener('load', updateNav);
+  updateNav();
+})();
+</script>
+<script>
+function bGo(){var T=+document.getElementById('bT').value;if(T<0){document.getElementById('bOut').textContent='need T >= 0';return;}var lo=0,hi=Math.max(1,T),steps=[];for(var it=0;it<60;it++){var mid=(lo+hi)/2;if(mid*mid<T)lo=mid;else hi=mid;if(it<6||it%10===0)steps.push('step '+it+': mid = '+mid.toFixed(8));}document.getElementById('bOut').textContent=steps.join('\n')+'\nsqrt('+T+') \u2248 '+((lo+hi)/2).toFixed(10);}if(document.getElementById('bT'))bGo();
+</script>
+</body>
+</html>

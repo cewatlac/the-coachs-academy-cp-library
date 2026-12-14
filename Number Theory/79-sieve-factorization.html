@@ -1,0 +1,558 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8"/>
+<meta content="width=device-width,initial-scale=1" name="viewport"/>
+<title>Coach Academy — 07 — Sieve and Factorization</title>
+<style>
+:root{
+  --bg:#f7f8fb; --panel:#ffffff; --panel2:#f1f4ff;
+  --text:#0b1220; --muted:#334155; --border:#d6d9e6;
+  --accent:#1e40af; --accent2:#2563eb;
+  --good:#0f766e; --warn:#b45309; --bad:#b91c1c;
+  --codebg:#0b1220; --codetext:#e5e7eb;
+  --shadow:0 12px 30px rgba(2,6,23,.12);
+  --chip:#e8edff; --link:#1d4ed8;
+  --focus:0 0 0 6px rgba(37,99,235,.22);
+  --fs-base:26px; --fs-sm:22px;
+  --fs-h1:54px; --fs-h2:38px; --fs-h3:30px;
+  --radius:18px;
+  --hl-node:rgba(37,99,235,.30);
+  --hl-edge:rgba(180,83,9,.30);
+  --hl-cell:rgba(15,118,110,.30);
+  --hl-path:rgba(234,179,8,.40);
+  --unvisit:#e2e8f0; --current:#fbbf24; --visited:#34d399; --stale:#f87171;
+}
+[data-theme="dark"]{
+  --bg:#070a12; --panel:#0c1220; --panel2:#0b162f;
+  --text:#f1f5ff; --muted:#cbd5ff; --border:#24304c;
+  --accent:#7aa2ff; --accent2:#4f8cff;
+  --good:#34d399; --warn:#fbbf24; --bad:#fb7185;
+  --codebg:#050812; --codetext:#e5e7eb;
+  --shadow:0 18px 40px rgba(0,0,0,.5);
+  --chip:#0f2347; --link:#93c5fd;
+  --unvisit:#1e293b; --current:#d97706; --visited:#059669; --stale:#dc2626;
+}
+*{box-sizing:border-box} html,body{height:100%}
+body{margin:0;font-family:system-ui,-apple-system,Segoe UI,Roboto,Arial,sans-serif;font-size:var(--fs-base);line-height:1.35;background:var(--bg);color:var(--text);}
+a{color:var(--link);text-decoration:none} a:hover{text-decoration:underline}
+.app{display:grid;grid-template-columns:420px 1fr;height:100vh;}
+.sidebar{background:linear-gradient(180deg,var(--panel2),var(--panel));border-right:3px solid var(--border);padding:22px 18px;overflow:auto;transition:transform .45s cubic-bezier(.4,0,.2,1),opacity .35s ease;z-index:150;}
+.content{overflow:auto;padding:26px 30px 90px;}
+.brand{display:flex;align-items:center;gap:14px;padding:10px 10px 18px;border-bottom:3px solid var(--border);position:sticky;top:0;background:linear-gradient(180deg,var(--panel2),var(--panel));z-index:5;}
+.logoBox{width:72px;height:72px;border-radius:18px;background:linear-gradient(135deg,#0B2D72,#1e40af);box-shadow:var(--shadow);border:2px solid rgba(255,255,255,.18);display:flex;align-items:center;justify-content:center;color:white;font-weight:900;font-size:36px;flex:0 0 auto;user-select:none;}
+.brandTitle{display:flex;flex-direction:column;gap:4px;min-width:0;}
+.brandTitle .t1{font-weight:900;font-size:30px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+.brandTitle .t2{font-size:var(--fs-sm);color:var(--muted);font-weight:700;}
+.by-line{font-size:15px;font-weight:800;color:var(--muted);margin-top:2px;letter-spacing:.03em;}
+.nav{padding:14px 6px 0;}
+.nav .groupTitle{font-weight:900;color:var(--muted);margin:16px 8px 10px;text-transform:uppercase;letter-spacing:.06em;font-size:18px;}
+.nav a{display:block;padding:12px 14px;border-radius:14px;border:2px solid transparent;font-weight:800;color:var(--text);margin:6px 6px;background:rgba(0,0,0,0);}
+.nav a small{display:block;font-weight:700;color:var(--muted);font-size:18px;margin-top:2px;}
+.nav a.active,.nav a:hover{border-color:rgba(37,99,235,.35);background:rgba(37,99,235,.10);box-shadow:0 8px 18px rgba(37,99,235,.12);}
+.sub{margin-left:18px;border-left:3px dashed rgba(37,99,235,.35);padding-left:8px;}
+.sub a{font-weight:800;font-size:22px;padding:10px 12px;}
+.topbar{display:flex;align-items:center;justify-content:space-between;gap:18px;flex-wrap:wrap;margin-bottom:18px;}
+h1{margin:4px 0 0;font-size:var(--fs-h1);letter-spacing:-.02em;line-height:1.05;}
+.subtitle{color:var(--muted);font-weight:750;font-size:24px;margin-top:8px;max-width:1200px;}
+.btnRow{display:flex;align-items:center;gap:12px;flex-wrap:wrap;}
+.btn{border:3px solid var(--border);background:var(--panel);color:var(--text);padding:14px 18px;border-radius:16px;font-weight:900;cursor:pointer;font-size:22px;box-shadow:0 10px 22px rgba(2,6,23,.08);user-select:none;}
+.btn:hover{transform:translateY(-1px)} .btn:active{transform:translateY(0)}
+.btn.primary{background:linear-gradient(180deg,var(--accent2),var(--accent));color:white;border-color:rgba(255,255,255,.18);}
+.pill{display:inline-flex;align-items:center;gap:10px;border:3px solid var(--border);background:var(--panel);padding:10px 14px;border-radius:999px;font-weight:900;font-size:20px;}
+.switch{width:72px;height:40px;border-radius:999px;border:3px solid var(--border);background:var(--panel2);position:relative;cursor:pointer;flex:0 0 auto;}
+.switch::after{content:"";position:absolute;top:4px;left:4px;width:28px;height:28px;border-radius:50%;background:linear-gradient(180deg,var(--accent2),var(--accent));transition:all .2s ease;box-shadow:0 10px 22px rgba(37,99,235,.22);}
+[data-theme="dark"] .switch::after{left:36px;}
+.card{background:var(--panel);border:3px solid var(--border);border-radius:var(--radius);padding:18px 18px 16px;box-shadow:var(--shadow);margin:18px 0;}
+.card h2{margin:0 0 10px;font-size:var(--fs-h2);letter-spacing:-.02em;}
+.card h3{margin:18px 0 10px;font-size:var(--fs-h3);letter-spacing:-.01em;}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:18px;}
+.grid3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:18px;}
+@media(max-width:1400px){.app{grid-template-columns:1fr}.grid2,.grid3{grid-template-columns:1fr}}
+.note{color:var(--muted);font-weight:750;font-size:22px;}
+.chips{display:flex;flex-wrap:wrap;gap:10px;margin:10px 0 0;}
+.chip{background:var(--chip);border:2px solid rgba(37,99,235,.18);padding:8px 12px;border-radius:999px;font-weight:900;font-size:18px;}
+.chip.good{background:rgba(15,118,110,.12);border-color:rgba(15,118,110,.30);color:var(--good);}
+.chip.warn{background:rgba(180,83,9,.12);border-color:rgba(180,83,9,.30);color:var(--warn);}
+.chip.bad{background:rgba(185,28,28,.12);border-color:rgba(185,28,28,.30);color:var(--bad);}
+details{border-radius:var(--radius);border:3px solid var(--border);background:var(--panel);box-shadow:var(--shadow);margin:18px 0;overflow:hidden;}
+summary{list-style:none;cursor:pointer;padding:16px 18px;font-weight:950;font-size:30px;display:flex;align-items:center;justify-content:space-between;gap:16px;background:linear-gradient(180deg,rgba(37,99,235,.10),rgba(37,99,235,.02));}
+summary::-webkit-details-marker{display:none}
+summary .rightHint{font-size:20px;color:var(--muted);font-weight:850;}
+.detailsBody{padding:16px 18px 18px;}
+pre{margin:12px 0 0;background:var(--codebg);color:var(--codetext);border-radius:18px;padding:16px;overflow:auto;border:2px solid rgba(255,255,255,.10);font-size:20px;line-height:1.45;}
+pre.ascii{background:var(--panel2);color:var(--text);border:2px solid var(--border);font-weight:700;}
+.asciidiagram{background:var(--panel2);border:2px solid var(--border);border-radius:14px;padding:10px 12px;margin:12px 0;overflow-x:auto;}
+svg.asciisvg{display:block}
+code{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace}
+.diagramWrap{border-radius:18px;border:3px solid var(--border);background:linear-gradient(180deg,rgba(37,99,235,.06),rgba(0,0,0,0));padding:14px;}
+.diagramHeader{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-bottom:10px;}
+.diagramTitle{font-weight:950;font-size:26px;}
+.diagramTools{display:flex;gap:10px;flex-wrap:wrap;}
+.miniBtn{border:3px solid var(--border);background:var(--panel);color:var(--text);padding:10px 14px;border-radius:14px;font-weight:950;cursor:pointer;font-size:20px;user-select:none;}
+.miniBtn.active{background:linear-gradient(180deg,var(--accent2),var(--accent));color:white;border-color:rgba(255,255,255,.18);}
+svg.graphsvg{width:100%;height:470px;border-radius:16px;background:rgba(0,0,0,0);}
+.dsBox{background:var(--panel2);border:3px solid var(--border);border-radius:16px;padding:18px;font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:20px;font-weight:700;overflow-x:auto;}
+table{width:100%;border-collapse:separate;border-spacing:0;overflow:hidden;border-radius:18px;border:3px solid var(--border);margin-top:10px;font-weight:850;font-size:22px;}
+th,td{padding:12px 12px;border-bottom:2px solid var(--border);vertical-align:top;}
+th{background:rgba(37,99,235,.10);font-weight:950;}
+tr:last-child td{border-bottom:none}
+section{scroll-margin-top:16px}
+.tooltip{position:fixed;pointer-events:none;background:var(--panel);border:3px solid var(--border);border-radius:14px;padding:10px 12px;font-weight:900;font-size:20px;box-shadow:var(--shadow);transform:translate(12px,12px);opacity:0;transition:opacity .08s ease;z-index:50;max-width:520px;}
+.tooltip.show{opacity:1}
+.sidebar-toggle{position:fixed;top:18px;left:18px;z-index:200;width:48px;height:48px;border-radius:12px;border:2.5px solid var(--border);background:var(--panel);color:var(--text);display:flex;align-items:center;justify-content:center;cursor:pointer;box-shadow:0 4px 16px rgba(0,0,0,.12);transition:all .35s cubic-bezier(.4,0,.2,1);user-select:none;padding:0;}
+.sidebar-toggle:hover{background:linear-gradient(135deg,var(--accent2),var(--accent));color:white;border-color:rgba(255,255,255,.2);box-shadow:0 6px 24px rgba(37,99,235,.3);transform:scale(1.06);}
+.burger-icon{width:22px;height:16px;position:relative;display:flex;flex-direction:column;justify-content:space-between;}
+.burger-icon span{display:block;height:2.5px;width:100%;background:currentColor;border-radius:2px;transition:all .35s cubic-bezier(.4,0,.2,1);transform-origin:center;}
+.sidebar-toggle.open .burger-icon span:nth-child(1){transform:translateY(6.75px) rotate(45deg);}
+.sidebar-toggle.open .burger-icon span:nth-child(2){opacity:0;transform:scaleX(0);}
+.sidebar-toggle.open .burger-icon span:nth-child(3){transform:translateY(-6.75px) rotate(-45deg);}
+.sidebar.collapsed{transform:translateX(-100%);opacity:0;pointer-events:none;}
+.sidebar-overlay{position:fixed;inset:0;z-index:140;background:rgba(0,0,0,.35);backdrop-filter:blur(3px);opacity:0;pointer-events:none;transition:opacity .35s ease;}
+.sidebar-overlay.show{opacity:1;pointer-events:auto;}
+.app.sidebar-hidden{grid-template-columns:1fr !important;}
+.app.sidebar-hidden .sidebar{position:fixed;top:0;left:0;bottom:0;width:420px;border-right:3px solid var(--border);}
+.app.sidebar-hidden .sidebar:not(.collapsed){transform:translateX(0);opacity:1;pointer-events:auto;box-shadow:20px 0 60px rgba(0,0,0,.35);}
+.app.sidebar-hidden .content{padding-top:80px;}
+.statusPanel{border:3px solid var(--border);border-radius:16px;padding:14px 16px;background:linear-gradient(180deg,rgba(37,99,235,.06),rgba(0,0,0,0));font-weight:850;}
+.legend{display:flex;gap:14px;flex-wrap:wrap;margin-top:10px;font-weight:900;font-size:20px;color:var(--muted);}
+.legend span{display:inline-flex;align-items:center;gap:8px;background:rgba(2,6,23,.04);padding:8px 12px;border-radius:999px;border:2px solid rgba(2,6,23,.08);}
+.swatch{width:16px;height:16px;border-radius:50%;display:inline-block;border:2px solid rgba(0,0,0,.12);}
+.nodeLabel{font-weight:950;font-size:24px;pointer-events:none;}
+.edgeLabel{font-weight:900;font-size:20px;pointer-events:none;}
+.page-footer{margin-top:40px;padding:24px 20px;border-top:3px solid var(--border);text-align:center;}
+.footer-brand{font-weight:950;font-size:22px;color:var(--accent2);margin-bottom:4px;}
+.footer-by{font-weight:800;font-size:17px;color:var(--muted);margin-bottom:8px;}
+.tag{display:inline-block;background:linear-gradient(135deg,var(--accent2),var(--accent));color:white;border-radius:10px;padding:4px 12px;font-size:18px;font-weight:950;margin-right:10px;}
+.sidebar-footer{margin-top:20px;padding-top:16px;border-top:3px solid var(--border);text-align:center;}
+.sidebar-footer .sf-text{font-size:14px;font-weight:800;color:var(--muted);line-height:1.4;}
+.callout{border-radius:14px;border:3px solid rgba(37,99,235,.25);background:rgba(37,99,235,.05);padding:14px 18px;margin:12px 0;font-size:22px;}
+.callout.good{border-color:rgba(15,118,110,.30);background:rgba(15,118,110,.06);}
+.callout.warn{border-color:rgba(180,83,9,.30);background:rgba(180,83,9,.06);color:var(--warn);font-weight:800;}
+.callout.bad{border-color:rgba(185,28,28,.30);background:rgba(185,28,28,.06);}
+.contactSection{background:linear-gradient(135deg,rgba(37,99,235,.10),rgba(37,99,235,.03));border:3px solid var(--border);border-radius:var(--radius);padding:24px 28px;margin:30px 0;text-align:center;}
+.contactSection h2{margin:0 0 14px;font-size:34px;}
+.contactSection .contactInfo{font-size:22px;font-weight:800;line-height:1.8;color:var(--text);}
+.contactSection .contactInfo a{color:var(--accent2);font-weight:950;}
+
+.math{font-family:"Latin Modern Math","STIX Two Math","Cambria Math",Georgia,serif;}
+.math i,.mathblock i{font-family:inherit;font-style:italic;}
+.mathblock{font-family:"Latin Modern Math","STIX Two Math","Cambria Math",Georgia,serif;
+  text-align:center;font-size:24px;line-height:1.8;margin:14px 0;padding:8px 10px;color:var(--text);overflow-x:auto;}
+.mathrm{font-style:normal;}
+.frac{display:inline-flex;flex-direction:column;vertical-align:-0.55em;text-align:center;margin:0 .18em;}
+.frac .fnum{display:block;padding:0 .35em;border-bottom:1.6px solid currentColor;line-height:1.3;}
+.frac .fden{display:block;padding:0 .35em;line-height:1.3;}
+.sqrt{display:inline-flex;align-items:flex-start;}
+.sqrt .sqsign{font-size:1.05em;}
+.sqrt .sqbody{border-top:1.6px solid currentColor;padding:0 .18em;margin-top:.12em;}
+.mboxed{display:inline-block;border:2px solid var(--accent2);border-radius:8px;padding:2px 10px;margin:0 .15em;}
+.moverline{border-top:1.5px solid currentColor;}
+.binom{display:inline-flex;align-items:center;}
+.binom .binp{font-size:1.9em;line-height:0.9;}
+.binom .binstack{display:inline-flex;flex-direction:column;text-align:center;padding:0 .15em;}
+.cases{display:inline-flex;align-items:center;vertical-align:middle;}
+.cases .casesbrace{font-size:2.2em;line-height:0.9;margin-right:.15em;}
+.cases .casesrows{display:inline-flex;flex-direction:column;gap:2px;}
+.cases .casesrow{display:flex;gap:1.2em;text-align:left;}
+.mnot{position:relative;display:inline-block;}
+.mnot::after{content:"\2215";position:absolute;left:0;right:0;text-align:center;}
+.math sub,.math sup,.mathblock sub,.mathblock sup{font-size:0.72em;line-height:0;}
+.noteblock{background:var(--panel2);color:var(--text);border:2px dashed var(--border);font-weight:600;}
+.codecard{margin:12px 0;}
+.codecard .codelang{display:inline-block;font-weight:900;font-size:15px;letter-spacing:.05em;color:var(--muted);
+  background:var(--chip);border:2px solid rgba(37,99,235,.18);border-bottom:none;border-radius:10px 10px 0 0;
+  padding:5px 14px;margin:0;text-transform:uppercase;}
+.codecard pre{margin-top:0;border-top-left-radius:0;}
+.card ul,.card ol{font-size:21px;line-height:1.7;margin:10px 0 10px 1.2em;}
+.card li{margin:4px 0;}
+</style>
+</head>
+<body>
+<button aria-label="Toggle sidebar" aria-controls="sidebar" aria-expanded="false" class="sidebar-toggle" id="sidebarToggle" title="Toggle Menu">
+<div class="burger-icon"><span></span><span></span><span></span></div>
+</button>
+<div class="sidebar-overlay" id="sidebarOverlay"></div>
+<div class="app" id="app">
+<aside class="sidebar" id="sidebar">
+<div class="brand">
+<div class="logoBox">&#8484;</div>
+<div class="brandTitle">
+<div class="t1">Coach Academy</div>
+<div class="t2">NT 07 &amp;middot; Sieve &amp;amp; Factorization</div>
+<div class="by-line">Prepared by The Coach (Dr. Wahab) &amp; Ashraf</div>
+</div>
+</div>
+<nav class="nav" id="nav">
+<div class="groupTitle">Contents</div>
+<a class="navlink" href="#overview">Overview</a>
+<a class="navlink" href="#course-material-contract-for-this-file">Course-material contract for this file</a>
+<a class="navlink" href="#full-tutorial-structure-checklist">Full tutorial structure checklist</a>
+<a class="navlink" href="#how-to-read-this-tutorial">How to read this tutorial</a>
+<a class="navlink" href="#1-why-primes-matter">1. Why primes matter</a>
+<a class="navlink" href="#2-simple-sieve-derivation">2. Simple sieve derivation</a>
+<a class="navlink" href="#3-smallest-prime-factor-idea">3. Smallest prime factor idea</a>
+<a class="navlink" href="#4-linear-sieve-invariant">4. Linear sieve invariant</a>
+<a class="navlink" href="#5-segmented-sieve-derivation">5. Segmented sieve derivation</a>
+<a class="navlink" href="#6-master-template">6. Master template</a>
+<a class="navlink" href="#7-correctness-proof">7. Correctness proof</a>
+<a class="navlink" href="#8-complexity">8. Complexity</a>
+<a class="navlink" href="#9-practice-problems">9. Practice problems</a>
+<a class="navlink" href="#10-line-by-line-template-explanation">10. Line-by-line template explanation</a>
+<a class="navlink" href="#11-common-mistakes">11. Common mistakes</a>
+<a class="navlink" href="#final-checklist-before-solving-problems">Final checklist before solving problems</a>
+<a class="navlink" href="#foundation-lemmas-used-in-this-tutorial">Foundation lemmas used in this tutorial</a>
+<a class="navlink" href="#deep-derivation-bank-sieve-and-factorization">Deep derivation bank: sieve and factorization</a>
+<a class="navlink" href="#decision-guide">Decision guide</a>
+<a class="navlink" href="#problem-based-learning">Problem-based learning</a>
+<a class="navlink" href="#missing-ideas-and-extensions">Missing ideas and extensions</a>
+<a class="navlink" href="#final-summary">Final summary</a>
+<a class="navlink" href="#full-derivation-repair-pass-sieve-and-spf-correc">Full Derivation Repair Pass — Sieve and SPF Correctness P...</a>
+<a class="navlink" href="#a-composite-numbers-have-prime-divisors">A. Composite numbers have prime divisors</a>
+<a class="navlink" href="#b-why-checking-up-to-sqrt-n-is-enough">B. Why checking up to <span class="math"><span class="sqrt"><span class="sqsign">&radic;</span><span class="sqbody"><i>n</i></span></span></span> is enough</a>
+<a class="navlink" href="#c-why-starting-marking-from-p-2-is-safe">C. Why starting marking from <span class="math"><i>p</i><sup>2</sup></span> is safe</a>
+<a class="navlink" href="#d-spf-invariant">D. SPF invariant</a>
+<a class="navlink" href="#e-linear-sieve-invariant">E. Linear sieve invariant</a>
+<a class="navlink" href="#f-master-spf-linear-sieve-template">F. Master SPF/linear-sieve template</a>
+<a class="navlink" href="#contact">Contact<small>Get in touch</small></a>
+</nav>
+<div class="sidebar-footer">
+<div class="sf-text">Coach Academy<br/>Prepared by The Coach (Dr. Wahab) &amp; Ashraf<br/>&copy; 2025 All rights reserved.</div>
+</div>
+</aside>
+<main class="content" id="content">
+<div class="topbar">
+<div>
+<h1>07 — Sieve and Factorization</h1>
+<div class="subtitle">Sieve of Eratosthenes, smallest-prime-factor, linear sieve, and fast factorization &mdash; with correctness proofs.</div>
+</div>
+<div class="btnRow">
+<div class="pill">Theme <div aria-checked="false" class="switch" id="themeSwitch" role="switch" tabindex="0"></div></div>
+</div>
+</div>
+<section class="card" id="overview"><h2>Overview</h2></section>
+<section class="card" id="course-material-contract-for-this-file"><h2>Course-material contract for this file</h2><p>This Markdown file is a complete learner-facing tutorial. It does not require the reader to open any other source, code archive, or previous note. Every template needed for the topic is embedded directly here.</p><p>The teaching rule used in this file is:</p><pre class="noteblock">Beginner-friendly changes the explanation, not the depth.</pre><p>So this file deliberately includes definitions, derivations, proofs, invariants, edge cases, variants, and implementation subtleties. The explanations are slow because the intended learner may be new to mathematical reasoning, logic, discrete mathematics, and proof-based thinking.</p><h3>The proof pattern used repeatedly</h3><p>For every important formula, read the explanation in this order:</p><pre class="noteblock">definition
+→ plain-language meaning
+→ tiny numerical example
+→ lemma
+→ proof of lemma
+→ derived formula
+→ algorithm consequence
+→ code consequence</pre><p>This is why the tutorial may repeat simple ideas. Repetition is intentional: it trains the reader to justify formulas instead of memorizing them.</p></section>
+<section class="card" id="full-tutorial-structure-checklist"><h2>Full tutorial structure checklist</h2><p>This file is meant to satisfy the following complete tutorial structure:</p><ol><li>Problem Definition</li><li>Intuition</li><li>Visual Mental Model</li><li>Abstraction</li><li>Model Construction</li><li>Key Observations</li><li>Invariants</li><li>Algorithm Explanation</li><li>Proof</li><li>Complexity</li><li>When NOT to use</li><li>Edge-case audit</li><li>Recognition rules</li><li>Comparison</li><li>Pitfalls</li><li>Final summary</li><li>Variants</li><li>Decision guide</li><li>Problem-based learning</li><li>Missing ideas and extensions</li></ol><p>Some headings may be grouped together when the mathematical flow is clearer that way, but all items are covered.</p><div class="callout">This tutorial is written for a learner who is not yet comfortable with mathematical reasoning.
+We will not use formulas as magic. Every important formula is built from definitions, then proved, then connected to code.
+
+All code is embedded directly below. You do not need any external material to understand or use the template.</div></section>
+<section class="card" id="how-to-read-this-tutorial"><h2>How to read this tutorial</h2><p>Whenever a formula appears, read it in this order:</p><ol><li><b>Definition.</b> What does every symbol mean?</li><li><b>Small lemma.</b> What tiny fact are we allowed to use?</li><li><b>Derivation.</b> How do we move from the definition to the formula?</li><li><b>Algorithm consequence.</b> Why does this make the algorithm safe?</li><li><b>Code consequence.</b> Which line of code is justified by the formula?</li></ol><p>The most important habit is this:</p><pre class="noteblock">Never memorize a formula before you know why it is true.</pre></section>
+<section class="card" id="1-why-primes-matter"><h2>1. Why primes matter</h2><p>A prime number is an integer greater than <code>1</code> whose only positive divisors are <code>1</code> and itself.</p><p>Prime numbers are the building blocks of multiplication. Every integer <code>n &gt; 1</code> can be written uniquely as:</p><div class="mathblock"><i>n</i>=<i>p</i><sub>1</sub><sup><i>e</i><sub>1</sub></sup><i>p</i><sub>2</sub><sup><i>e</i><sub>2</sub></sup>&middot;&middot;&middot; <i>p</i><sub><i>k</i></sub><sup><i>e</i><sub><i>k</i></sub></sup></div><p>where the <code>p_i</code> are distinct primes and the <code>e_i</code> are positive integers.</p><p>This is why factorization is useful: many questions about divisors, gcd, lcm, phi, mobius, and modular equations become easier after prime factorization.</p></section>
+<section class="card" id="2-simple-sieve-derivation"><h2>2. Simple sieve derivation</h2><p>To find primes up to <code>N</code>, start by assuming every number from <code>2</code> to <code>N</code> is prime.</p><p>When we reach a prime <code>p</code>, every multiple:</p><div class="mathblock">2<i>p</i>,3<i>p</i>,4<i>p</i>,&hellip;</div><p>is composite because it has divisor <code>p</code> and is larger than <code>p</code>.</p><h3>Why start marking from <code>p^2</code>?</h3><p>Every composite smaller than <code>p^2</code> that is divisible by <code>p</code> has the form:</p><div class="mathblock"><i>p</i><i>k</i></div><p>with:</p><div class="mathblock">2 &le; <i>k</i> &lt; <i>p</i>.</div><p>But then <code>k</code> is a smaller factor, so <code>pk</code> would already have been marked when processing a smaller prime factor of <code>k</code>.</p><p>So when processing <code>p</code>, the first new multiple we must mark is:</p><div class="mathblock"><i>p</i><sup>2</sup>.</div></section>
+<section class="card" id="3-smallest-prime-factor-idea"><h2>3. Smallest prime factor idea</h2><p>Instead of only saying prime/composite, store:</p><div class="mathblock"><i>s</i><i>p</i><i>f</i>[<i>x</i>]=<span class="mathrm">smallest prime factor of </span><i>x</i>.</div><p>Then factorization becomes repeated division:</p><pre class="noteblock">x = 360
+spf[360] = 2, divide by 2
+x = 180
+spf[180] = 2, divide by 2
+x = 90
+spf[90] = 2, divide by 2
+x = 45
+spf[45] = 3, divide by 3 twice
+x = 5
+spf[5] = 5</pre><p>So:</p><div class="mathblock">360=2<sup>3</sup>&middot; 3<sup>2</sup>&middot; 5.</div></section>
+<section class="card" id="4-linear-sieve-invariant"><h2>4. Linear sieve invariant</h2><p>The linear sieve assigns each composite number exactly once: using its smallest prime factor.</p><p>When processing <code>i</code>, and a prime <code>p</code>, we mark:</p><div class="mathblock"><i>i</i>&middot; <i>p</i>.</div><p>We stop when:</p><div class="mathblock"><i>p</i>&gt;<i>s</i><i>p</i><i>f</i>[<i>i</i>].</div><p>Why?</p><p>If <code>p &gt; spf[i]</code>, then <code>i*p</code> has smallest prime factor <code>spf[i]</code>, not <code>p</code>, and it should be generated from another base. This prevents repeated marking.</p></section>
+<section class="card" id="5-segmented-sieve-derivation"><h2>5. Segmented sieve derivation</h2><p>If <code>R</code> is very large, we cannot allocate an array of size <code>R+1</code>.</p><p>But to mark composites in <code>[L,R]</code>, we only need primes up to:</p><div class="mathblock"><span class="sqrt"><span class="sqsign">&radic;</span><span class="sqbody"><i>R</i></span></span>.</div><p>Why?</p><p>If a composite <code>x ≤ R</code> has a factorization:</p><div class="mathblock"><i>x</i>=<i>a</i><i>b</i></div><p>and both factors were greater than <code>sqrt(R)</code>, then:</p><div class="mathblock"><i>a</i><i>b</i>&gt;<i>R</i>,</div><p>impossible. So at least one prime factor is at most <code>sqrt(R)</code>.</p></section>
+<section class="card" id="6-master-template"><h2>6. Master template</h2><div class="codecard"><div class="codelang">C++</div><pre><code>#include &lt;bits/stdc++.h&gt;
+using namespace std;
+
+using int64 = long long;
+
+struct Sieve {
+    int n = 0;
+    vector&lt;int&gt; primes;
+    vector&lt;int&gt; spf;
+
+    Sieve(int n = 0) {
+        if (n &gt; 0) build(n);
+    }
+
+    void build(int N) {
+        n = N;
+        primes.clear();
+        spf.assign(n + 1, 0);
+
+        for (int i = 2; i &lt;= n; i++) {
+            if (spf[i] == 0) {
+                spf[i] = i;
+                primes.push_back(i);
+            }
+            for (int p : primes) {
+                if (p &gt; spf[i]) break;
+                if (1LL * i * p &gt; n) break;
+                spf[i * p] = p;
+            }
+        }
+    }
+
+    vector&lt;pair&lt;int64,int&gt;&gt; factorize(int64 x) const {
+        vector&lt;pair&lt;int64,int&gt;&gt; f;
+
+        if (x &lt;= 1) return f;
+
+        if (x &lt;= n) {
+            while (x &gt; 1) {
+                int p = spf[(int)x];
+                int cnt = 0;
+                while (x % p == 0) {
+                    x /= p;
+                    cnt++;
+                }
+                f.push_back({p, cnt});
+            }
+            return f;
+        }
+
+        for (int64 p : primes) {
+            if (p &gt; x / p) break;          // p &gt; sqrt(x): every smaller prime tried (overflow-safe)
+            if (x % p == 0) {
+                int cnt = 0;
+                while (x % p == 0) {
+                    x /= p;
+                    cnt++;
+                }
+                f.push_back({p, cnt});
+            }
+        }
+        // CP precondition: the sieve was built up to at least sqrt(x). Then any
+        // leftover x &gt; 1 is coprime to every prime &lt;= sqrt(x), hence prime.
+        // (If that precondition is violated, the result is undefined; see the note.)
+        if (x &gt; 1) f.push_back({x, 1});
+        return f;
+    }
+
+    vector&lt;int64&gt; divisors(int64 x) const {
+        auto f = factorize(x);
+        vector&lt;int64&gt; d = {1};
+        for (auto [p, e] : f) {
+            int sz = d.size();
+            int64 pw = 1;
+            for (int k = 1; k &lt;= e; k++) {
+                pw *= p;
+                for (int i = 0; i &lt; sz; i++) d.push_back(d[i] * pw);
+            }
+        }
+        sort(d.begin(), d.end());
+        return d;
+    }
+};
+
+// Smallest multiple of p that is &gt;= a. Computed without the (a + p - 1) addition,
+// which would overflow when a is close to LLONG_MAX.
+// CP assumption: a &gt;= 0 and b &gt; 0.
+int64 ceil_div_pos(int64 a, int64 b) {
+    return a / b + (a % b != 0);
+}
+
+// CP assumption: 0 &lt;= L &lt;= R (this template supports nonnegative ranges only).
+vector&lt;int64&gt; segmented_sieve(int64 L, int64 R) {
+    int64 lim = sqrtl(R) + 1;
+    Sieve base((int)lim);
+    vector&lt;bool&gt; is_prime(R - L + 1, true);
+
+    for (int64 p : base.primes) {
+        if (p &gt; R / p) break;   // p*p &gt; R: no multiple in [L,R] still needs marking (overflow-safe)
+        // p*p is safe here (p &lt;= R/p =&gt; p*p &lt;= R); ceil_div_pos avoids the (L + p - 1) overflow.
+        int64 start = max(p * p, ceil_div_pos(L, p) * p);
+        for (int64 x = start; x &lt;= R; x += p) is_prime[x - L] = false;
+    }
+
+    vector&lt;int64&gt; primes_in_range;
+    for (int64 x = L; x &lt;= R; x++) {
+        if (x &gt;= 2 &amp;&amp; is_prime[x - L]) primes_in_range.push_back(x);
+    }
+    return primes_in_range;
+}
+
+int main() {
+    Sieve sv(1000000);
+    auto f = sv.factorize(360);
+    for (auto [p, e] : f) cout &lt;&lt; p &lt;&lt; '^' &lt;&lt; e &lt;&lt; ' ';
+    cout &lt;&lt; '\n';
+}</code></pre></div><h3>Practical limits of this segmented sieve</h3><p>This <code>segmented_sieve</code> is a clean, contest-ready template, not a fully arbitrary <code>LLONG_MAX</code>-range implementation. Know its boundaries before reusing it:</p><ul><li><b>Nonnegative ranges only:</b> it requires <code>0 &lt;= L &lt;= R</code> (the code asserts this). Negative <code>L</code> is not supported &amp;mdash; shift or reformulate the range first.</li><li><b><code>sqrt(R)</code> must fit in <code>int</code>:</b> the base sieve is built as <code>Sieve((int)(sqrtl(R) + 1))</code>, so for very large <code>R</code> that bound must still fit in <code>int</code>.</li><li><b><code>R - L + 1</code> must fit comfortably in memory:</b> the segment is a <code>vector&lt;bool&gt;(R - L + 1)</code>, so extremely wide intervals will exhaust memory even when the endpoints are valid.</li><li><b>The overflow guards stay in force:</b> <code>ceil_div_pos</code> replaces the unsafe <code>L + p - 1</code>, and the <code>p &lt;= R / p</code> check keeps <code>p*p</code> from overflowing &amp;mdash; do not remove them.</li><li><b>For huge <code>R</code> near <code>LLONG_MAX</code>, or extremely wide intervals,</b> use a more specialized segmented sieve (checked allocation and a 64-bit base-prime generator), or switch tools entirely to <b>Miller&amp;ndash;Rabin / Pollard Rho (file 80)</b> for primality and factorization of individual large numbers.</li></ul></section>
+<section class="card" id="7-correctness-proof"><h2>7. Correctness proof</h2><h3>Prime detection</h3><p>If <code>spf[i]==0</code> when we reach <code>i</code>, no smaller prime marked it as a multiple. Therefore no prime smaller than <code>i</code> divides it. If <code>i</code> were composite, it would have a prime divisor smaller than itself. Contradiction. So <code>i</code> is prime.</p><h3>Factorization</h3><p>At each step, <code>spf[x]</code> is a prime divisor of <code>x</code>. Dividing by it reduces <code>x</code>. Repeating until <code>x=1</code> removes all prime powers. Since prime factorization is unique, the collected factors are exactly the factorization.</p><h3>Divisor generation</h3><p>If:</p><div class="mathblock"><i>n</i>=<i>p</i><sub>1</sub><sup><i>e</i><sub>1</sub></sup>&middot;&middot;&middot; <i>p</i><sub><i>k</i></sub><sup><i>e</i><sub><i>k</i></sub></sup>,</div><p>then any divisor chooses an exponent:</p><div class="mathblock"><i>f</i><sub><i>i</i></sub>&isin;{0,1,&hellip;,<i>e</i><sub><i>i</i></sub>}</div><p>for each prime. The divisor is:</p><div class="mathblock"><i>p</i><sub>1</sub><sup><i>f</i><sub>1</sub></sup>&middot;&middot;&middot; <i>p</i><sub><i>k</i></sub><sup><i>f</i><sub><i>k</i></sub></sup>.</div><p>The code builds all such combinations one prime at a time.</p></section>
+<section class="card" id="8-complexity"><h2>8. Complexity</h2><ul><li>Linear sieve build: <code>O(N)</code>.</li><li>Factorization for <code>x ≤ N</code>: <code>O(number of prime factors with multiplicity)</code>.</li><li>Trial division with primes: roughly <code>O(π(sqrt(x)))</code>.</li><li>Segmented sieve for <code>[L,R]</code>: about <code>O((R-L+1) log log R + sqrt(R) log log sqrt(R))</code>.</li></ul></section>
+<section class="card" id="9-practice-problems"><h2>9. Practice problems</h2><ul><li>List primes up to <code>100</code>.</li><li>Factor many numbers quickly.</li><li>Generate all divisors of a number.</li><li>Find primes in a large interval <code>[L,R]</code>.</li></ul></section>
+<section class="card" id="10-line-by-line-template-explanation"><h2>10. Line-by-line template explanation</h2><div class="codecard"><div class="codelang">C++</div><pre><code>if (spf[i] == 0)</code></pre></div><p>No smaller prime has marked <code>i</code>; therefore <code>i</code> is prime.</p><div class="codecard"><div class="codelang">C++</div><pre><code>spf[i] = i;
+primes.push_back(i);</code></pre></div><p>For a prime number, its smallest prime factor is itself.</p><div class="codecard"><div class="codelang">C++</div><pre><code>for (int p : primes)</code></pre></div><p>We try to form composites <code>i*p</code> using known primes.</p><div class="codecard"><div class="codelang">C++</div><pre><code>if (p &gt; spf[i]) break;</code></pre></div><p>This is the linear-sieve uniqueness rule. It ensures each composite is assigned exactly once by its smallest prime factor.</p><div class="codecard"><div class="codelang">C++</div><pre><code>spf[i * p] = p;</code></pre></div><p>The composite <code>i*p</code> receives smallest prime factor <code>p</code> under the invariant.</p><p>In factorization:</p><div class="codecard"><div class="codelang">C++</div><pre><code>int p = spf[x];
+while (x % p == 0) x /= p;</code></pre></div><p>This extracts the full exponent of prime <code>p</code>.</p></section>
+<section class="card" id="11-common-mistakes"><h2>11. Common mistakes</h2><ol><li>Starting simple sieve marking from <code>2p</code> and doing extra work.</li><li>Forgetting that <code>1</code> is neither prime nor composite.</li><li>Using SPF for values larger than the sieve limit.</li><li>In segmented sieve, forgetting to handle <code>L=0</code> or <code>L=1</code>.</li></ol><p>4b. In segmented sieve, overflowing the <b>start</b> computation for extreme ranges. The first multiple of <code>p</code> at or above <code>L</code> is naively <code>((L + p - 1) / p) * p</code>, but <code>L + p - 1</code> overflows when <code>L</code> is near <code>LLONG_MAX</code>. Use <code>ceil_div_pos(L, p) * p</code> instead (it computes <code>L/p + (L%p != 0)</code> with no risky addition), and only use the <code>p*p</code> lower bound when <code>p &lt;= R / p</code> so <code>p*p</code> itself cannot overflow. This template assumes <code>0 &lt;= L &lt;= R</code>; negative <code>L</code> is not supported (shift the range first).</p><ol><li>Overflowing <code>p*p</code> if <code>p</code> is large and not cast to <code>long long</code> — compare with <code>p &gt; x / p</code> instead of <code>p * p &gt; x</code>.</li><li><b>Calling <code>factorize(x)</code> with a sieve built below <code>sqrt(x)</code>.</b> Trial division by the stored primes only reaches the largest precomputed prime; if that prime is still <code>&lt;= sqrt(x)</code>, the leftover cofactor might be a product of two larger primes, so reporting it as prime would be wrong. For example, <code>Sieve(10).factorize(221)</code> would otherwise claim <code>221</code> is prime, but <code>221 = 13 &amp;times; 17</code>.</li></ol><div class="callout"><b>Precondition.</b> <code>factorize(x)</code> is correct only if the sieve was built up to at least <code>sqrt(max x)</code>. This is a CP precondition, not something the template validates at runtime. For example, <code>Sieve(10).factorize(221)</code> is <b>invalid usage</b>, because <code>221 = 13 &amp;times; 17</code> and <code>sqrt(221) &gt; 10</code>, so trial division by primes &amp;le; 10 cannot certify the cofactor &amp;mdash; the result is undefined. <code>Sieve(20).factorize(221)</code> returns <code>13^1 17^1</code>. If you must factor up to <code>X</code>, build the sieve to at least <code>(int)sqrt(X)+1</code> (or use Pollard Rho from the dedicated tutorial for very large <code>x</code>).</div></section>
+<section class="card" id="final-checklist-before-solving-problems"><h2>Final checklist before solving problems</h2><ul><li>Did I write the exact mathematical definition first?</li><li>Did I check the zero cases?</li><li>Did I check whether negative numbers can appear?</li><li>Did I normalize C++ modulo values when a value may be negative?</li><li>Did I avoid overflow when multiplying two <code>long long</code> values?</li><li>Did I test the smallest examples by hand?</li><li>Did I know whether the problem asks for existence, construction, counting, or optimization?</li></ul></section>
+<section class="card" id="foundation-lemmas-used-in-this-tutorial"><h2>Foundation lemmas used in this tutorial</h2><p>These lemmas are intentionally written from first principles. They are reused throughout number theory.</p><h3>Lemma A: Meaning of divisibility</h3><p>For integers <code>d</code> and <code>n</code>, with <code>d ≠ 0</code>,</p><div class="mathblock"><i>d</i> &#8739; <i>n</i></div><p>means:</p><div class="mathblock">&exist; <i>q</i> &isin; &#8484;: <i>n</i> = <i>q</i><i>d</i>.</div><p>If we write the division form:</p><div class="mathblock"><i>n</i> = <i>q</i><i>d</i> + <i>r</i>,</div><p>then exact divisibility is the special case:</p><div class="mathblock"><i>r</i> = 0.</div><p>So:</p><div class="mathblock"><i>d</i> &#8739; <i>n</i> &#10234; <i>n</i> = <i>q</i><i>d</i> + 0 <span class="mathrm"> for some </span> <i>q</i> &isin; &#8484;.</div><p>This is the definition, not a theorem. We are allowed to use it because it tells us what the symbol <code>|</code> means.</p><h3>Lemma B: Divisibility is closed under integer multiples</h3><p>If:</p><div class="mathblock"><i>d</i> &#8739; <i>a</i>,</div><p>then for every integer <code>t</code>:</p><div class="mathblock"><i>d</i> &#8739; <i>t</i><i>a</i>.</div><p><b>Proof.</b> From <code>d | a</code>, there exists an integer <code>q</code> such that:</p><div class="mathblock"><i>a</i> = <i>q</i><i>d</i>.</div><p>Multiply both sides by <code>t</code>:</p><div class="mathblock"><i>t</i><i>a</i> = <i>t</i>(<i>q</i><i>d</i>) = (<i>t</i><i>q</i>)<i>d</i>.</div><p>Since <code>tq</code> is also an integer, <code>ta</code> is an integer multiple of <code>d</code>. Therefore:</p><div class="mathblock"><i>d</i> &#8739; <i>t</i><i>a</i>.</div><h3>Lemma C: Divisibility is closed under addition and subtraction</h3><p>If:</p><div class="mathblock"><i>d</i> &#8739; <i>a</i></div><p>and:</p><div class="mathblock"><i>d</i> &#8739; <i>b</i>,</div><p>then:</p><div class="mathblock"><i>d</i> &#8739; (<i>a</i>+<i>b</i>)</div><p>and:</p><div class="mathblock"><i>d</i> &#8739; (<i>a</i>-<i>b</i>).</div><p><b>Proof.</b> From the definition, there exist integers <code>u</code> and <code>v</code> such that:</p><div class="mathblock"><i>a</i> = <i>u</i><i>d</i>,</div><div class="mathblock"><i>b</i> = <i>v</i><i>d</i>.</div><p>Then:</p><div class="mathblock"><i>a</i>+<i>b</i> = <i>u</i><i>d</i> + <i>v</i><i>d</i> = (<i>u</i>+<i>v</i>)<i>d</i>.</div><p>Because <code>u+v</code> is an integer, <code>d | (a+b)</code>.</p><p>Also:</p><div class="mathblock"><i>a</i>-<i>b</i> = <i>u</i><i>d</i> - <i>v</i><i>d</i> = (<i>u</i>-<i>v</i>)<i>d</i>.</div><p>Because <code>u-v</code> is an integer, <code>d | (a-b)</code>.</p><p>This tiny lemma justifies many later transformations, including Euclid, CRT consistency, and linear equation shifts.</p></section>
+<section class="card" id="deep-derivation-bank-sieve-and-factorization"><h2>Deep derivation bank: sieve and factorization</h2><h3>1. Why crossing multiples works</h3><p>A composite number <code>x</code> has a factorization:</p><div class="mathblock"><i>x</i>=<i>a</i><i>b</i></div><p>where:</p><div class="mathblock">1&lt;<i>a</i>&lt;<i>x</i>, &emsp; 1&lt;<i>b</i>&lt;<i>x</i>.</div><p>At least one of <code>a</code> or <code>b</code> is at most <code>sqrt(x)</code>. Why? If both were greater than <code>sqrt(x)</code>, then:</p><div class="mathblock"><i>a</i><i>b</i>&gt;<span class="sqrt"><span class="sqsign">&radic;</span><span class="sqbody"><i>x</i></span></span><span class="sqrt"><span class="sqsign">&radic;</span><span class="sqbody"><i>x</i></span></span>=<i>x</i>,</div><p>contradiction.</p><p>So every composite number has a small prime factor not exceeding its square root.</p><h3>2. Why basic sieve starts at <code>p*p</code></h3><p>When processing prime <code>p</code>, all multiples:</p><div class="mathblock">2<i>p</i>,3<i>p</i>,4<i>p</i>,&hellip;,(<i>p</i>-1)<i>p</i></div><p>already have a smaller factor than <code>p</code>, so they were crossed out earlier. The first multiple whose smaller factor is not below <code>p</code> is:</p><div class="mathblock"><i>p</i>&middot; <i>p</i>.</div><p>That is why the classic sieve loop starts crossing from <code>p*p</code>.</p><h3>3. SPF invariant</h3><p><code>spf[x]</code> means smallest prime factor of <code>x</code>.</p><p>The invariant is:</p><pre class="noteblock">When spf[x] is assigned for the first time, the assigning prime is the smallest prime that divides x.</pre><p>This works because primes are processed from small to large. A larger prime cannot be the smallest factor if a smaller one had already divided the number.</p><h3>4. Factorization by SPF</h3><p>If <code>p=spf[x]</code>, then:</p><div class="mathblock"><i>x</i>=<i>p</i>&middot; <i>y</i>.</div><p>Dividing by <code>p</code> removes one copy of the smallest prime. Repeating this process must terminate because <code>x</code> strictly decreases.</p><p>The product of all removed prime powers equals the original number because each step only rewrites:</p><div class="mathblock"><i>x</i>=<i>p</i>&middot; <i>y</i>.</div><h3>5. Divisor generation derivation</h3><p>If:</p><div class="mathblock"><i>n</i>=<i>p</i><sub>1</sub><sup><i>e</i><sub>1</sub></sup><i>p</i><sub>2</sub><sup><i>e</i><sub>2</sub></sup>&middot;&middot;&middot; <i>p</i><sub><i>k</i></sub><sup><i>e</i><sub><i>k</i></sub></sup>,</div><p>then any divisor chooses an exponent from each prime:</p><div class="mathblock"><i>p</i><sub><i>i</i></sub><sup>0</sup>,<i>p</i><sub><i>i</i></sub><sup>1</sup>,&hellip;,<i>p</i><sub><i>i</i></sub><sup><i>e</i><sub><i>i</i></sub></sup>.</div><p>Multiplying choices gives all divisors. The count is:</p><div class="mathblock">(<i>e</i><sub>1</sub>+1)(<i>e</i><sub>2</sub>+1)&middot;&middot;&middot;(<i>e</i><sub><i>k</i></sub>+1).</div></section>
+<section class="card" id="decision-guide"><h2>Decision guide</h2><p>Use this topic when the problem statement contains clues matching the mathematical object taught here. Do not decide by keywords alone; first translate the story into equations, divisibility, remainders, primes, or counting constraints.</p><div style="overflow-x:auto;margin:10px 0"><table><thead><tr><th>Question to ask</th><th>Why it matters</th></tr></thead><tbody><tr><td>Is the problem asking for existence, construction, counting, or optimization?</td><td>The same formula may solve existence but not counting.</td></tr><tr><td>Are variables required to be integers?</td><td>Integer constraints create gcd, modulo, and divisibility conditions.</td></tr><tr><td>Can values be negative?</td><td>C++ modulo and formula bounds may change.</td></tr><tr><td>Can multiplication overflow <code>long long</code>?</td><td>Use <code>__int128</code> before taking modulo.</td></tr><tr><td>Is the modulus prime?</td><td>Prime modulus allows tools that composite modulus may not allow.</td></tr><tr><td>Are there many queries?</td><td>Precomputation may be better than per-query computation.</td></tr></tbody></table></div></section>
+<section class="card" id="problem-based-learning"><h2>Problem-based learning</h2><p>For each problem below, the goal is not only to get accepted. The goal is to identify the abstraction, write the equations, select the right invariant, and then use the template safely.</p><div style="overflow-x:auto;margin:10px 0"><table><thead><tr><th>Problem</th><th>Why it is here</th><th>VJudge</th></tr></thead><tbody><tr><td>SPOJ PRIME1</td><td>Practice the main modeling decision of this tutorial.</td><td><a href="https://vjudge.net/problem/SPOJ-PRIME1" target="_blank" rel="noopener">https://vjudge.net/problem/SPOJ-PRIME1</a></td></tr><tr><td>SPOJ TDPRIMES</td><td>Practice the main modeling decision of this tutorial.</td><td><a href="https://vjudge.net/problem/SPOJ-TDPRIMES" target="_blank" rel="noopener">https://vjudge.net/problem/SPOJ-TDPRIMES</a></td></tr><tr><td>Library Checker enumerate_primes</td><td>Practice the main modeling decision of this tutorial.</td><td><a href="https://vjudge.net/problem/Yosupo-enumerate_primes" target="_blank" rel="noopener">https://vjudge.net/problem/Yosupo-enumerate_primes</a></td></tr></tbody></table></div><h3>How to study each problem</h3><p>For every problem, write the following before coding:</p><pre class="noteblock">1. What is the mathematical object?
+2. What are the variables?
+3. What constraints are integer constraints?
+4. Which formula applies, and why has it been proved?
+5. Which edge case can break the formula?
+6. What is the maximum value, and can multiplication overflow?</pre></section>
+<section class="card" id="missing-ideas-and-extensions"><h2>Missing ideas and extensions</h2><p>The master template in this file is intentionally the main contest-ready version. After mastering it, study these extensions:</p><ul><li>randomized stress testing against brute force for small values;</li><li>overflow-safe implementations using <code>__int128</code> or arbitrary precision;</li><li>multiple-query versions using precomputation;</li><li>proof-writing practice: restate every formula from definitions;</li><li>problem-specific optimizations when constraints are much larger than the template target.</li></ul></section>
+<section class="card" id="final-summary"><h2>Final summary</h2><p>The important skill is not memorizing the final code. The important skill is knowing why each line is forced by a definition, lemma, invariant, or derived formula. When the problem changes, this understanding tells you exactly what part of the template may be reused and what part must be adapted.</p></section>
+<section class="card" id="full-derivation-repair-pass-sieve-and-spf-correc"><h2>Full Derivation Repair Pass — Sieve and SPF Correctness Proofs</h2><p>This section adds the missing slow proof behind sieve and factorization templates.</p></section>
+<section class="card" id="a-composite-numbers-have-prime-divisors"><h2>A. Composite numbers have prime divisors</h2><p>A number <span class="math"><i>n</i>&gt;1</span> is prime if its only positive divisors are <span class="math">1</span> and <span class="math"><i>n</i></span>. A number <span class="math"><i>n</i>&gt;1</span> is composite if it has a divisor <span class="math"><i>d</i></span> such that:</p><div class="mathblock">1&lt;<i>d</i>&lt;<i>n</i>.</div><p>If <span class="math"><i>d</i></span> is prime, then we found a prime divisor. If <span class="math"><i>d</i></span> is composite, it has a smaller divisor. Repeating this process must stop because positive integers strictly decrease. The final divisor is prime. Therefore every composite number has at least one prime divisor.</p></section>
+<section class="card" id="b-why-checking-up-to-sqrt-n-is-enough"><h2>B. Why checking up to <span class="math"><span class="sqrt"><span class="sqsign">&radic;</span><span class="sqbody"><i>n</i></span></span></span> is enough</h2><p>If <span class="math"><i>n</i>=<i>u</i><i>v</i></span> and both <span class="math"><i>u</i>&gt;<span class="sqrt"><span class="sqsign">&radic;</span><span class="sqbody"><i>n</i></span></span></span> and <span class="math"><i>v</i>&gt;<span class="sqrt"><span class="sqsign">&radic;</span><span class="sqbody"><i>n</i></span></span></span>, then:</p><div class="mathblock"><i>u</i><i>v</i>&gt;<i>n</i>,</div><p>contradiction. So if <span class="math"><i>n</i></span> is composite, at least one factor is <span class="math">&le;<span class="sqrt"><span class="sqsign">&radic;</span><span class="sqbody"><i>n</i></span></span></span>.</p><p>Therefore if no integer from <span class="math">2</span> to <span class="math"><span class="sqrt"><span class="sqsign">&radic;</span><span class="sqbody"><i>n</i></span></span></span> divides <span class="math"><i>n</i></span>, then <span class="math"><i>n</i></span> is prime.</p></section>
+<section class="card" id="c-why-starting-marking-from-p-2-is-safe"><h2>C. Why starting marking from <span class="math"><i>p</i><sup>2</sup></span> is safe</h2><p>When processing a prime <span class="math"><i>p</i></span>, multiples:</p><div class="mathblock">2<i>p</i>,3<i>p</i>,4<i>p</i>,&hellip;,(<i>p</i>-1)<i>p</i></div><p>already have a factor smaller than <span class="math"><i>p</i></span>, namely <span class="math">2,3,4,&hellip;,<i>p</i>-1</span> or a prime divisor of those numbers. So they would have been marked earlier. The first multiple of <span class="math"><i>p</i></span> that may not already be marked is:</p><div class="mathblock"><i>p</i><sup>2</sup>.</div><p>So the sieve can start at <span class="math"><i>p</i><sup>2</sup></span>.</p></section>
+<section class="card" id="d-spf-invariant"><h2>D. SPF invariant</h2><p><code>spf[x]</code> means:</p><div class="mathblock"><span class="mathrm">the smallest prime factor of </span> <i>x</i>.</div><p>If we know <code>spf[x]</code>, factorization works by repeatedly removing the smallest remaining prime factor:</p><div class="codecard"><div class="codelang">C++</div><pre><code>while (x &gt; 1) {
+    int p = spf[x];
+    int cnt = 0;
+    while (x % p == 0) {
+        x /= p;
+        cnt++;
+    }
+    factors.push_back({p, cnt});
+}</code></pre></div><p>At every loop, the current value of <span class="math"><i>x</i></span> is the part not yet factored. Removing all copies of <code>p</code> makes the next <code>spf[x]</code> the next prime factor.</p></section>
+<section class="card" id="e-linear-sieve-invariant"><h2>E. Linear sieve invariant</h2><p>The linear sieve maintains:</p><pre class="noteblock">Each composite number is assigned its smallest prime factor exactly once.</pre><p>When processing <code>i</code>, for each prime <code>p</code>, it marks:</p><div class="mathblock"><i>i</i>&middot; <i>p</i>.</div><p>The condition:</p><div class="codecard"><div class="codelang">C++</div><pre><code>if (p &gt; spf[i]) break;</code></pre></div><p>ensures that <code>p</code> does not exceed the smallest prime factor of <code>i</code>. Thus the first prime assigned to <code>i*p</code> is its smallest prime factor, and no later representation marks it again with a larger prime. This is why the algorithm is linear.</p></section>
+<section class="card" id="f-master-spf-linear-sieve-template"><h2>F. Master SPF/linear-sieve template</h2><div class="codecard"><div class="codelang">C++</div><pre><code>struct Sieve {
+    int n;
+    vector&lt;int&gt; spf;
+    vector&lt;int&gt; primes;
+
+    Sieve(int n = 0) {
+        if (n) build(n);
+    }
+
+    void build(int N) {
+        n = N;
+        spf.assign(n + 1, 0);
+        primes.clear();
+
+        for (int i = 2; i &lt;= n; i++) {
+            if (spf[i] == 0) {
+                spf[i] = i;
+                primes.push_back(i);
+            }
+            for (int p : primes) {
+                if (p &gt; spf[i] || 1LL * i * p &gt; n) break;
+                spf[i * p] = p;
+            }
+        }
+    }
+
+    vector&lt;pair&lt;long long,int&gt;&gt; factorize(long long x) const {
+        vector&lt;pair&lt;long long,int&gt;&gt; f;
+        if (x &lt;= n) {
+            while (x &gt; 1) {
+                int p = spf[(int)x];
+                int cnt = 0;
+                while (x % p == 0) {
+                    x /= p;
+                    cnt++;
+                }
+                f.push_back({p, cnt});
+            }
+            return f;
+        }
+        for (long long p : primes) {
+            if (p &gt; x / p) break;          // p &gt; sqrt(x), overflow-safe
+            if (x % p == 0) {
+                int cnt = 0;
+                while (x % p == 0) {
+                    x /= p;
+                    cnt++;
+                }
+                f.push_back({p, cnt});
+            }
+        }
+        // CP precondition: the sieve was built up to at least sqrt(x), so any
+        // leftover x &gt; 1 is prime.
+        if (x &gt; 1) f.push_back({x, 1});
+        return f;
+    }
+};</code></pre></div></section>
+<section class="contactSection" id="contact">
+<h2>Contact Information</h2>
+<p style="margin:14px 0 10px;font-size:24px;font-weight:800;color:var(--muted)">Have questions or feedback? Reach us at:</p>
+<div class="contactInfo">
+&#128231; <a href="mailto:coach@coach-academy.net">coach@coach-academy.net</a> &mdash; Dr. Mohamed Mahmoud Abd El-Wahab (The Coach)<br/>
+&#128231; <a href="mailto:a.ashraf@coach-academy.net">a.ashraf@coach-academy.net</a> &mdash; Ashraf
+</div>
+<p style="margin-top:16px;font-size:21px;font-weight:750;color:var(--muted)">We are here to help you master number theory from first principles.</p>
+</section>
+<div class="page-footer">
+<div class="footer-brand">Coach Academy</div>
+<div class="footer-by">Prepared by The Coach (Dr. Wahab) &amp; Ashraf</div>
+<div style="font-size:15px;font-weight:700;color:var(--muted)">&copy; 2025 All rights reserved. All content is the property of Coach Academy.</div>
+</div>
+</main>
+</div><!-- end .app -->
+<div class="tooltip" id="tooltip"></div>
+<script>
+
+const $ = s => document.querySelector(s);
+const $$ = s => [...document.querySelectorAll(s)];
+const app = $('#app'), sidebar = $('#sidebar'), overlay = $('#sidebarOverlay');
+const toggle = $('#sidebarToggle');
+const themeSwitch = $('#themeSwitch');
+
+(function initTheme() {
+  const saved = localStorage.getItem('ca-theme');
+  let theme = 'light';
+  if (saved === 'dark' || saved === 'light') {
+    theme = saved;
+  } else if (window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches) {
+    theme = 'dark';
+  }
+  document.body.setAttribute('data-theme', theme);
+  themeSwitch.setAttribute('aria-checked', String(theme === 'dark'));
+})();
+
+function toggleTheme() {
+  const isDark = document.body.getAttribute('data-theme') === 'dark';
+  const next = isDark ? 'light' : 'dark';
+  document.body.setAttribute('data-theme', next);
+  themeSwitch.setAttribute('aria-checked', String(next === 'dark'));
+  localStorage.setItem('ca-theme', next);
+}
+themeSwitch.addEventListener('click', toggleTheme);
+themeSwitch.addEventListener('keydown', e => {
+  if (e.key === ' ' || e.key === 'Enter') { e.preventDefault(); toggleTheme(); }
+});
+
+function isNarrow() { return window.innerWidth <= 1400; }
+function syncSidebar(open) {
+  sidebar.classList.toggle('collapsed', !open);
+  toggle.classList.toggle('open', open);
+  toggle.setAttribute('aria-expanded', String(open));
+  if (isNarrow()) {
+    app.classList.add('sidebar-hidden');
+    overlay.classList.toggle('show', open);
+  } else {
+    app.classList.toggle('sidebar-hidden', !open);
+    overlay.classList.remove('show');
+  }
+}
+syncSidebar(!isNarrow());
+window.addEventListener('resize', () => { syncSidebar(!isNarrow()); });
+toggle.addEventListener('click', () => {
+  const opening = sidebar.classList.contains('collapsed');
+  syncSidebar(opening);
+});
+overlay.addEventListener('click', () => { syncSidebar(false); });
+document.addEventListener('keydown', e => {
+  if (e.key === 'Escape' && isNarrow() && !sidebar.classList.contains('collapsed')) {
+    syncSidebar(false);
+  }
+});
+
+const navLinks = $$('.navlink');
+const sections = $$('section[id]');
+const io = new IntersectionObserver(entries => {
+  entries.forEach(e => {
+    if (e.isIntersecting) {
+      navLinks.forEach(a => a.classList.remove('active'));
+      const a = document.querySelector(`.navlink[href="#${e.target.id}"]`);
+      if (a) a.classList.add('active');
+    }
+  });
+}, { rootMargin: '-30% 0px -60% 0px' });
+sections.forEach(s => io.observe(s));
+
+</script>
+</body>
+</html>

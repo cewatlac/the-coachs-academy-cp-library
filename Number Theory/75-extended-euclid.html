@@ -1,0 +1,470 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8"/>
+<meta content="width=device-width,initial-scale=1" name="viewport"/>
+<title>Coach Academy — 03 — Extended Euclid and Bezout Coefficients</title>
+<style>
+:root{
+  --bg:#f7f8fb; --panel:#ffffff; --panel2:#f1f4ff;
+  --text:#0b1220; --muted:#334155; --border:#d6d9e6;
+  --accent:#1e40af; --accent2:#2563eb;
+  --good:#0f766e; --warn:#b45309; --bad:#b91c1c;
+  --codebg:#0b1220; --codetext:#e5e7eb;
+  --shadow:0 12px 30px rgba(2,6,23,.12);
+  --chip:#e8edff; --link:#1d4ed8;
+  --focus:0 0 0 6px rgba(37,99,235,.22);
+  --fs-base:26px; --fs-sm:22px;
+  --fs-h1:54px; --fs-h2:38px; --fs-h3:30px;
+  --radius:18px;
+  --hl-node:rgba(37,99,235,.30);
+  --hl-edge:rgba(180,83,9,.30);
+  --hl-cell:rgba(15,118,110,.30);
+  --hl-path:rgba(234,179,8,.40);
+  --unvisit:#e2e8f0; --current:#fbbf24; --visited:#34d399; --stale:#f87171;
+}
+[data-theme="dark"]{
+  --bg:#070a12; --panel:#0c1220; --panel2:#0b162f;
+  --text:#f1f5ff; --muted:#cbd5ff; --border:#24304c;
+  --accent:#7aa2ff; --accent2:#4f8cff;
+  --good:#34d399; --warn:#fbbf24; --bad:#fb7185;
+  --codebg:#050812; --codetext:#e5e7eb;
+  --shadow:0 18px 40px rgba(0,0,0,.5);
+  --chip:#0f2347; --link:#93c5fd;
+  --unvisit:#1e293b; --current:#d97706; --visited:#059669; --stale:#dc2626;
+}
+*{box-sizing:border-box} html,body{height:100%}
+body{margin:0;font-family:system-ui,-apple-system,Segoe UI,Roboto,Arial,sans-serif;font-size:var(--fs-base);line-height:1.35;background:var(--bg);color:var(--text);}
+a{color:var(--link);text-decoration:none} a:hover{text-decoration:underline}
+.app{display:grid;grid-template-columns:420px 1fr;height:100vh;}
+.sidebar{background:linear-gradient(180deg,var(--panel2),var(--panel));border-right:3px solid var(--border);padding:22px 18px;overflow:auto;transition:transform .45s cubic-bezier(.4,0,.2,1),opacity .35s ease;z-index:150;}
+.content{overflow:auto;padding:26px 30px 90px;}
+.brand{display:flex;align-items:center;gap:14px;padding:10px 10px 18px;border-bottom:3px solid var(--border);position:sticky;top:0;background:linear-gradient(180deg,var(--panel2),var(--panel));z-index:5;}
+.logoBox{width:72px;height:72px;border-radius:18px;background:linear-gradient(135deg,#0B2D72,#1e40af);box-shadow:var(--shadow);border:2px solid rgba(255,255,255,.18);display:flex;align-items:center;justify-content:center;color:white;font-weight:900;font-size:36px;flex:0 0 auto;user-select:none;}
+.brandTitle{display:flex;flex-direction:column;gap:4px;min-width:0;}
+.brandTitle .t1{font-weight:900;font-size:30px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+.brandTitle .t2{font-size:var(--fs-sm);color:var(--muted);font-weight:700;}
+.by-line{font-size:15px;font-weight:800;color:var(--muted);margin-top:2px;letter-spacing:.03em;}
+.nav{padding:14px 6px 0;}
+.nav .groupTitle{font-weight:900;color:var(--muted);margin:16px 8px 10px;text-transform:uppercase;letter-spacing:.06em;font-size:18px;}
+.nav a{display:block;padding:12px 14px;border-radius:14px;border:2px solid transparent;font-weight:800;color:var(--text);margin:6px 6px;background:rgba(0,0,0,0);}
+.nav a small{display:block;font-weight:700;color:var(--muted);font-size:18px;margin-top:2px;}
+.nav a.active,.nav a:hover{border-color:rgba(37,99,235,.35);background:rgba(37,99,235,.10);box-shadow:0 8px 18px rgba(37,99,235,.12);}
+.sub{margin-left:18px;border-left:3px dashed rgba(37,99,235,.35);padding-left:8px;}
+.sub a{font-weight:800;font-size:22px;padding:10px 12px;}
+.topbar{display:flex;align-items:center;justify-content:space-between;gap:18px;flex-wrap:wrap;margin-bottom:18px;}
+h1{margin:4px 0 0;font-size:var(--fs-h1);letter-spacing:-.02em;line-height:1.05;}
+.subtitle{color:var(--muted);font-weight:750;font-size:24px;margin-top:8px;max-width:1200px;}
+.btnRow{display:flex;align-items:center;gap:12px;flex-wrap:wrap;}
+.btn{border:3px solid var(--border);background:var(--panel);color:var(--text);padding:14px 18px;border-radius:16px;font-weight:900;cursor:pointer;font-size:22px;box-shadow:0 10px 22px rgba(2,6,23,.08);user-select:none;}
+.btn:hover{transform:translateY(-1px)} .btn:active{transform:translateY(0)}
+.btn.primary{background:linear-gradient(180deg,var(--accent2),var(--accent));color:white;border-color:rgba(255,255,255,.18);}
+.pill{display:inline-flex;align-items:center;gap:10px;border:3px solid var(--border);background:var(--panel);padding:10px 14px;border-radius:999px;font-weight:900;font-size:20px;}
+.switch{width:72px;height:40px;border-radius:999px;border:3px solid var(--border);background:var(--panel2);position:relative;cursor:pointer;flex:0 0 auto;}
+.switch::after{content:"";position:absolute;top:4px;left:4px;width:28px;height:28px;border-radius:50%;background:linear-gradient(180deg,var(--accent2),var(--accent));transition:all .2s ease;box-shadow:0 10px 22px rgba(37,99,235,.22);}
+[data-theme="dark"] .switch::after{left:36px;}
+.card{background:var(--panel);border:3px solid var(--border);border-radius:var(--radius);padding:18px 18px 16px;box-shadow:var(--shadow);margin:18px 0;}
+.card h2{margin:0 0 10px;font-size:var(--fs-h2);letter-spacing:-.02em;}
+.card h3{margin:18px 0 10px;font-size:var(--fs-h3);letter-spacing:-.01em;}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:18px;}
+.grid3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:18px;}
+@media(max-width:1400px){.app{grid-template-columns:1fr}.grid2,.grid3{grid-template-columns:1fr}}
+.note{color:var(--muted);font-weight:750;font-size:22px;}
+.chips{display:flex;flex-wrap:wrap;gap:10px;margin:10px 0 0;}
+.chip{background:var(--chip);border:2px solid rgba(37,99,235,.18);padding:8px 12px;border-radius:999px;font-weight:900;font-size:18px;}
+.chip.good{background:rgba(15,118,110,.12);border-color:rgba(15,118,110,.30);color:var(--good);}
+.chip.warn{background:rgba(180,83,9,.12);border-color:rgba(180,83,9,.30);color:var(--warn);}
+.chip.bad{background:rgba(185,28,28,.12);border-color:rgba(185,28,28,.30);color:var(--bad);}
+details{border-radius:var(--radius);border:3px solid var(--border);background:var(--panel);box-shadow:var(--shadow);margin:18px 0;overflow:hidden;}
+summary{list-style:none;cursor:pointer;padding:16px 18px;font-weight:950;font-size:30px;display:flex;align-items:center;justify-content:space-between;gap:16px;background:linear-gradient(180deg,rgba(37,99,235,.10),rgba(37,99,235,.02));}
+summary::-webkit-details-marker{display:none}
+summary .rightHint{font-size:20px;color:var(--muted);font-weight:850;}
+.detailsBody{padding:16px 18px 18px;}
+pre{margin:12px 0 0;background:var(--codebg);color:var(--codetext);border-radius:18px;padding:16px;overflow:auto;border:2px solid rgba(255,255,255,.10);font-size:20px;line-height:1.45;}
+pre.ascii{background:var(--panel2);color:var(--text);border:2px solid var(--border);font-weight:700;}
+.asciidiagram{background:var(--panel2);border:2px solid var(--border);border-radius:14px;padding:10px 12px;margin:12px 0;overflow-x:auto;}
+svg.asciisvg{display:block}
+code{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace}
+.diagramWrap{border-radius:18px;border:3px solid var(--border);background:linear-gradient(180deg,rgba(37,99,235,.06),rgba(0,0,0,0));padding:14px;}
+.diagramHeader{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-bottom:10px;}
+.diagramTitle{font-weight:950;font-size:26px;}
+.diagramTools{display:flex;gap:10px;flex-wrap:wrap;}
+.miniBtn{border:3px solid var(--border);background:var(--panel);color:var(--text);padding:10px 14px;border-radius:14px;font-weight:950;cursor:pointer;font-size:20px;user-select:none;}
+.miniBtn.active{background:linear-gradient(180deg,var(--accent2),var(--accent));color:white;border-color:rgba(255,255,255,.18);}
+svg.graphsvg{width:100%;height:470px;border-radius:16px;background:rgba(0,0,0,0);}
+.dsBox{background:var(--panel2);border:3px solid var(--border);border-radius:16px;padding:18px;font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:20px;font-weight:700;overflow-x:auto;}
+table{width:100%;border-collapse:separate;border-spacing:0;overflow:hidden;border-radius:18px;border:3px solid var(--border);margin-top:10px;font-weight:850;font-size:22px;}
+th,td{padding:12px 12px;border-bottom:2px solid var(--border);vertical-align:top;}
+th{background:rgba(37,99,235,.10);font-weight:950;}
+tr:last-child td{border-bottom:none}
+section{scroll-margin-top:16px}
+.tooltip{position:fixed;pointer-events:none;background:var(--panel);border:3px solid var(--border);border-radius:14px;padding:10px 12px;font-weight:900;font-size:20px;box-shadow:var(--shadow);transform:translate(12px,12px);opacity:0;transition:opacity .08s ease;z-index:50;max-width:520px;}
+.tooltip.show{opacity:1}
+.sidebar-toggle{position:fixed;top:18px;left:18px;z-index:200;width:48px;height:48px;border-radius:12px;border:2.5px solid var(--border);background:var(--panel);color:var(--text);display:flex;align-items:center;justify-content:center;cursor:pointer;box-shadow:0 4px 16px rgba(0,0,0,.12);transition:all .35s cubic-bezier(.4,0,.2,1);user-select:none;padding:0;}
+.sidebar-toggle:hover{background:linear-gradient(135deg,var(--accent2),var(--accent));color:white;border-color:rgba(255,255,255,.2);box-shadow:0 6px 24px rgba(37,99,235,.3);transform:scale(1.06);}
+.burger-icon{width:22px;height:16px;position:relative;display:flex;flex-direction:column;justify-content:space-between;}
+.burger-icon span{display:block;height:2.5px;width:100%;background:currentColor;border-radius:2px;transition:all .35s cubic-bezier(.4,0,.2,1);transform-origin:center;}
+.sidebar-toggle.open .burger-icon span:nth-child(1){transform:translateY(6.75px) rotate(45deg);}
+.sidebar-toggle.open .burger-icon span:nth-child(2){opacity:0;transform:scaleX(0);}
+.sidebar-toggle.open .burger-icon span:nth-child(3){transform:translateY(-6.75px) rotate(-45deg);}
+.sidebar.collapsed{transform:translateX(-100%);opacity:0;pointer-events:none;}
+.sidebar-overlay{position:fixed;inset:0;z-index:140;background:rgba(0,0,0,.35);backdrop-filter:blur(3px);opacity:0;pointer-events:none;transition:opacity .35s ease;}
+.sidebar-overlay.show{opacity:1;pointer-events:auto;}
+.app.sidebar-hidden{grid-template-columns:1fr !important;}
+.app.sidebar-hidden .sidebar{position:fixed;top:0;left:0;bottom:0;width:420px;border-right:3px solid var(--border);}
+.app.sidebar-hidden .sidebar:not(.collapsed){transform:translateX(0);opacity:1;pointer-events:auto;box-shadow:20px 0 60px rgba(0,0,0,.35);}
+.app.sidebar-hidden .content{padding-top:80px;}
+.statusPanel{border:3px solid var(--border);border-radius:16px;padding:14px 16px;background:linear-gradient(180deg,rgba(37,99,235,.06),rgba(0,0,0,0));font-weight:850;}
+.legend{display:flex;gap:14px;flex-wrap:wrap;margin-top:10px;font-weight:900;font-size:20px;color:var(--muted);}
+.legend span{display:inline-flex;align-items:center;gap:8px;background:rgba(2,6,23,.04);padding:8px 12px;border-radius:999px;border:2px solid rgba(2,6,23,.08);}
+.swatch{width:16px;height:16px;border-radius:50%;display:inline-block;border:2px solid rgba(0,0,0,.12);}
+.nodeLabel{font-weight:950;font-size:24px;pointer-events:none;}
+.edgeLabel{font-weight:900;font-size:20px;pointer-events:none;}
+.page-footer{margin-top:40px;padding:24px 20px;border-top:3px solid var(--border);text-align:center;}
+.footer-brand{font-weight:950;font-size:22px;color:var(--accent2);margin-bottom:4px;}
+.footer-by{font-weight:800;font-size:17px;color:var(--muted);margin-bottom:8px;}
+.tag{display:inline-block;background:linear-gradient(135deg,var(--accent2),var(--accent));color:white;border-radius:10px;padding:4px 12px;font-size:18px;font-weight:950;margin-right:10px;}
+.sidebar-footer{margin-top:20px;padding-top:16px;border-top:3px solid var(--border);text-align:center;}
+.sidebar-footer .sf-text{font-size:14px;font-weight:800;color:var(--muted);line-height:1.4;}
+.callout{border-radius:14px;border:3px solid rgba(37,99,235,.25);background:rgba(37,99,235,.05);padding:14px 18px;margin:12px 0;font-size:22px;}
+.callout.good{border-color:rgba(15,118,110,.30);background:rgba(15,118,110,.06);}
+.callout.warn{border-color:rgba(180,83,9,.30);background:rgba(180,83,9,.06);color:var(--warn);font-weight:800;}
+.callout.bad{border-color:rgba(185,28,28,.30);background:rgba(185,28,28,.06);}
+.contactSection{background:linear-gradient(135deg,rgba(37,99,235,.10),rgba(37,99,235,.03));border:3px solid var(--border);border-radius:var(--radius);padding:24px 28px;margin:30px 0;text-align:center;}
+.contactSection h2{margin:0 0 14px;font-size:34px;}
+.contactSection .contactInfo{font-size:22px;font-weight:800;line-height:1.8;color:var(--text);}
+.contactSection .contactInfo a{color:var(--accent2);font-weight:950;}
+
+.math{font-family:"Latin Modern Math","STIX Two Math","Cambria Math",Georgia,serif;}
+.math i,.mathblock i{font-family:inherit;font-style:italic;}
+.mathblock{font-family:"Latin Modern Math","STIX Two Math","Cambria Math",Georgia,serif;
+  text-align:center;font-size:24px;line-height:1.8;margin:14px 0;padding:8px 10px;color:var(--text);overflow-x:auto;}
+.mathrm{font-style:normal;}
+.frac{display:inline-flex;flex-direction:column;vertical-align:-0.55em;text-align:center;margin:0 .18em;}
+.frac .fnum{display:block;padding:0 .35em;border-bottom:1.6px solid currentColor;line-height:1.3;}
+.frac .fden{display:block;padding:0 .35em;line-height:1.3;}
+.sqrt{display:inline-flex;align-items:flex-start;}
+.sqrt .sqsign{font-size:1.05em;}
+.sqrt .sqbody{border-top:1.6px solid currentColor;padding:0 .18em;margin-top:.12em;}
+.mboxed{display:inline-block;border:2px solid var(--accent2);border-radius:8px;padding:2px 10px;margin:0 .15em;}
+.moverline{border-top:1.5px solid currentColor;}
+.binom{display:inline-flex;align-items:center;}
+.binom .binp{font-size:1.9em;line-height:0.9;}
+.binom .binstack{display:inline-flex;flex-direction:column;text-align:center;padding:0 .15em;}
+.cases{display:inline-flex;align-items:center;vertical-align:middle;}
+.cases .casesbrace{font-size:2.2em;line-height:0.9;margin-right:.15em;}
+.cases .casesrows{display:inline-flex;flex-direction:column;gap:2px;}
+.cases .casesrow{display:flex;gap:1.2em;text-align:left;}
+.mnot{position:relative;display:inline-block;}
+.mnot::after{content:"\2215";position:absolute;left:0;right:0;text-align:center;}
+.math sub,.math sup,.mathblock sub,.mathblock sup{font-size:0.72em;line-height:0;}
+.noteblock{background:var(--panel2);color:var(--text);border:2px dashed var(--border);font-weight:600;}
+.codecard{margin:12px 0;}
+.codecard .codelang{display:inline-block;font-weight:900;font-size:15px;letter-spacing:.05em;color:var(--muted);
+  background:var(--chip);border:2px solid rgba(37,99,235,.18);border-bottom:none;border-radius:10px 10px 0 0;
+  padding:5px 14px;margin:0;text-transform:uppercase;}
+.codecard pre{margin-top:0;border-top-left-radius:0;}
+.card ul,.card ol{font-size:21px;line-height:1.7;margin:10px 0 10px 1.2em;}
+.card li{margin:4px 0;}
+</style>
+</head>
+<body>
+<button aria-label="Toggle sidebar" aria-controls="sidebar" aria-expanded="false" class="sidebar-toggle" id="sidebarToggle" title="Toggle Menu">
+<div class="burger-icon"><span></span><span></span><span></span></div>
+</button>
+<div class="sidebar-overlay" id="sidebarOverlay"></div>
+<div class="app" id="app">
+<aside class="sidebar" id="sidebar">
+<div class="brand">
+<div class="logoBox">&#8484;</div>
+<div class="brandTitle">
+<div class="t1">Coach Academy</div>
+<div class="t2">NT 03 &amp;middot; Extended Euclid</div>
+<div class="by-line">Prepared by The Coach (Dr. Wahab) &amp; Ashraf</div>
+</div>
+</div>
+<nav class="nav" id="nav">
+<div class="groupTitle">Contents</div>
+<a class="navlink" href="#overview">Overview</a>
+<a class="navlink" href="#course-material-contract-for-this-file">Course-material contract for this file</a>
+<a class="navlink" href="#full-tutorial-structure-checklist">Full tutorial structure checklist</a>
+<a class="navlink" href="#how-to-read-this-tutorial">How to read this tutorial</a>
+<a class="navlink" href="#1-divisibility-and-gcd-from-definitions">1. Divisibility and GCD from definitions</a>
+<a class="navlink" href="#2-deriving-the-euclidean-identity-step-by-step">2. Deriving the Euclidean identity step by step</a>
+<a class="navlink" href="#1-why-normal-gcd-is-not-enough">1. Why normal GCD is not enough</a>
+<a class="navlink" href="#2-why-should-such-x-and-y-exist">2. Why should such <code>x</code> and <code>y</code> exist?</a>
+<a class="navlink" href="#3-recursive-derivation-of-the-coefficient-formul">3. Recursive derivation of the coefficient formula</a>
+<a class="navlink" href="#4-base-case-derivation">4. Base case derivation</a>
+<a class="navlink" href="#5-modular-inverse-derivation">5. Modular inverse derivation</a>
+<a class="navlink" href="#6-master-template">6. Master template</a>
+<a class="navlink" href="#7-correctness-proof">7. Correctness proof</a>
+<a class="navlink" href="#8-complexity">8. Complexity</a>
+<a class="navlink" href="#9-practice-problems">9. Practice problems</a>
+<a class="navlink" href="#10-line-by-line-template-explanation">10. Line-by-line template explanation</a>
+<a class="navlink" href="#11-common-mistakes">11. Common mistakes</a>
+<a class="navlink" href="#final-checklist-before-solving-problems">Final checklist before solving problems</a>
+<a class="navlink" href="#foundation-lemmas-used-in-this-tutorial">Foundation lemmas used in this tutorial</a>
+<a class="navlink" href="#deep-derivation-bank-why-extended-euclid-returns">Deep derivation bank: why Extended Euclid returns coeffic...</a>
+<a class="navlink" href="#decision-guide">Decision guide</a>
+<a class="navlink" href="#problem-based-learning">Problem-based learning</a>
+<a class="navlink" href="#missing-ideas-and-extensions">Missing ideas and extensions</a>
+<a class="navlink" href="#final-summary">Final summary</a>
+<a class="navlink" href="#full-derivation-repair-pass-remainder-sequence-d">Full Derivation Repair Pass — Remainder-Sequence Derivati...</a>
+<a class="navlink" href="#a-euclidean-remainder-sequence">A. Euclidean remainder sequence</a>
+<a class="navlink" href="#b-attach-coefficients-to-every-remainder">B. Attach coefficients to every remainder</a>
+<a class="navlink" href="#c-base-rows">C. Base rows</a>
+<a class="navlink" href="#d-derive-the-coefficient-recurrence">D. Derive the coefficient recurrence</a>
+<a class="navlink" href="#e-iterative-extended-gcd-code">E. Iterative Extended GCD code</a>
+<a class="navlink" href="#f-from-the-table-to-the-recursive-version">F. From the table to the recursive version</a>
+<a class="navlink" href="#g-recursive-code">G. Recursive code</a>
+<a class="navlink" href="#h-iterative-versus-recursive-mental-model">H. Iterative versus recursive mental model</a>
+<a class="navlink" href="#contact">Contact<small>Get in touch</small></a>
+</nav>
+<div class="sidebar-footer">
+<div class="sf-text">Coach Academy<br/>Prepared by The Coach (Dr. Wahab) &amp; Ashraf<br/>&copy; 2025 All rights reserved.</div>
+</div>
+</aside>
+<main class="content" id="content">
+<div class="topbar">
+<div>
+<h1>03 — Extended Euclid and Bezout Coefficients</h1>
+<div class="subtitle">B&eacute;zout coefficients from the remainder sequence &mdash; iterative and recursive extended GCD.</div>
+</div>
+<div class="btnRow">
+<div class="pill">Theme <div aria-checked="false" class="switch" id="themeSwitch" role="switch" tabindex="0"></div></div>
+</div>
+</div>
+<section class="card" id="overview"><h2>Overview</h2></section>
+<section class="card" id="course-material-contract-for-this-file"><h2>Course-material contract for this file</h2><p>This Markdown file is a complete learner-facing tutorial. It does not require the reader to open any other source, code archive, or previous note. Every template needed for the topic is embedded directly here.</p><p>The teaching rule used in this file is:</p><pre class="noteblock">Beginner-friendly changes the explanation, not the depth.</pre><p>So this file deliberately includes definitions, derivations, proofs, invariants, edge cases, variants, and implementation subtleties. The explanations are slow because the intended learner may be new to mathematical reasoning, logic, discrete mathematics, and proof-based thinking.</p><h3>The proof pattern used repeatedly</h3><p>For every important formula, read the explanation in this order:</p><pre class="noteblock">definition
+→ plain-language meaning
+→ tiny numerical example
+→ lemma
+→ proof of lemma
+→ derived formula
+→ algorithm consequence
+→ code consequence</pre><p>This is why the tutorial may repeat simple ideas. Repetition is intentional: it trains the reader to justify formulas instead of memorizing them.</p></section>
+<section class="card" id="full-tutorial-structure-checklist"><h2>Full tutorial structure checklist</h2><p>This file is meant to satisfy the following complete tutorial structure:</p><ol><li>Problem Definition</li><li>Intuition</li><li>Visual Mental Model</li><li>Abstraction</li><li>Model Construction</li><li>Key Observations</li><li>Invariants</li><li>Algorithm Explanation</li><li>Proof</li><li>Complexity</li><li>When NOT to use</li><li>Edge-case audit</li><li>Recognition rules</li><li>Comparison</li><li>Pitfalls</li><li>Final summary</li><li>Variants</li><li>Decision guide</li><li>Problem-based learning</li><li>Missing ideas and extensions</li></ol><p>Some headings may be grouped together when the mathematical flow is clearer that way, but all items are covered.</p><div class="callout">This tutorial is written for a learner who is not yet comfortable with mathematical reasoning.
+We will not use formulas as magic. Every important formula is built from definitions, then proved, then connected to code.
+
+All code is embedded directly below. You do not need any external material to understand or use the template.</div></section>
+<section class="card" id="how-to-read-this-tutorial"><h2>How to read this tutorial</h2><p>Whenever a formula appears, read it in this order:</p><ol><li><b>Definition.</b> What does every symbol mean?</li><li><b>Small lemma.</b> What tiny fact are we allowed to use?</li><li><b>Derivation.</b> How do we move from the definition to the formula?</li><li><b>Algorithm consequence.</b> Why does this make the algorithm safe?</li><li><b>Code consequence.</b> Which line of code is justified by the formula?</li></ol><p>The most important habit is this:</p><pre class="noteblock">Never memorize a formula before you know why it is true.</pre></section>
+<section class="card" id="1-divisibility-and-gcd-from-definitions"><h2>1. Divisibility and GCD from definitions</h2><p>Before proving any GCD formula, we must define the words.</p><h3>Definition: divisibility</h3><p>For integers <code>d</code> and <code>n</code>, with <code>d ≠ 0</code>, we say:</p><div class="mathblock"><i>d</i> &#8739; <i>n</i></div><p>and read it as "<code>d</code> divides <code>n</code>" if and only if there exists an integer <code>q</code> such that:</p><div class="mathblock"><i>n</i> = <i>q</i><i>d</i>.</div><p>This is the same as saying division leaves remainder zero:</p><div class="mathblock"><i>n</i> = <i>q</i><i>d</i> + 0.</div><p>So:</p><div class="mathblock"><i>d</i> &#8739; <i>n</i> &emsp; &#10234; &emsp; <i>n</i> = <i>q</i><i>d</i> + 0 <span class="mathrm"> for some </span> <i>q</i> &isin; &#8484;.</div><h3>Definition: common divisor</h3><p>A number <code>g</code> is a common divisor of <code>a</code> and <code>b</code> if:</p><div class="mathblock"><i>g</i> &#8739; <i>a</i></div><p>and:</p><div class="mathblock"><i>g</i> &#8739; <i>b</i>.</div><p>Using the divisibility definition, that means there exist integers <code>u</code> and <code>v</code> such that:</p><div class="mathblock"><i>a</i> = <i>u</i><i>g</i>,</div><div class="mathblock"><i>b</i> = <i>v</i><i>g</i>.</div><h3>Definition: greatest common divisor</h3><p>We say:</p><div class="mathblock"><i>g</i> = <i>g</i><i>c</i><i>d</i>(<i>a</i>,<i>b</i>)</div><p>if:</p><ol><li><code>g</code> divides <code>a</code>:</li></ol><div class="mathblock"><i>g</i> &#8739; <i>a</i>,</div><ol><li><code>g</code> divides <code>b</code>:</li></ol><div class="mathblock"><i>g</i> &#8739; <i>b</i>,</div><ol><li>no larger positive integer divides both <code>a</code> and <code>b</code>:</li></ol><div class="mathblock"><span class="mathrm">there is no </span> <i>k</i> &gt; <i>g</i> <span class="mathrm"> such that </span> <i>k</i> &#8739; <i>a</i> <span class="mathrm"> and </span> <i>k</i> &#8739; <i>b</i>.</div><p>This definition is what every later identity must preserve.</p><p>When we prove:</p><div class="mathblock"><i>g</i><i>c</i><i>d</i>(<i>a</i>,<i>b</i>)=<i>g</i><i>c</i><i>d</i>(<i>c</i>,<i>d</i>),</div><p>we are not just saying the numbers look similar. We are proving that the two pairs have exactly the same common divisors, so their greatest common divisor is the same.</p></section>
+<section class="card" id="2-deriving-the-euclidean-identity-step-by-step"><h2>2. Deriving the Euclidean identity step by step</h2><p>We want to prove the famous identity:</p><div class="mathblock"><i>g</i><i>c</i><i>d</i>(<i>a</i>,<i>b</i>)=<i>g</i><i>c</i><i>d</i>(<i>b</i>,<i>a</i><span class="mathrm"> mod </span> <i>b</i>).</div><p>But we will not jump to it. We derive it from simpler identities.</p><h3>Identity 1: <code>gcd(a,0)=|a|</code></h3><p>Use the definition.</p><p>A positive integer <code>g</code> is a common divisor of <code>a</code> and <code>0</code> if:</p><div class="mathblock"><i>g</i> &#8739; <i>a</i></div><p>and:</p><div class="mathblock"><i>g</i> &#8739; 0.</div><p>But every nonzero <code>g</code> divides zero, because:</p><div class="mathblock">0 = 0 &middot; <i>g</i>.</div><p>So the common divisors of <code>a</code> and <code>0</code> are exactly the divisors of <code>a</code>.</p><p>The greatest positive divisor of <code>a</code> is <code>|a|</code>.</p><p>Therefore:</p><div class="mathblock"><i>g</i><i>c</i><i>d</i>(<i>a</i>,0)=|<i>a</i>|.</div><p>If we restrict to nonnegative <code>a</code>, this becomes:</p><div class="mathblock"><i>g</i><i>c</i><i>d</i>(<i>a</i>,0)=<i>a</i>.</div><h3>Identity 2: <code>gcd(a,b)=gcd(b,a)</code></h3><p>The definition of common divisor is symmetric.</p><p>A number <code>g</code> is a common divisor of <code>a</code> and <code>b</code> iff:</p><div class="mathblock"><i>g</i> &#8739; <i>a</i> <span class="mathrm"> and </span> <i>g</i> &#8739; <i>b</i>.</div><p>This is exactly the same condition as:</p><div class="mathblock"><i>g</i> &#8739; <i>b</i> <span class="mathrm"> and </span> <i>g</i> &#8739; <i>a</i>.</div><p>So the set of common divisors of <code>(a,b)</code> is the same as the set of common divisors of <code>(b,a)</code>.</p><p>Therefore the greatest one is also the same:</p><div class="mathblock"><i>g</i><i>c</i><i>d</i>(<i>a</i>,<i>b</i>)=<i>g</i><i>c</i><i>d</i>(<i>b</i>,<i>a</i>).</div><h3>Identity 3: <code>gcd(a,b)=gcd(b,a-b)</code></h3><p>We prove both directions.</p><h4>Direction A: every common divisor of <code>a</code> and <code>b</code> divides <code>b</code> and <code>a-b</code></h4><p>Assume:</p><div class="mathblock"><i>g</i> &#8739; <i>a</i></div><p>and:</p><div class="mathblock"><i>g</i> &#8739; <i>b</i>.</div><p>By divisibility definition, there exist integers <code>u</code> and <code>v</code> such that:</p><div class="mathblock"><i>a</i> = <i>u</i><i>g</i>,</div><div class="mathblock"><i>b</i> = <i>v</i><i>g</i>.</div><p>Then:</p><div class="mathblock"><i>a</i>-<i>b</i> = <i>u</i><i>g</i>-<i>v</i><i>g</i> = (<i>u</i>-<i>v</i>)<i>g</i>.</div><p>Since <code>u-v</code> is an integer, this means:</p><div class="mathblock"><i>g</i> &#8739; (<i>a</i>-<i>b</i>).</div><p>So <code>g</code> divides both <code>b</code> and <code>a-b</code>.</p><h4>Direction B: every common divisor of <code>b</code> and <code>a-b</code> divides <code>a</code> and <code>b</code></h4><p>Assume:</p><div class="mathblock"><i>g</i> &#8739; <i>b</i></div><p>and:</p><div class="mathblock"><i>g</i> &#8739; (<i>a</i>-<i>b</i>).</div><p>Then there exist integers <code>v</code> and <code>w</code> such that:</p><div class="mathblock"><i>b</i> = <i>v</i><i>g</i>,</div><div class="mathblock"><i>a</i>-<i>b</i> = <i>w</i><i>g</i>.</div><p>Now add the equations:</p><div class="mathblock"><i>a</i> = <i>b</i> + (<i>a</i>-<i>b</i>) = <i>v</i><i>g</i> + <i>w</i><i>g</i> = (<i>v</i>+<i>w</i>)<i>g</i>.</div><p>So:</p><div class="mathblock"><i>g</i> &#8739; <i>a</i>.</div><p>Therefore <code>g</code> divides both <code>a</code> and <code>b</code>.</p><p>Both pairs have exactly the same common divisors, so:</p><div class="mathblock"><i>g</i><i>c</i><i>d</i>(<i>a</i>,<i>b</i>)=<i>g</i><i>c</i><i>d</i>(<i>b</i>,<i>a</i>-<i>b</i>).</div><h3>Repeating the subtraction</h3><p>From:</p><div class="mathblock"><i>g</i><i>c</i><i>d</i>(<i>a</i>,<i>b</i>)=<i>g</i><i>c</i><i>d</i>(<i>b</i>,<i>a</i>-<i>b</i>),</div><p>we can apply the same idea repeatedly:</p><div class="mathblock"><i>g</i><i>c</i><i>d</i>(<i>a</i>,<i>b</i>)=<i>g</i><i>c</i><i>d</i>(<i>b</i>,<i>a</i>-<i>b</i>)</div><div class="mathblock">=<i>g</i><i>c</i><i>d</i>(<i>b</i>,<i>a</i>-2<i>b</i>)</div><div class="mathblock">=<i>g</i><i>c</i><i>d</i>(<i>b</i>,<i>a</i>-3<i>b</i>)</div><div class="mathblock">=<i>g</i><i>c</i><i>d</i>(<i>b</i>,<i>a</i>-4<i>b</i>)</div><p>and in general:</p><div class="mathblock"><i>g</i><i>c</i><i>d</i>(<i>a</i>,<i>b</i>)=<i>g</i><i>c</i><i>d</i>(<i>b</i>,<i>a</i>-<i>q</i><i>b</i>)</div><p>for any integer <code>q</code>, as long as we are only replacing a number by itself minus a multiple of the other number.</p><h3>Connecting repeated subtraction to modulo</h3><p>By the division algorithm, for <code>b &gt; 0</code>:</p><div class="mathblock"><i>a</i> = <i>q</i><i>b</i> + <i>r</i></div><p>where:</p><div class="mathblock">0 &le; <i>r</i> &lt; <i>b</i>.</div><p>Rearrange:</p><div class="mathblock"><i>r</i> = <i>a</i> - <i>q</i><i>b</i>.</div><p>But <code>r</code> is exactly:</p><div class="mathblock"><i>a</i> <span class="mathrm"> mod </span> <i>b</i>.</div><p>So:</p><div class="mathblock"><i>a</i> - <i>q</i><i>b</i> = <i>a</i> <span class="mathrm"> mod </span> <i>b</i>.</div><p>Using the repeated-subtraction identity:</p><div class="mathblock"><i>g</i><i>c</i><i>d</i>(<i>a</i>,<i>b</i>)=<i>g</i><i>c</i><i>d</i>(<i>b</i>,<i>a</i>-<i>q</i><i>b</i>).</div><p>Substitute <code>a-qb = r</code>:</p><div class="mathblock"><i>g</i><i>c</i><i>d</i>(<i>a</i>,<i>b</i>)=<i>g</i><i>c</i><i>d</i>(<i>b</i>,<i>r</i>).</div><p>Substitute <code>r = a \bmod b</code>:</p><div class="mathblock"><span class="mboxed"><i>g</i><i>c</i><i>d</i>(<i>a</i>,<i>b</i>)=<i>g</i><i>c</i><i>d</i>(<i>b</i>,<i>a</i><span class="mathrm"> mod </span> <i>b</i>)</span>.</div><p>This formula is not magic. It is repeated subtraction compressed into one remainder operation.</p></section>
+<section class="card" id="1-why-normal-gcd-is-not-enough"><h2>1. Why normal GCD is not enough</h2><p>The Euclidean algorithm tells us the value:</p><div class="mathblock"><i>g</i>=<i>g</i><i>c</i><i>d</i>(<i>a</i>,<i>b</i>).</div><p>Extended Euclid asks for more. It asks for integers <code>x</code> and <code>y</code> such that:</p><div class="mathblock"><i>a</i><i>x</i>+<i>b</i><i>y</i>=<i>g</i>.</div><p>This statement is called Bezout's identity.</p></section>
+<section class="card" id="2-why-should-such-x-and-y-exist"><h2>2. Why should such <code>x</code> and <code>y</code> exist?</h2><p>During Euclid, every new remainder is made from the previous two numbers:</p><div class="mathblock"><i>r</i>=<i>a</i>-<i>q</i><i>b</i>.</div><p>So each remainder is an integer combination of <code>a</code> and <code>b</code>.</p><p>Example:</p><div class="mathblock">48=2&middot; 18+12</div><p>so:</p><div class="mathblock">12=48-2&middot; 18.</div><p>Then:</p><div class="mathblock">18=1&middot; 12+6</div><p>so:</p><div class="mathblock">6=18-1&middot; 12.</div><p>Substitute the expression for <code>12</code>:</p><div class="mathblock">6=18-(48-2&middot;18)</div><div class="mathblock">6=3&middot;18-1&middot;48.</div><p>So:</p><div class="mathblock">48(-1)+18(3)=6.</div><p>The gcd became a combination of the original numbers.</p></section>
+<section class="card" id="3-recursive-derivation-of-the-coefficient-formul"><h2>3. Recursive derivation of the coefficient formula</h2><p>Assume the recursive call solves the smaller problem:</p><div class="mathblock"><i>g</i><i>c</i><i>d</i>(<i>b</i>,<i>a</i><span class="mathrm"> mod </span> <i>b</i>).</div><p>Let:</p><div class="mathblock"><i>r</i>=<i>a</i><span class="mathrm"> mod </span> <i>b</i>.</div><p>The recursive call gives coefficients <code>x1,y1</code> such that:</p><div class="mathblock"><i>b</i><i>x</i><sub>1</sub>+<i>r</i><i>y</i><sub>1</sub>=<i>g</i>.</div><p>But:</p><div class="mathblock"><i>r</i>=<i>a</i>-<i>q</i><i>b</i></div><p>where:</p><div class="mathblock"><i>q</i>=&lfloor; <i>a</i>/<i>b</i> &rfloor;</div><p>for positive values in the Euclidean step.</p><p>Substitute:</p><div class="mathblock"><i>b</i><i>x</i><sub>1</sub>+(<i>a</i>-<i>q</i><i>b</i>)<i>y</i><sub>1</sub>=<i>g</i>.</div><p>Expand:</p><div class="mathblock"><i>b</i><i>x</i><sub>1</sub>+<i>a</i><i>y</i><sub>1</sub>-<i>q</i><i>b</i><i>y</i><sub>1</sub>=<i>g</i>.</div><p>Group the <code>a</code> and <code>b</code> terms:</p><div class="mathblock"><i>a</i><i>y</i><sub>1</sub>+<i>b</i>(<i>x</i><sub>1</sub>-<i>q</i><i>y</i><sub>1</sub>)=<i>g</i>.</div><p>So the coefficients for <code>(a,b)</code> are:</p><div class="mathblock"><i>x</i>=<i>y</i><sub>1</sub>,</div><div class="mathblock"><i>y</i>=<i>x</i><sub>1</sub>-<i>q</i><i>y</i><sub>1</sub>.</div><p>This is exactly what the code does:</p><div class="codecard"><div class="codelang">C++</div><pre><code>x = y1;
+y = x1 - (a / b) * y1;</code></pre></div></section>
+<section class="card" id="4-base-case-derivation"><h2>4. Base case derivation</h2><p>When <code>b=0</code>:</p><div class="mathblock"><i>g</i><i>c</i><i>d</i>(<i>a</i>,0)=|<i>a</i>|.</div><p>We need:</p><div class="mathblock"><i>a</i><i>x</i>+0<i>y</i>=|<i>a</i>|.</div><p>If <code>a&gt;0</code>, choose:</p><div class="mathblock"><i>x</i>=1, &emsp; <i>y</i>=0.</div><p>If <code>a&lt;0</code>, choose:</p><div class="mathblock"><i>x</i>=-1, &emsp; <i>y</i>=0.</div><p>That is why the code uses:</p><div class="codecard"><div class="codelang">C++</div><pre><code>x = (a &gt;= 0 ? 1 : -1);
+y = 0;</code></pre></div></section>
+<section class="card" id="5-modular-inverse-derivation"><h2>5. Modular inverse derivation</h2><p>A modular inverse of <code>a</code> modulo <code>m</code> is a number <code>x</code> such that:</p><div class="mathblock"><i>a</i><i>x</i> &equiv; 1  <span class="mathrm">(mod </span><i>m</i><span class="mathrm">)</span>.</div><p>Using the congruence definition:</p><div class="mathblock"><i>a</i><i>x</i> &equiv; 1  <span class="mathrm">(mod </span><i>m</i><span class="mathrm">)</span></div><p>means:</p><div class="mathblock"><i>m</i> &#8739; (<i>a</i><i>x</i>-1).</div><p>So:</p><div class="mathblock"><i>a</i><i>x</i>-1=<i>m</i><i>y</i></div><p>for some integer <code>y</code>.</p><p>Rearrange:</p><div class="mathblock"><i>a</i><i>x</i>-<i>m</i><i>y</i>=1.</div><p>This is a Bezout equation:</p><div class="mathblock"><i>a</i><i>x</i>+<i>m</i>(-<i>y</i>)=1.</div><p>Such an equation exists iff:</p><div class="mathblock"><i>g</i><i>c</i><i>d</i>(<i>a</i>,<i>m</i>)=1.</div><p>So:</p><div class="mathblock"><span class="mboxed"><i>a</i><sup>-1</sup> <span class="mathrm">(mod </span><i>m</i><span class="mathrm">)</span> <span class="mathrm"> exists iff </span> <i>g</i><i>c</i><i>d</i>(<i>a</i>,<i>m</i>)=1.</span></div><p>Extended Euclid gives:</p><div class="mathblock"><i>a</i><i>x</i>+<i>m</i><i>y</i>=1.</div><p>Taking both sides modulo <code>m</code>:</p><div class="mathblock"><i>a</i><i>x</i> &equiv; 1  <span class="mathrm">(mod </span><i>m</i><span class="mathrm">)</span>.</div><p>So <code>x</code> is the inverse. We normalize it to <code>0 ≤ x &lt; m</code>.</p></section>
+<section class="card" id="6-master-template"><h2>6. Master template</h2><div class="codecard"><div class="codelang">C++</div><pre><code>#include &lt;bits/stdc++.h&gt;
+using namespace std;
+
+using int64 = long long;
+
+// CP assumption: mod &gt; 0.
+int64 norm_mod(int64 x, int64 mod) {
+    x %= mod;
+    if (x &lt; 0) x += mod;
+    return x;
+}
+
+int64 extended_gcd(int64 a, int64 b, int64 &amp;x, int64 &amp;y) {
+    if (b == 0) {
+        x = (a &gt;= 0 ? 1 : -1);
+        y = 0;
+        return llabs(a);
+    }
+
+    int64 x1, y1;
+    int64 g = extended_gcd(b, a % b, x1, y1);
+
+    x = y1;
+    y = x1 - (a / b) * y1;
+
+    return g;
+}
+
+int64 mod_inverse(int64 a, int64 mod) {
+    int64 x, y;
+    int64 g = extended_gcd(a, mod, x, y);
+    if (g != 1) return -1;
+    return norm_mod(x, mod);
+}
+
+int main() {
+    int64 x, y;
+    int64 g = extended_gcd(30, 18, x, y);
+    cout &lt;&lt; g &lt;&lt; ' ' &lt;&lt; x &lt;&lt; ' ' &lt;&lt; y &lt;&lt; '\n'; // 6 and coefficients
+    cout &lt;&lt; mod_inverse(3, 11) &lt;&lt; '\n';        // 4
+}</code></pre></div></section>
+<section class="card" id="7-correctness-proof"><h2>7. Correctness proof</h2><p>We prove by recursion depth.</p><h3>Base case</h3><p>If <code>b=0</code>, the function returns <code>|a|</code> and coefficients <code>x=sign(a), y=0</code>.</p><p>Then:</p><div class="mathblock"><i>a</i> <i>x</i> + 0<i>y</i> = |<i>a</i>|.</div><p>So the statement is correct.</p><h3>Recursive step</h3><p>Assume the recursive call correctly returns:</p><div class="mathblock"><i>b</i><i>x</i><sub>1</sub>+(<i>a</i><span class="mathrm"> mod </span> <i>b</i>)<i>y</i><sub>1</sub>=<i>g</i><i>c</i><i>d</i>(<i>b</i>,<i>a</i><span class="mathrm"> mod </span> <i>b</i>).</div><p>By Euclid:</p><div class="mathblock"><i>g</i><i>c</i><i>d</i>(<i>b</i>,<i>a</i><span class="mathrm"> mod </span> <i>b</i>)=<i>g</i><i>c</i><i>d</i>(<i>a</i>,<i>b</i>).</div><p>By the derivation above, setting:</p><div class="mathblock"><i>x</i>=<i>y</i><sub>1</sub>, &emsp;  <i>y</i>=<i>x</i><sub>1</sub>-(<i>a</i>/<i>b</i>)<i>y</i><sub>1</sub></div><p>makes:</p><div class="mathblock"><i>a</i><i>x</i>+<i>b</i><i>y</i>=<i>g</i><i>c</i><i>d</i>(<i>a</i>,<i>b</i>).</div><p>So the recursive step is correct.</p></section>
+<section class="card" id="8-complexity"><h2>8. Complexity</h2><p>The recursion follows exactly the Euclidean algorithm, so:</p><div class="mathblock"><i>O</i>(<span class="mathrm">log</span> <span class="mathrm">min</span>(<i>a</i>,<i>b</i>)).</div></section>
+<section class="card" id="9-practice-problems"><h2>9. Practice problems</h2><ul><li>Find coefficients for <code>30x+18y=6</code> by hand.</li><li>Compute modular inverse of <code>3 mod 11</code>.</li><li>Explain why <code>6</code> has no inverse modulo <code>15</code>.</li></ul></section>
+<section class="card" id="10-line-by-line-template-explanation"><h2>10. Line-by-line template explanation</h2><div class="codecard"><div class="codelang">C++</div><pre><code>if (b == 0)</code></pre></div><p>This is the base case of Euclid. At this point:</p><div class="mathblock"><i>g</i><i>c</i><i>d</i>(<i>a</i>,0)=|<i>a</i>|.</div><div class="codecard"><div class="codelang">C++</div><pre><code>x = (a &gt;= 0 ? 1 : -1);
+y = 0;</code></pre></div><p>These values guarantee:</p><div class="mathblock"><i>a</i> <i>x</i> + 0<i>y</i> = |<i>a</i>|.</div><div class="codecard"><div class="codelang">C++</div><pre><code>int64 g = extended_gcd(b, a % b, x1, y1);</code></pre></div><p>The recursive call solves the smaller equation:</p><div class="mathblock"><i>b</i><i>x</i><sub>1</sub>+(<i>a</i><span class="mathrm"> mod </span> <i>b</i>)<i>y</i><sub>1</sub>=<i>g</i>.</div><div class="codecard"><div class="codelang">C++</div><pre><code>x = y1;
+y = x1 - (a / b) * y1;</code></pre></div><p>This is the substitution derived earlier from:</p><div class="mathblock"><i>a</i><span class="mathrm"> mod </span> <i>b</i>=<i>a</i>-&lfloor; <i>a</i>/<i>b</i>&rfloor; <i>b</i>.</div><div class="codecard"><div class="codelang">C++</div><pre><code>if (g != 1) return -1;</code></pre></div><p>A modular inverse exists only when the gcd is <code>1</code>. Otherwise <code>ax+my=g</code> can never become <code>1</code>.</p><div class="codecard"><div class="codelang">C++</div><pre><code>return norm_mod(x, mod);</code></pre></div><p>The Bezout coefficient may be negative. The inverse is a residue class, so we return its standard representative.</p></section>
+<section class="card" id="11-common-mistakes"><h2>11. Common mistakes</h2><ol><li>Thinking Extended Euclid returns only the gcd, not coefficients.</li><li>Forgetting to normalize the inverse.</li><li>Trying to invert a number that is not coprime with the modulus.</li><li>Mishandling the sign of <code>a</code> in the base case.</li><li>Calling <code>llabs(LLONG_MIN)</code> — it is <b>undefined behavior</b> because <code>LLONG_MIN</code> has no positive <code>long long</code> counterpart. These simple templates assume inputs are not <code>LLONG_MIN</code>; for fully robust normalization use an unsigned type or reduce in <code>__int128</code> before negating.</li></ol></section>
+<section class="card" id="final-checklist-before-solving-problems"><h2>Final checklist before solving problems</h2><ul><li>Did I write the exact mathematical definition first?</li><li>Did I check the zero cases?</li><li>Did I check whether negative numbers can appear?</li><li>Did I normalize C++ modulo values when a value may be negative?</li><li>Did I avoid overflow when multiplying two <code>long long</code> values?</li><li>Did I test the smallest examples by hand?</li><li>Did I know whether the problem asks for existence, construction, counting, or optimization?</li></ul></section>
+<section class="card" id="foundation-lemmas-used-in-this-tutorial"><h2>Foundation lemmas used in this tutorial</h2><p>These lemmas are intentionally written from first principles. They are reused throughout number theory.</p><h3>Lemma A: Meaning of divisibility</h3><p>For integers <code>d</code> and <code>n</code>, with <code>d ≠ 0</code>,</p><div class="mathblock"><i>d</i> &#8739; <i>n</i></div><p>means:</p><div class="mathblock">&exist; <i>q</i> &isin; &#8484;: <i>n</i> = <i>q</i><i>d</i>.</div><p>If we write the division form:</p><div class="mathblock"><i>n</i> = <i>q</i><i>d</i> + <i>r</i>,</div><p>then exact divisibility is the special case:</p><div class="mathblock"><i>r</i> = 0.</div><p>So:</p><div class="mathblock"><i>d</i> &#8739; <i>n</i> &#10234; <i>n</i> = <i>q</i><i>d</i> + 0 <span class="mathrm"> for some </span> <i>q</i> &isin; &#8484;.</div><p>This is the definition, not a theorem. We are allowed to use it because it tells us what the symbol <code>|</code> means.</p><h3>Lemma B: Divisibility is closed under integer multiples</h3><p>If:</p><div class="mathblock"><i>d</i> &#8739; <i>a</i>,</div><p>then for every integer <code>t</code>:</p><div class="mathblock"><i>d</i> &#8739; <i>t</i><i>a</i>.</div><p><b>Proof.</b> From <code>d | a</code>, there exists an integer <code>q</code> such that:</p><div class="mathblock"><i>a</i> = <i>q</i><i>d</i>.</div><p>Multiply both sides by <code>t</code>:</p><div class="mathblock"><i>t</i><i>a</i> = <i>t</i>(<i>q</i><i>d</i>) = (<i>t</i><i>q</i>)<i>d</i>.</div><p>Since <code>tq</code> is also an integer, <code>ta</code> is an integer multiple of <code>d</code>. Therefore:</p><div class="mathblock"><i>d</i> &#8739; <i>t</i><i>a</i>.</div><h3>Lemma C: Divisibility is closed under addition and subtraction</h3><p>If:</p><div class="mathblock"><i>d</i> &#8739; <i>a</i></div><p>and:</p><div class="mathblock"><i>d</i> &#8739; <i>b</i>,</div><p>then:</p><div class="mathblock"><i>d</i> &#8739; (<i>a</i>+<i>b</i>)</div><p>and:</p><div class="mathblock"><i>d</i> &#8739; (<i>a</i>-<i>b</i>).</div><p><b>Proof.</b> From the definition, there exist integers <code>u</code> and <code>v</code> such that:</p><div class="mathblock"><i>a</i> = <i>u</i><i>d</i>,</div><div class="mathblock"><i>b</i> = <i>v</i><i>d</i>.</div><p>Then:</p><div class="mathblock"><i>a</i>+<i>b</i> = <i>u</i><i>d</i> + <i>v</i><i>d</i> = (<i>u</i>+<i>v</i>)<i>d</i>.</div><p>Because <code>u+v</code> is an integer, <code>d | (a+b)</code>.</p><p>Also:</p><div class="mathblock"><i>a</i>-<i>b</i> = <i>u</i><i>d</i> - <i>v</i><i>d</i> = (<i>u</i>-<i>v</i>)<i>d</i>.</div><p>Because <code>u-v</code> is an integer, <code>d | (a-b)</code>.</p><p>This tiny lemma justifies many later transformations, including Euclid, CRT consistency, and linear equation shifts.</p></section>
+<section class="card" id="deep-derivation-bank-why-extended-euclid-returns"><h2>Deep derivation bank: why Extended Euclid returns coefficients</h2><h3>1. What we want</h3><p>The ordinary Euclidean Algorithm gives only the value:</p><div class="mathblock"><i>g</i>=<i>g</i><i>c</i><i>d</i>(<i>a</i>,<i>b</i>).</div><p>Extended Euclid also finds integers <code>x</code> and <code>y</code> such that:</p><div class="mathblock"><i>a</i><i>x</i>+<i>b</i><i>y</i>=<i>g</i>.</div><p>This is called Bezout representation.</p><h3>2. Base case derivation</h3><p>If <code>b=0</code>, then:</p><div class="mathblock"><i>g</i><i>c</i><i>d</i>(<i>a</i>,0)=|<i>a</i>|.</div><p>If <code>a&gt;0</code>, choose:</p><div class="mathblock"><i>x</i>=1, <i>y</i>=0.</div><p>Then:</p><div class="mathblock"><i>a</i>&middot; 1 + 0&middot; 0 = <i>a</i> = <i>g</i><i>c</i><i>d</i>(<i>a</i>,0).</div><p>If <code>a&lt;0</code>, choose <code>x=-1</code>, because:</p><div class="mathblock"><i>a</i>&middot; (-1)=|<i>a</i>|.</div><p>That is why the base case sets:</p><div class="codecard"><div class="codelang">C++</div><pre><code>x = (a &gt;= 0 ? 1 : -1);
+y = 0;</code></pre></div><h3>3. Recursive coefficient transformation</h3><p>The Euclidean step says:</p><div class="mathblock"><i>g</i><i>c</i><i>d</i>(<i>a</i>,<i>b</i>)=<i>g</i><i>c</i><i>d</i>(<i>b</i>,<i>a</i><span class="mathrm"> mod </span> <i>b</i>).</div><p>Let:</p><div class="mathblock"><i>r</i>=<i>a</i><span class="mathrm"> mod </span> <i>b</i>.</div><p>Then:</p><div class="mathblock"><i>r</i>=<i>a</i>-<i>q</i><i>b</i></div><p>where:</p><div class="mathblock"><i>q</i>=&lfloor; <i>a</i>/<i>b</i> &rfloor;</div><p>in the mathematical positive case, and in C++ the quotient used by <code>%</code> satisfies <code>a = (a/b)b + a%b</code>.</p><p>Suppose recursion gives coefficients <code>x1,y1</code> for the smaller pair:</p><div class="mathblock"><i>b</i><i>x</i><sub>1</sub> + <i>r</i><i>y</i><sub>1</sub> = <i>g</i>.</div><p>Replace <code>r</code> by <code>a-qb</code>:</p><div class="mathblock"><i>b</i><i>x</i><sub>1</sub> + (<i>a</i>-<i>q</i><i>b</i>)<i>y</i><sub>1</sub> = <i>g</i>.</div><p>Distribute:</p><div class="mathblock"><i>b</i><i>x</i><sub>1</sub> + <i>a</i><i>y</i><sub>1</sub> - <i>q</i><i>b</i><i>y</i><sub>1</sub> = <i>g</i>.</div><p>Group the <code>a</code> term and the <code>b</code> term:</p><div class="mathblock"><i>a</i><i>y</i><sub>1</sub> + <i>b</i>(<i>x</i><sub>1</sub>-<i>q</i><i>y</i><sub>1</sub>)=<i>g</i>.</div><p>Therefore coefficients for <code>(a,b)</code> are:</p><div class="mathblock"><i>x</i>=<i>y</i><sub>1</sub>,</div><div class="mathblock"><i>y</i>=<i>x</i><sub>1</sub>-<i>q</i><i>y</i><sub>1</sub>.</div><p>This is exactly the code:</p><div class="codecard"><div class="codelang">C++</div><pre><code>x = y1;
+y = x1 - (a / b) * y1;</code></pre></div><h3>4. Modular inverse proof</h3><p>A modular inverse of <code>a</code> modulo <code>m</code> is a number <code>x</code> such that:</p><div class="mathblock"><i>a</i><i>x</i> &equiv; 1  <span class="mathrm">(mod </span><i>m</i><span class="mathrm">)</span>.</div><p>Using congruence definition:</p><div class="mathblock"><i>m</i> &#8739; (<i>a</i><i>x</i>-1).</div><p>So there exists integer <code>y</code> such that:</p><div class="mathblock"><i>a</i><i>x</i>-1=<i>m</i><i>y</i>.</div><p>Rearrange:</p><div class="mathblock"><i>a</i><i>x</i>-<i>m</i><i>y</i>=1.</div><p>This is a Bezout equation. It has a solution iff:</p><div class="mathblock"><i>g</i><i>c</i><i>d</i>(<i>a</i>,<i>m</i>)=1.</div><p>If Extended Euclid gives:</p><div class="mathblock"><i>a</i><i>x</i>+<i>m</i><i>y</i>=1,</div><p>then modulo <code>m</code>, the term <code>my</code> disappears because it is divisible by <code>m</code>:</p><div class="mathblock"><i>a</i><i>x</i> &equiv; 1  <span class="mathrm">(mod </span><i>m</i><span class="mathrm">)</span>.</div><p>So <code>x</code> is the modular inverse after normalization.</p></section>
+<section class="card" id="decision-guide"><h2>Decision guide</h2><p>Use this topic when the problem statement contains clues matching the mathematical object taught here. Do not decide by keywords alone; first translate the story into equations, divisibility, remainders, primes, or counting constraints.</p><div style="overflow-x:auto;margin:10px 0"><table><thead><tr><th>Question to ask</th><th>Why it matters</th></tr></thead><tbody><tr><td>Is the problem asking for existence, construction, counting, or optimization?</td><td>The same formula may solve existence but not counting.</td></tr><tr><td>Are variables required to be integers?</td><td>Integer constraints create gcd, modulo, and divisibility conditions.</td></tr><tr><td>Can values be negative?</td><td>C++ modulo and formula bounds may change.</td></tr><tr><td>Can multiplication overflow <code>long long</code>?</td><td>Use <code>__int128</code> before taking modulo.</td></tr><tr><td>Is the modulus prime?</td><td>Prime modulus allows tools that composite modulus may not allow.</td></tr><tr><td>Are there many queries?</td><td>Precomputation may be better than per-query computation.</td></tr></tbody></table></div></section>
+<section class="card" id="problem-based-learning"><h2>Problem-based learning</h2><p>For each problem below, the goal is not only to get accepted. The goal is to identify the abstraction, write the equations, select the right invariant, and then use the template safely.</p><div style="overflow-x:auto;margin:10px 0"><table><thead><tr><th>Problem</th><th>Why it is here</th><th>VJudge</th></tr></thead><tbody><tr><td>UVA 10104 - Euclid Problem</td><td>Practice the main modeling decision of this tutorial.</td><td><a href="https://vjudge.net/problem/UVA-10104" target="_blank" rel="noopener">https://vjudge.net/problem/UVA-10104</a></td></tr><tr><td>UVA 10090 - Marbles</td><td>Practice the main modeling decision of this tutorial.</td><td><a href="https://vjudge.net/problem/UVA-10090" target="_blank" rel="noopener">https://vjudge.net/problem/UVA-10090</a></td></tr></tbody></table></div><h3>How to study each problem</h3><p>For every problem, write the following before coding:</p><pre class="noteblock">1. What is the mathematical object?
+2. What are the variables?
+3. What constraints are integer constraints?
+4. Which formula applies, and why has it been proved?
+5. Which edge case can break the formula?
+6. What is the maximum value, and can multiplication overflow?</pre></section>
+<section class="card" id="missing-ideas-and-extensions"><h2>Missing ideas and extensions</h2><p>The master template in this file is intentionally the main contest-ready version. After mastering it, study these extensions:</p><ul><li>randomized stress testing against brute force for small values;</li><li>overflow-safe implementations using <code>__int128</code> or arbitrary precision;</li><li>multiple-query versions using precomputation;</li><li>proof-writing practice: restate every formula from definitions;</li><li>problem-specific optimizations when constraints are much larger than the template target.</li></ul></section>
+<section class="card" id="final-summary"><h2>Final summary</h2><p>The important skill is not memorizing the final code. The important skill is knowing why each line is forced by a definition, lemma, invariant, or derived formula. When the problem changes, this understanding tells you exactly what part of the template may be reused and what part must be adapted.</p></section>
+<section class="card" id="full-derivation-repair-pass-remainder-sequence-d"><h2>Full Derivation Repair Pass — Remainder-Sequence Derivation Then Recursive Version</h2><p>This section replaces the idea that Extended GCD is a mysterious recursive trick. We first derive it from the Euclidean remainder table.</p></section>
+<section class="card" id="a-euclidean-remainder-sequence"><h2>A. Euclidean remainder sequence</h2><p>Let:</p><div class="mathblock"><i>r</i><sub>0</sub>=<i>a</i>,</div><div class="mathblock"><i>r</i><sub>1</sub>=<i>b</i>.</div><p>For <span class="math"><i>i</i>&ge;2</span>:</p><div class="mathblock"><i>r</i><sub><i>i</i></sub>=<i>r</i><sub><i>i</i>-2</sub><span class="mathrm"> mod </span> <i>r</i><sub><i>i</i>-1</sub>.</div><p>By the division algorithm:</p><div class="mathblock"><i>r</i><sub><i>i</i>-2</sub>=<i>q</i><sub><i>i</i></sub> <i>r</i><sub><i>i</i>-1</sub>+<i>r</i><sub><i>i</i></sub>.</div><p>So:</p><div class="mathblock"><i>r</i><sub><i>i</i></sub>=<i>r</i><sub><i>i</i>-2</sub>-<i>q</i><sub><i>i</i></sub> <i>r</i><sub><i>i</i>-1</sub>.</div><p>The Euclidean algorithm stops when a remainder becomes zero. The last nonzero remainder is:</p><div class="mathblock"><i>g</i>=<i>g</i><i>c</i><i>d</i>(<i>a</i>,<i>b</i>).</div></section>
+<section class="card" id="b-attach-coefficients-to-every-remainder"><h2>B. Attach coefficients to every remainder</h2><p>For every remainder <span class="math"><i>r</i><sub><i>i</i></sub></span>, we store coefficients <span class="math"><i>x</i><sub><i>i</i></sub>,<i>y</i><sub><i>i</i></sub></span> such that:</p><div class="mathblock"><i>a</i> <i>x</i><sub><i>i</i></sub> + <i>b</i> <i>y</i><sub><i>i</i></sub> = <i>r</i><sub><i>i</i></sub>.</div><p>This is the central invariant.</p></section>
+<section class="card" id="c-base-rows"><h2>C. Base rows</h2><p>For <span class="math"><i>r</i><sub>0</sub>=<i>a</i></span>:</p><div class="mathblock"><i>a</i>(1)+<i>b</i>(0)=<i>a</i>.</div><p>So:</p><div class="mathblock"><i>x</i><sub>0</sub>=1,</div><div class="mathblock"><i>y</i><sub>0</sub>=0.</div><p>For <span class="math"><i>r</i><sub>1</sub>=<i>b</i></span>:</p><div class="mathblock"><i>a</i>(0)+<i>b</i>(1)=<i>b</i>.</div><p>So:</p><div class="mathblock"><i>x</i><sub>1</sub>=0,</div><div class="mathblock"><i>y</i><sub>1</sub>=1.</div></section>
+<section class="card" id="d-derive-the-coefficient-recurrence"><h2>D. Derive the coefficient recurrence</h2><p>We know:</p><div class="mathblock"><i>r</i><sub><i>i</i></sub>=<i>r</i><sub><i>i</i>-2</sub>-<i>q</i><sub><i>i</i></sub> <i>r</i><sub><i>i</i>-1</sub>.</div><p>Assume:</p><div class="mathblock"><i>r</i><sub><i>i</i>-2</sub>=<i>a</i> <i>x</i><sub><i>i</i>-2</sub>+<i>b</i> <i>y</i><sub><i>i</i>-2</sub>,</div><div class="mathblock"><i>r</i><sub><i>i</i>-1</sub>=<i>a</i> <i>x</i><sub><i>i</i>-1</sub>+<i>b</i> <i>y</i><sub><i>i</i>-1</sub>.</div><p>Substitute:</p><div class="mathblock"><i>r</i><sub><i>i</i></sub>=(<i>a</i> <i>x</i><sub><i>i</i>-2</sub>+<i>b</i> <i>y</i><sub><i>i</i>-2</sub>)-<i>q</i><sub><i>i</i></sub>(<i>a</i> <i>x</i><sub><i>i</i>-1</sub>+<i>b</i> <i>y</i><sub><i>i</i>-1</sub>).</div><p>Distribute:</p><div class="mathblock"><i>r</i><sub><i>i</i></sub>=<i>a</i> <i>x</i><sub><i>i</i>-2</sub>+<i>b</i> <i>y</i><sub><i>i</i>-2</sub>-<i>a</i> <i>q</i><sub><i>i</i></sub> <i>x</i><sub><i>i</i>-1</sub>-<i>b</i> <i>q</i><sub><i>i</i></sub> <i>y</i><sub><i>i</i>-1</sub>.</div><p>Group <span class="math"><i>a</i></span>-terms and <span class="math"><i>b</i></span>-terms:</p><div class="mathblock"><i>r</i><sub><i>i</i></sub>=<i>a</i>(<i>x</i><sub><i>i</i>-2</sub>-<i>q</i><sub><i>i</i></sub> <i>x</i><sub><i>i</i>-1</sub>)+<i>b</i>(<i>y</i><sub><i>i</i>-2</sub>-<i>q</i><sub><i>i</i></sub> <i>y</i><sub><i>i</i>-1</sub>).</div><p>Therefore:</p><div class="mathblock"><i>x</i><sub><i>i</i></sub>=<i>x</i><sub><i>i</i>-2</sub>-<i>q</i><sub><i>i</i></sub> <i>x</i><sub><i>i</i>-1</sub>,</div><div class="mathblock"><i>y</i><sub><i>i</i></sub>=<i>y</i><sub><i>i</i>-2</sub>-<i>q</i><sub><i>i</i></sub> <i>y</i><sub><i>i</i>-1</sub>.</div></section>
+<section class="card" id="e-iterative-extended-gcd-code"><h2>E. Iterative Extended GCD code</h2><div class="codecard"><div class="codelang">C++</div><pre><code>long long extended_gcd_iterative(long long a, long long b, long long &amp;x, long long &amp;y) {
+    long long r0 = a, r1 = b;
+    long long x0 = 1, y0 = 0;
+    long long x1 = 0, y1 = 1;
+
+    while (r1 != 0) {
+        long long q = r0 / r1;
+
+        long long r2 = r0 - q * r1;
+        long long x2 = x0 - q * x1;
+        long long y2 = y0 - q * y1;
+
+        r0 = r1;
+        r1 = r2;
+        x0 = x1;
+        x1 = x2;
+        y0 = y1;
+        y1 = y2;
+    }
+
+    x = x0;
+    y = y0;
+
+    if (r0 &lt; 0) {
+        r0 = -r0;
+        x = -x;
+        y = -y;
+    }
+
+    return r0;
+}</code></pre></div><p>At all times:</p><div class="mathblock"><i>a</i> <i>x</i><sub>0</sub>+<i>b</i> <i>y</i><sub>0</sub>=<i>r</i><sub>0</sub></div><p>and:</p><div class="mathblock"><i>a</i> <i>x</i><sub>1</sub>+<i>b</i> <i>y</i><sub>1</sub>=<i>r</i><sub>1</sub>.</div><p>When <span class="math"><i>r</i><sub>1</sub>=0</span>, <span class="math"><i>r</i><sub>0</sub>=<i>g</i><i>c</i><i>d</i>(<i>a</i>,<i>b</i>)</span>, so:</p><div class="mathblock"><i>a</i> <i>x</i><sub>0</sub>+<i>b</i> <i>y</i><sub>0</sub>=<i>g</i><i>c</i><i>d</i>(<i>a</i>,<i>b</i>).</div></section>
+<section class="card" id="f-from-the-table-to-the-recursive-version"><h2>F. From the table to the recursive version</h2><p>The recursive version first solves the smaller equation:</p><div class="mathblock"><i>b</i><i>x</i><sub>1</sub>+(<i>a</i><span class="mathrm"> mod </span> <i>b</i>)<i>y</i><sub>1</sub>=<i>g</i>.</div><p>Let:</p><div class="mathblock"><i>a</i>=<i>q</i><i>b</i>+<i>r</i>,</div><p>so:</p><div class="mathblock"><i>r</i>=<i>a</i><span class="mathrm"> mod </span> <i>b</i>=<i>a</i>-<i>q</i><i>b</i>.</div><p>Substitute:</p><div class="mathblock"><i>b</i><i>x</i><sub>1</sub>+(<i>a</i>-<i>q</i><i>b</i>)<i>y</i><sub>1</sub>=<i>g</i>.</div><p>Expand:</p><div class="mathblock"><i>b</i><i>x</i><sub>1</sub>+<i>a</i><i>y</i><sub>1</sub>-<i>q</i><i>b</i><i>y</i><sub>1</sub>=<i>g</i>.</div><p>Group by <span class="math"><i>a</i></span> and <span class="math"><i>b</i></span>:</p><div class="mathblock"><i>a</i><i>y</i><sub>1</sub>+<i>b</i>(<i>x</i><sub>1</sub>-<i>q</i><i>y</i><sub>1</sub>)=<i>g</i>.</div><p>Therefore the coefficients for <span class="math">(<i>a</i>,<i>b</i>)</span> are:</p><div class="mathblock"><i>x</i>=<i>y</i><sub>1</sub>,</div><div class="mathblock"><i>y</i>=<i>x</i><sub>1</sub>-<i>q</i><i>y</i><sub>1</sub>.</div><p>This is why recursive Extended GCD writes:</p><div class="codecard"><div class="codelang">C++</div><pre><code>x = y1;
+y = x1 - (a / b) * y1;</code></pre></div></section>
+<section class="card" id="g-recursive-code"><h2>G. Recursive code</h2><div class="codecard"><div class="codelang">C++</div><pre><code>long long extended_gcd(long long a, long long b, long long &amp;x, long long &amp;y) {
+    if (b == 0) {
+        x = (a &gt;= 0 ? 1 : -1);
+        y = 0;
+        return llabs(a);
+    }
+
+    long long x1, y1;
+    long long g = extended_gcd(b, a % b, x1, y1);
+
+    x = y1;
+    y = x1 - (a / b) * y1;
+
+    return g;
+}</code></pre></div></section>
+<section class="card" id="h-iterative-versus-recursive-mental-model"><h2>H. Iterative versus recursive mental model</h2><pre class="noteblock">Iterative version:
+    builds coefficients while walking forward through the remainder table.
+
+Recursive version:
+    walks down with Euclid first, then rebuilds coefficients while returning.</pre><p>Both maintain the same mathematical fact:</p><div class="mathblock"><i>a</i><i>x</i>+<i>b</i><i>y</i>=<i>g</i><i>c</i><i>d</i>(<i>a</i>,<i>b</i>).</div></section>
+<section class="contactSection" id="contact">
+<h2>Contact Information</h2>
+<p style="margin:14px 0 10px;font-size:24px;font-weight:800;color:var(--muted)">Have questions or feedback? Reach us at:</p>
+<div class="contactInfo">
+&#128231; <a href="mailto:coach@coach-academy.net">coach@coach-academy.net</a> &mdash; Dr. Mohamed Mahmoud Abd El-Wahab (The Coach)<br/>
+&#128231; <a href="mailto:a.ashraf@coach-academy.net">a.ashraf@coach-academy.net</a> &mdash; Ashraf
+</div>
+<p style="margin-top:16px;font-size:21px;font-weight:750;color:var(--muted)">We are here to help you master number theory from first principles.</p>
+</section>
+<div class="page-footer">
+<div class="footer-brand">Coach Academy</div>
+<div class="footer-by">Prepared by The Coach (Dr. Wahab) &amp; Ashraf</div>
+<div style="font-size:15px;font-weight:700;color:var(--muted)">&copy; 2025 All rights reserved. All content is the property of Coach Academy.</div>
+</div>
+</main>
+</div><!-- end .app -->
+<div class="tooltip" id="tooltip"></div>
+<script>
+
+const $ = s => document.querySelector(s);
+const $$ = s => [...document.querySelectorAll(s)];
+const app = $('#app'), sidebar = $('#sidebar'), overlay = $('#sidebarOverlay');
+const toggle = $('#sidebarToggle');
+const themeSwitch = $('#themeSwitch');
+
+(function initTheme() {
+  const saved = localStorage.getItem('ca-theme');
+  let theme = 'light';
+  if (saved === 'dark' || saved === 'light') {
+    theme = saved;
+  } else if (window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches) {
+    theme = 'dark';
+  }
+  document.body.setAttribute('data-theme', theme);
+  themeSwitch.setAttribute('aria-checked', String(theme === 'dark'));
+})();
+
+function toggleTheme() {
+  const isDark = document.body.getAttribute('data-theme') === 'dark';
+  const next = isDark ? 'light' : 'dark';
+  document.body.setAttribute('data-theme', next);
+  themeSwitch.setAttribute('aria-checked', String(next === 'dark'));
+  localStorage.setItem('ca-theme', next);
+}
+themeSwitch.addEventListener('click', toggleTheme);
+themeSwitch.addEventListener('keydown', e => {
+  if (e.key === ' ' || e.key === 'Enter') { e.preventDefault(); toggleTheme(); }
+});
+
+function isNarrow() { return window.innerWidth <= 1400; }
+function syncSidebar(open) {
+  sidebar.classList.toggle('collapsed', !open);
+  toggle.classList.toggle('open', open);
+  toggle.setAttribute('aria-expanded', String(open));
+  if (isNarrow()) {
+    app.classList.add('sidebar-hidden');
+    overlay.classList.toggle('show', open);
+  } else {
+    app.classList.toggle('sidebar-hidden', !open);
+    overlay.classList.remove('show');
+  }
+}
+syncSidebar(!isNarrow());
+window.addEventListener('resize', () => { syncSidebar(!isNarrow()); });
+toggle.addEventListener('click', () => {
+  const opening = sidebar.classList.contains('collapsed');
+  syncSidebar(opening);
+});
+overlay.addEventListener('click', () => { syncSidebar(false); });
+document.addEventListener('keydown', e => {
+  if (e.key === 'Escape' && isNarrow() && !sidebar.classList.contains('collapsed')) {
+    syncSidebar(false);
+  }
+});
+
+const navLinks = $$('.navlink');
+const sections = $$('section[id]');
+const io = new IntersectionObserver(entries => {
+  entries.forEach(e => {
+    if (e.isIntersecting) {
+      navLinks.forEach(a => a.classList.remove('active'));
+      const a = document.querySelector(`.navlink[href="#${e.target.id}"]`);
+      if (a) a.classList.add('active');
+    }
+  });
+}, { rootMargin: '-30% 0px -60% 0px' });
+sections.forEach(s => io.observe(s));
+
+</script>
+</body>
+</html>

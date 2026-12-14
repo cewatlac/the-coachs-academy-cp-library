@@ -1,0 +1,606 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8"/>
+<meta content="width=device-width,initial-scale=1" name="viewport"/>
+<title>Coach Academy — B — Advanced Combinatorics Tutorial</title>
+<style>
+:root{
+  --bg:#f7f8fb; --panel:#ffffff; --panel2:#f1f4ff;
+  --text:#0b1220; --muted:#334155; --border:#d6d9e6;
+  --accent:#1e40af; --accent2:#2563eb;
+  --good:#0f766e; --warn:#b45309; --bad:#b91c1c;
+  --codebg:#0b1220; --codetext:#e5e7eb;
+  --shadow:0 12px 30px rgba(2,6,23,.12);
+  --chip:#e8edff; --link:#1d4ed8;
+  --focus:0 0 0 6px rgba(37,99,235,.22);
+  --fs-base:26px; --fs-sm:22px;
+  --fs-h1:54px; --fs-h2:38px; --fs-h3:30px;
+  --radius:18px;
+  --hl-node:rgba(37,99,235,.30);
+  --hl-edge:rgba(180,83,9,.30);
+  --hl-cell:rgba(15,118,110,.30);
+  --hl-path:rgba(234,179,8,.40);
+  --unvisit:#e2e8f0; --current:#fbbf24; --visited:#34d399; --stale:#f87171;
+}
+[data-theme="dark"]{
+  --bg:#070a12; --panel:#0c1220; --panel2:#0b162f;
+  --text:#f1f5ff; --muted:#cbd5ff; --border:#24304c;
+  --accent:#7aa2ff; --accent2:#4f8cff;
+  --good:#34d399; --warn:#fbbf24; --bad:#fb7185;
+  --codebg:#050812; --codetext:#e5e7eb;
+  --shadow:0 18px 40px rgba(0,0,0,.5);
+  --chip:#0f2347; --link:#93c5fd;
+  --unvisit:#1e293b; --current:#d97706; --visited:#059669; --stale:#dc2626;
+}
+*{box-sizing:border-box} html,body{height:100%}
+body{margin:0;font-family:system-ui,-apple-system,Segoe UI,Roboto,Arial,sans-serif;font-size:var(--fs-base);line-height:1.35;background:var(--bg);color:var(--text);}
+a{color:var(--link);text-decoration:none} a:hover{text-decoration:underline}
+.app{display:grid;grid-template-columns:420px 1fr;height:100vh;}
+.sidebar{background:linear-gradient(180deg,var(--panel2),var(--panel));border-right:3px solid var(--border);padding:22px 18px;overflow:auto;transition:transform .45s cubic-bezier(.4,0,.2,1),opacity .35s ease;z-index:150;}
+.content{overflow:auto;padding:26px 30px 90px;}
+.brand{display:flex;align-items:center;gap:14px;padding:10px 10px 18px;border-bottom:3px solid var(--border);position:sticky;top:0;background:linear-gradient(180deg,var(--panel2),var(--panel));z-index:5;}
+.logoBox{width:72px;height:72px;border-radius:18px;background:linear-gradient(135deg,#0B2D72,#1e40af);box-shadow:var(--shadow);border:2px solid rgba(255,255,255,.18);display:flex;align-items:center;justify-content:center;color:white;font-weight:900;font-size:36px;flex:0 0 auto;user-select:none;}
+.brandTitle{display:flex;flex-direction:column;gap:4px;min-width:0;}
+.brandTitle .t1{font-weight:900;font-size:30px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+.brandTitle .t2{font-size:var(--fs-sm);color:var(--muted);font-weight:700;}
+.by-line{font-size:15px;font-weight:800;color:var(--muted);margin-top:2px;letter-spacing:.03em;}
+.nav{padding:14px 6px 0;}
+.nav .groupTitle{font-weight:900;color:var(--muted);margin:16px 8px 10px;text-transform:uppercase;letter-spacing:.06em;font-size:18px;}
+.nav a{display:block;padding:12px 14px;border-radius:14px;border:2px solid transparent;font-weight:800;color:var(--text);margin:6px 6px;background:rgba(0,0,0,0);}
+.nav a small{display:block;font-weight:700;color:var(--muted);font-size:18px;margin-top:2px;}
+.nav a.active,.nav a:hover{border-color:rgba(37,99,235,.35);background:rgba(37,99,235,.10);box-shadow:0 8px 18px rgba(37,99,235,.12);}
+.sub{margin-left:18px;border-left:3px dashed rgba(37,99,235,.35);padding-left:8px;}
+.sub a{font-weight:800;font-size:22px;padding:10px 12px;}
+.topbar{display:flex;align-items:center;justify-content:space-between;gap:18px;flex-wrap:wrap;margin-bottom:18px;}
+h1{margin:4px 0 0;font-size:var(--fs-h1);letter-spacing:-.02em;line-height:1.05;}
+.subtitle{color:var(--muted);font-weight:750;font-size:24px;margin-top:8px;max-width:1200px;}
+.btnRow{display:flex;align-items:center;gap:12px;flex-wrap:wrap;}
+.btn{border:3px solid var(--border);background:var(--panel);color:var(--text);padding:14px 18px;border-radius:16px;font-weight:900;cursor:pointer;font-size:22px;box-shadow:0 10px 22px rgba(2,6,23,.08);user-select:none;}
+.btn:hover{transform:translateY(-1px)} .btn:active{transform:translateY(0)}
+.btn.primary{background:linear-gradient(180deg,var(--accent2),var(--accent));color:white;border-color:rgba(255,255,255,.18);}
+.pill{display:inline-flex;align-items:center;gap:10px;border:3px solid var(--border);background:var(--panel);padding:10px 14px;border-radius:999px;font-weight:900;font-size:20px;}
+.switch{width:72px;height:40px;border-radius:999px;border:3px solid var(--border);background:var(--panel2);position:relative;cursor:pointer;flex:0 0 auto;}
+.switch::after{content:"";position:absolute;top:4px;left:4px;width:28px;height:28px;border-radius:50%;background:linear-gradient(180deg,var(--accent2),var(--accent));transition:all .2s ease;box-shadow:0 10px 22px rgba(37,99,235,.22);}
+[data-theme="dark"] .switch::after{left:36px;}
+.card{background:var(--panel);border:3px solid var(--border);border-radius:var(--radius);padding:18px 18px 16px;box-shadow:var(--shadow);margin:18px 0;}
+.card h2{margin:0 0 10px;font-size:var(--fs-h2);letter-spacing:-.02em;}
+.card h3{margin:18px 0 10px;font-size:var(--fs-h3);letter-spacing:-.01em;}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:18px;}
+.grid3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:18px;}
+@media(max-width:1400px){.app{grid-template-columns:1fr}.grid2,.grid3{grid-template-columns:1fr}}
+.note{color:var(--muted);font-weight:750;font-size:22px;}
+.chips{display:flex;flex-wrap:wrap;gap:10px;margin:10px 0 0;}
+.chip{background:var(--chip);border:2px solid rgba(37,99,235,.18);padding:8px 12px;border-radius:999px;font-weight:900;font-size:18px;}
+.chip.good{background:rgba(15,118,110,.12);border-color:rgba(15,118,110,.30);color:var(--good);}
+.chip.warn{background:rgba(180,83,9,.12);border-color:rgba(180,83,9,.30);color:var(--warn);}
+.chip.bad{background:rgba(185,28,28,.12);border-color:rgba(185,28,28,.30);color:var(--bad);}
+details{border-radius:var(--radius);border:3px solid var(--border);background:var(--panel);box-shadow:var(--shadow);margin:18px 0;overflow:hidden;}
+summary{list-style:none;cursor:pointer;padding:16px 18px;font-weight:950;font-size:30px;display:flex;align-items:center;justify-content:space-between;gap:16px;background:linear-gradient(180deg,rgba(37,99,235,.10),rgba(37,99,235,.02));}
+summary::-webkit-details-marker{display:none}
+summary .rightHint{font-size:20px;color:var(--muted);font-weight:850;}
+.detailsBody{padding:16px 18px 18px;}
+pre{margin:12px 0 0;background:var(--codebg);color:var(--codetext);border-radius:18px;padding:16px;overflow:auto;border:2px solid rgba(255,255,255,.10);font-size:20px;line-height:1.45;}
+pre.ascii{background:var(--panel2);color:var(--text);border:2px solid var(--border);font-weight:700;}
+.asciidiagram{background:var(--panel2);border:2px solid var(--border);border-radius:14px;padding:10px 12px;margin:12px 0;overflow-x:auto;}
+svg.asciisvg{display:block}
+code{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace}
+.diagramWrap{border-radius:18px;border:3px solid var(--border);background:linear-gradient(180deg,rgba(37,99,235,.06),rgba(0,0,0,0));padding:14px;}
+.diagramHeader{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-bottom:10px;}
+.diagramTitle{font-weight:950;font-size:26px;}
+.diagramTools{display:flex;gap:10px;flex-wrap:wrap;}
+.miniBtn{border:3px solid var(--border);background:var(--panel);color:var(--text);padding:10px 14px;border-radius:14px;font-weight:950;cursor:pointer;font-size:20px;user-select:none;}
+.miniBtn.active{background:linear-gradient(180deg,var(--accent2),var(--accent));color:white;border-color:rgba(255,255,255,.18);}
+svg.graphsvg{width:100%;height:470px;border-radius:16px;background:rgba(0,0,0,0);}
+.dsBox{background:var(--panel2);border:3px solid var(--border);border-radius:16px;padding:18px;font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:20px;font-weight:700;overflow-x:auto;}
+table{width:100%;border-collapse:separate;border-spacing:0;overflow:hidden;border-radius:18px;border:3px solid var(--border);margin-top:10px;font-weight:850;font-size:22px;}
+th,td{padding:12px 12px;border-bottom:2px solid var(--border);vertical-align:top;}
+th{background:rgba(37,99,235,.10);font-weight:950;}
+tr:last-child td{border-bottom:none}
+section{scroll-margin-top:16px}
+.tooltip{position:fixed;pointer-events:none;background:var(--panel);border:3px solid var(--border);border-radius:14px;padding:10px 12px;font-weight:900;font-size:20px;box-shadow:var(--shadow);transform:translate(12px,12px);opacity:0;transition:opacity .08s ease;z-index:50;max-width:520px;}
+.tooltip.show{opacity:1}
+.sidebar-toggle{position:fixed;top:18px;left:18px;z-index:200;width:48px;height:48px;border-radius:12px;border:2.5px solid var(--border);background:var(--panel);color:var(--text);display:flex;align-items:center;justify-content:center;cursor:pointer;box-shadow:0 4px 16px rgba(0,0,0,.12);transition:all .35s cubic-bezier(.4,0,.2,1);user-select:none;padding:0;}
+.sidebar-toggle:hover{background:linear-gradient(135deg,var(--accent2),var(--accent));color:white;border-color:rgba(255,255,255,.2);box-shadow:0 6px 24px rgba(37,99,235,.3);transform:scale(1.06);}
+.burger-icon{width:22px;height:16px;position:relative;display:flex;flex-direction:column;justify-content:space-between;}
+.burger-icon span{display:block;height:2.5px;width:100%;background:currentColor;border-radius:2px;transition:all .35s cubic-bezier(.4,0,.2,1);transform-origin:center;}
+.sidebar-toggle.open .burger-icon span:nth-child(1){transform:translateY(6.75px) rotate(45deg);}
+.sidebar-toggle.open .burger-icon span:nth-child(2){opacity:0;transform:scaleX(0);}
+.sidebar-toggle.open .burger-icon span:nth-child(3){transform:translateY(-6.75px) rotate(-45deg);}
+.sidebar.collapsed{transform:translateX(-100%);opacity:0;pointer-events:none;}
+.sidebar-overlay{position:fixed;inset:0;z-index:140;background:rgba(0,0,0,.35);backdrop-filter:blur(3px);opacity:0;pointer-events:none;transition:opacity .35s ease;}
+.sidebar-overlay.show{opacity:1;pointer-events:auto;}
+.app.sidebar-hidden{grid-template-columns:1fr !important;}
+.app.sidebar-hidden .sidebar{position:fixed;top:0;left:0;bottom:0;width:420px;border-right:3px solid var(--border);}
+.app.sidebar-hidden .sidebar:not(.collapsed){transform:translateX(0);opacity:1;pointer-events:auto;box-shadow:20px 0 60px rgba(0,0,0,.35);}
+.app.sidebar-hidden .content{padding-top:80px;}
+.statusPanel{border:3px solid var(--border);border-radius:16px;padding:14px 16px;background:linear-gradient(180deg,rgba(37,99,235,.06),rgba(0,0,0,0));font-weight:850;}
+.legend{display:flex;gap:14px;flex-wrap:wrap;margin-top:10px;font-weight:900;font-size:20px;color:var(--muted);}
+.legend span{display:inline-flex;align-items:center;gap:8px;background:rgba(2,6,23,.04);padding:8px 12px;border-radius:999px;border:2px solid rgba(2,6,23,.08);}
+.swatch{width:16px;height:16px;border-radius:50%;display:inline-block;border:2px solid rgba(0,0,0,.12);}
+.nodeLabel{font-weight:950;font-size:24px;pointer-events:none;}
+.edgeLabel{font-weight:900;font-size:20px;pointer-events:none;}
+.page-footer{margin-top:40px;padding:24px 20px;border-top:3px solid var(--border);text-align:center;}
+.footer-brand{font-weight:950;font-size:22px;color:var(--accent2);margin-bottom:4px;}
+.footer-by{font-weight:800;font-size:17px;color:var(--muted);margin-bottom:8px;}
+.tag{display:inline-block;background:linear-gradient(135deg,var(--accent2),var(--accent));color:white;border-radius:10px;padding:4px 12px;font-size:18px;font-weight:950;margin-right:10px;}
+.sidebar-footer{margin-top:20px;padding-top:16px;border-top:3px solid var(--border);text-align:center;}
+.sidebar-footer .sf-text{font-size:14px;font-weight:800;color:var(--muted);line-height:1.4;}
+.callout{border-radius:14px;border:3px solid rgba(37,99,235,.25);background:rgba(37,99,235,.05);padding:14px 18px;margin:12px 0;font-size:22px;}
+.callout.good{border-color:rgba(15,118,110,.30);background:rgba(15,118,110,.06);}
+.callout.warn{border-color:rgba(180,83,9,.30);background:rgba(180,83,9,.06);color:var(--warn);font-weight:800;}
+.callout.bad{border-color:rgba(185,28,28,.30);background:rgba(185,28,28,.06);}
+.contactSection{background:linear-gradient(135deg,rgba(37,99,235,.10),rgba(37,99,235,.03));border:3px solid var(--border);border-radius:var(--radius);padding:24px 28px;margin:30px 0;text-align:center;}
+.contactSection h2{margin:0 0 14px;font-size:34px;}
+.contactSection .contactInfo{font-size:22px;font-weight:800;line-height:1.8;color:var(--text);}
+.contactSection .contactInfo a{color:var(--accent2);font-weight:950;}
+
+.math{font-family:"Latin Modern Math","STIX Two Math","Cambria Math",Georgia,serif;}
+.math i,.mathblock i{font-family:inherit;font-style:italic;}
+.mathblock{font-family:"Latin Modern Math","STIX Two Math","Cambria Math",Georgia,serif;
+  text-align:center;font-size:24px;line-height:1.8;margin:14px 0;padding:8px 10px;color:var(--text);overflow-x:auto;}
+.mathrm{font-style:normal;}
+.frac{display:inline-flex;flex-direction:column;vertical-align:-0.55em;text-align:center;margin:0 .18em;}
+.frac .fnum{display:block;padding:0 .35em;border-bottom:1.6px solid currentColor;line-height:1.3;}
+.frac .fden{display:block;padding:0 .35em;line-height:1.3;}
+.sqrt{display:inline-flex;align-items:flex-start;}
+.sqrt .sqsign{font-size:1.05em;}
+.sqrt .sqbody{border-top:1.6px solid currentColor;padding:0 .18em;margin-top:.12em;}
+.mboxed{display:inline-block;border:2px solid var(--accent2);border-radius:8px;padding:2px 10px;margin:0 .15em;}
+.moverline{border-top:1.5px solid currentColor;}
+.binom{display:inline-flex;align-items:center;}
+.binom .binp{font-size:1.9em;line-height:0.9;}
+.binom .binstack{display:inline-flex;flex-direction:column;text-align:center;padding:0 .15em;}
+.cases{display:inline-flex;align-items:center;vertical-align:middle;}
+.cases .casesbrace{font-size:2.2em;line-height:0.9;margin-right:.15em;}
+.cases .casesrows{display:inline-flex;flex-direction:column;gap:2px;}
+.cases .casesrow{display:flex;gap:1.2em;text-align:left;}
+.mnot{position:relative;display:inline-block;}
+.mnot::after{content:"\2215";position:absolute;left:0;right:0;text-align:center;}
+.math sub,.math sup,.mathblock sub,.mathblock sup{font-size:0.72em;line-height:0;}
+.noteblock{background:var(--panel2);color:var(--text);border:2px dashed var(--border);font-weight:600;}
+.codecard{margin:12px 0;}
+.codecard .codelang{display:inline-block;font-weight:900;font-size:15px;letter-spacing:.05em;color:var(--muted);
+  background:var(--chip);border:2px solid rgba(37,99,235,.18);border-bottom:none;border-radius:10px 10px 0 0;
+  padding:5px 14px;margin:0;text-transform:uppercase;}
+.codecard pre{margin-top:0;border-top-left-radius:0;}
+.card ul,.card ol{font-size:21px;line-height:1.7;margin:10px 0 10px 1.2em;}
+.card li{margin:4px 0;}
+</style>
+</head>
+<body>
+<button aria-label="Toggle sidebar" aria-controls="sidebar" aria-expanded="false" class="sidebar-toggle" id="sidebarToggle" title="Toggle Menu">
+<div class="burger-icon"><span></span><span></span><span></span></div>
+</button>
+<div class="sidebar-overlay" id="sidebarOverlay"></div>
+<div class="app" id="app">
+<aside class="sidebar" id="sidebar">
+<div class="brand">
+<div class="logoBox">&#8721;</div>
+<div class="brandTitle">
+<div class="t1">Coach Academy</div>
+<div class="t2">Combinatorics B &middot; Advanced</div>
+<div class="by-line">Prepared by The Coach (Dr. Wahab) &amp; Ashraf</div>
+</div>
+</div>
+<nav class="nav" id="nav">
+<div class="groupTitle">Contents</div>
+<a class="navlink" href="#overview">Overview</a>
+<a class="navlink" href="#common-c-helper-used-by-this-file">Common C++ helper used by this file</a>
+<a class="navlink" href="#1-burnside-s-lemma">1. Burnside’s Lemma</a>
+<a class="navlink" href="#2-prufer-sequence">2. Prufer Sequence</a>
+<a class="navlink" href="#3-kirchhoff-s-matrix-tree-theorem">3. Kirchhoff’s Matrix Tree Theorem</a>
+<a class="navlink" href="#4-lagrange-interpolating-polynomial">4. Lagrange Interpolating Polynomial</a>
+<a class="navlink" href="#5-fft-tricks-on-polynomials-and-recurrences">5. FFT Tricks on Polynomials and Recurrences</a>
+<a class="navlink" href="#6-integer-partitions-and-pentagonal-number-theor">6. Integer Partitions and Pentagonal Number Theorem</a>
+<a class="navlink" href="#7-oj-practice-pack">7. OJ practice pack</a>
+<a class="navlink" href="#8-final-summary">8. Final summary</a>
+<a class="navlink" href="#contact">Contact<small>Get in touch</small></a>
+</nav>
+<div class="sidebar-footer">
+<div class="sf-text">Coach Academy<br/>Prepared by The Coach (Dr. Wahab) &amp; Ashraf<br/>&copy; 2025 All rights reserved.</div>
+</div>
+</aside>
+<main class="content" id="content">
+<div class="topbar">
+<div>
+<h1>B — Advanced Combinatorics Tutorial</h1>
+<div class="subtitle">Heavier machinery: Burnside's lemma, Pr&uuml;fer sequences, Kirchhoff's matrix-tree theorem, Lagrange interpolation, FFT tricks, and integer partitions via the pentagonal number theorem.</div>
+</div>
+<div class="btnRow">
+<div class="pill">Theme <div aria-checked="false" class="switch" id="themeSwitch" role="switch" tabindex="0"></div></div>
+</div>
+</div>
+<section class="card" id="overview"><h2>Overview</h2><div class="callout">Teaching contract for these notes: the reader is assumed to know <b>zero combinatorics</b>.  
+Every formula is followed by a derivation or proof idea, and every algorithm is followed by what the variables mean, why the transitions are valid, and where it is used in contests.</div><p>All C++ code is written as reusable competitive-programming code. Unless stated otherwise, arrays are 0-based and all modular code assumes a positive modulus.</p></section>
+<section class="card" id="common-c-helper-used-by-this-file"><h2>Common C++ helper used by this file</h2><p>Several examples need modular exponentiation and binomial coefficients. The following helper is included here so the snippets are easy to combine into one AC-ready solution.</p><div class="codecard"><div class="codelang">C++</div><pre><code>#include &lt;bits/stdc++.h&gt;
+using namespace std;
+using int64 = long long;
+using i128 = __int128_t;
+
+const long long MOD = 1000000007LL;
+
+long long mod_pow(long long a, long long e) {
+    long long r = 1 % MOD;
+    a %= MOD;
+    while (e &gt; 0) {
+        if (e &amp; 1) r = (i128)r * a % MOD;
+        a = (i128)a * a % MOD;
+        e &gt;&gt;= 1;
+    }
+    return r;
+}
+
+struct CombPrimeMod {
+    int n;
+    vector&lt;long long&gt; fact, invfact;
+
+    CombPrimeMod(int max_n = 0) { init(max_n); }
+
+    void init(int max_n) {
+        n = max_n;
+        fact.assign(n + 1, 1);
+        invfact.assign(n + 1, 1);
+        for (int i = 1; i &lt;= n; i++) fact[i] = fact[i - 1] * i % MOD;
+        invfact[n] = mod_pow(fact[n], MOD - 2);
+        for (int i = n; i &gt;= 1; i--) invfact[i - 1] = invfact[i] * i % MOD;
+    }
+};
+
+long long nCr(int n, int r, const CombPrimeMod&amp; C) {
+    if (r &lt; 0 || r &gt; n) return 0;
+    return C.fact[n] * C.invfact[r] % MOD * C.invfact[n - r] % MOD;
+}</code></pre></div><p>The B category contains tools that appear less often than binomial coefficients or Catalan numbers, but when they are needed they are usually the cleanest solution. These topics require careful modeling.</p></section>
+<section class="card" id="1-burnside-s-lemma"><h2>1. Burnside’s Lemma</h2><h3>1.1 Problem definition</h3><p>Burnside’s lemma counts objects up to symmetry.</p><p>Example:</p><pre class="noteblock">How many different necklaces can be made with n beads and k colors,
+where rotations that look the same are considered equal?</pre><p>Without symmetry, there are:</p><pre class="noteblock">k^n</pre><p>colorings.</p><p>With symmetry, many colorings are equivalent.</p><h3>1.2 Tiny numeric example</h3><p>Necklace with 3 beads and 2 colors: <code>B</code> and <code>W</code>.</p><p>Raw colorings:</p><pre class="noteblock">BBB, BBW, BWB, WBB, BWW, WBW, WWB, WWW</pre><p>Under rotation:</p><pre class="noteblock">BBW, BWB, WBB are the same necklace
+BWW, WBW, WWB are the same necklace</pre><p>Distinct necklaces:</p><pre class="noteblock">BBB
+WWW
+one B and two W
+two B and one W</pre><p>Answer:</p><pre class="noteblock">4</pre><h3>1.3 Statement</h3><p>If a group of symmetries <code>G</code> acts on a set of objects, then:</p><pre class="noteblock">number of distinct objects up to symmetry
+= average number of objects fixed by a symmetry
+= (1 / |G|) * sum_{g in G} fixed(g)</pre><h3>1.4 Detailed derivation</h3><p>Think of each final “equivalence class” as one real object shape.</p><p>For one object <code>x</code>, count pairs:</p><pre class="noteblock">(symmetry g, object x) such that g keeps x unchanged</pre><p>Burnside counts all such pairs in two ways.</p><h4>Count by symmetry</h4><p>For each symmetry <code>g</code>, count how many objects it fixes:</p><pre class="noteblock">sum fixed(g)</pre><h4>Count by orbit/class</h4><p>For a given orbit, the total number of <code>(g, x)</code> pairs inside it is exactly <code>|G|</code>. This comes from orbit-stabilizer: larger orbits have fewer fixing symmetries, smaller orbits have more, but the product balances to <code>|G|</code>.</p><p>So:</p><pre class="noteblock">sum fixed(g) = number_of_orbits * |G|</pre><p>Divide by <code>|G|</code>:</p><pre class="noteblock">number_of_orbits = sum fixed(g) / |G|</pre><h3>1.5 Necklace derivation</h3><p>A rotation by <code>r</code> positions splits the necklace into:</p><pre class="noteblock">gcd(n, r)</pre><p>cycles.</p><p>All beads in one cycle must have the same color to remain fixed.</p><p>So the number of fixed colorings is:</p><pre class="noteblock">k^(gcd(n,r))</pre><p>Therefore:</p><pre class="noteblock">necklaces(n,k) = (1/n) * sum_{r=0..n-1} k^(gcd(n,r))</pre><h3>1.6 C++ implementation: rotations only</h3><div class="codecard"><div class="codelang">C++</div><pre><code>long long necklace_rotations(long long n, long long k) {
+    long long ans = 0;
+    for (long long r = 0; r &lt; n; r++) {
+        ans = (ans + mod_pow(k, std::gcd(n, r))) % MOD;
+    }
+    ans = ans * mod_pow(n % MOD, MOD - 2) % MOD;
+    return ans;
+}</code></pre></div><h3>1.7 C++ implementation: generic permutation group</h3><div class="codecard"><div class="codelang">C++</div><pre><code>long long count_cycles_of_permutation(const vector&lt;int&gt;&amp; p) {
+    int n = p.size();
+    vector&lt;int&gt; vis(n, 0);
+    long long cycles = 0;
+    for (int i = 0; i &lt; n; i++) if (!vis[i]) {
+        cycles++;
+        int u = i;
+        while (!vis[u]) {
+            vis[u] = 1;
+            u = p[u];
+        }
+    }
+    return cycles;
+}
+
+long long burnside_colorings(const vector&lt;vector&lt;int&gt;&gt;&amp; group, long long colors) {
+    long long sum = 0;
+    for (const auto&amp; perm : group) {
+        long long cycles = count_cycles_of_permutation(perm);
+        sum = (sum + mod_pow(colors, cycles)) % MOD;
+    }
+    return sum * mod_pow((long long)group.size(), MOD - 2) % MOD;
+}</code></pre></div><h3>1.8 When NOT to use Burnside</h3><p>Do not use it when:</p><ul><li>there is no symmetry equivalence</li><li>rotations/reflections are not considered same</li><li>objects are labeled in fixed positions</li></ul></section>
+<section class="card" id="2-prufer-sequence"><h2>2. Prufer Sequence</h2><h3>2.1 Problem definition</h3><p>A Prufer sequence is a way to encode a labeled tree with <code>n</code> vertices into a sequence of length <code>n-2</code>.</p><p>It proves Cayley’s formula:</p><pre class="noteblock">number of labeled trees on n vertices = n^(n-2)</pre><h3>2.2 Numeric example</h3><p>Tree edges:</p><pre class="noteblock">1-2, 1-3, 3-4</pre><p>Leaves are 2 and 4. Repeatedly remove the smallest leaf and write its neighbor.</p><p>Step 1:</p><pre class="noteblock">smallest leaf = 2
+neighbor = 1
+write 1
+remove 2</pre><p>Remaining edges:</p><pre class="noteblock">1-3, 3-4</pre><p>Leaves are 1 and 4.</p><p>Step 2:</p><pre class="noteblock">smallest leaf = 1
+neighbor = 3
+write 3
+remove 1</pre><p>Sequence:</p><pre class="noteblock">[1, 3]</pre><p>Length is <code>4-2=2</code>.</p><h3>2.3 Why this proves Cayley’s formula</h3><p>Every labeled tree maps to exactly one Prufer sequence. Every Prufer sequence of length <code>n-2</code> maps back to exactly one labeled tree.</p><p>There are <code>n</code> choices for each of <code>n-2</code> positions. By product rule:</p><pre class="noteblock">n * n * ... * n = n^(n-2)</pre><p>Because the encoding and decoding are bijections, this is exactly the number of labeled trees.</p><h3>2.4 C++ implementation: encode tree to Prufer</h3><div class="codecard"><div class="codelang">C++</div><pre><code>vector&lt;int&gt; prufer_encode(vector&lt;vector&lt;int&gt;&gt; adj) {
+    int n = adj.size();
+    vector&lt;int&gt; degree(n);
+    set&lt;int&gt; leaves;
+
+    for (int i = 0; i &lt; n; i++) {
+        degree[i] = adj[i].size();
+        if (degree[i] == 1) leaves.insert(i);
+    }
+
+    vector&lt;int&gt; code;
+    for (int step = 0; step &lt; n - 2; step++) {
+        int leaf = *leaves.begin();
+        leaves.erase(leaves.begin());
+
+        int parent = -1;
+        for (int v : adj[leaf]) {
+            if (degree[v] &gt; 0) {
+                parent = v;
+                break;
+            }
+        }
+
+        code.push_back(parent);
+        degree[leaf]--;
+        degree[parent]--;
+        if (degree[parent] == 1) leaves.insert(parent);
+    }
+    return code;
+}</code></pre></div><h3>2.5 C++ implementation: decode Prufer to tree</h3><div class="codecard"><div class="codelang">C++</div><pre><code>vector&lt;pair&lt;int,int&gt;&gt; prufer_decode(const vector&lt;int&gt;&amp; code) {
+    int n = (int)code.size() + 2;
+    vector&lt;int&gt; degree(n, 1);
+    for (int x : code) degree[x]++;
+
+    set&lt;int&gt; leaves;
+    for (int i = 0; i &lt; n; i++) if (degree[i] == 1) leaves.insert(i);
+
+    vector&lt;pair&lt;int,int&gt;&gt; edges;
+    for (int x : code) {
+        int leaf = *leaves.begin();
+        leaves.erase(leaves.begin());
+
+        edges.push_back({leaf, x});
+        degree[leaf]--;
+        degree[x]--;
+        if (degree[x] == 1) leaves.insert(x);
+    }
+
+    int a = *leaves.begin();
+    int b = *next(leaves.begin());
+    edges.push_back({a, b});
+    return edges;
+}</code></pre></div><h3>2.6 Invariant</h3><p>At every decoding step:</p><ul><li>vertices with degree 1 and absent from the remaining code are leaves</li><li>the smallest such leaf is connected to the next code value</li><li>degrees are updated to maintain the remaining tree structure</li></ul></section>
+<section class="card" id="3-kirchhoff-s-matrix-tree-theorem"><h2>3. Kirchhoff’s Matrix Tree Theorem</h2><h3>3.1 Problem definition</h3><p>Kirchhoff’s theorem counts spanning trees in a graph.</p><p>A spanning tree connects all vertices using exactly <code>n-1</code> edges and no cycle.</p><h3>3.2 Laplacian matrix</h3><p>For an undirected graph, build matrix <code>L</code>:</p><pre class="noteblock">L[i][i] = degree of vertex i
+L[i][j] = -number of edges between i and j, if i != j</pre><p>Then delete any one row and the same column. The determinant of the remaining <code>(n-1) x (n-1)</code> matrix equals the number of spanning trees.</p><h3>3.3 Numeric example: triangle</h3><p>Triangle graph has vertices 1,2,3 and edges:</p><pre class="noteblock">1-2, 2-3, 1-3</pre><p>Each spanning tree is formed by removing one edge. So answer is 3.</p><p>Laplacian:</p><pre class="noteblock">[ 2 -1 -1]
+[-1  2 -1]
+[-1 -1  2]</pre><p>Delete row 3 and column 3:</p><pre class="noteblock">[ 2 -1]
+[-1  2]</pre><p>Determinant:</p><pre class="noteblock">2*2 - (-1)*(-1) = 4 - 1 = 3</pre><h3>3.4 Why determinant appears: intuition</h3><p>The determinant expands into signed products. For Laplacian cofactors, the algebra cancels every edge set that does not form a tree. The only surviving terms correspond exactly to connected acyclic edge selections, i.e. spanning trees.</p><p>A full proof uses the incidence matrix <code>B</code>:</p><pre class="noteblock">L = B * B^T</pre><p>Then the Cauchy–Binet formula says the cofactor determinant is a sum over squared determinants of edge subsets. A subset contributes 1 exactly when it forms a spanning tree and 0 otherwise.</p><p>That is why the determinant counts trees.</p><h3>3.5 C++ implementation: determinant modulo prime</h3><div class="codecard"><div class="codelang">C++</div><pre><code>long long determinant_mod(vector&lt;vector&lt;long long&gt;&gt; a) {
+    int n = a.size();
+    long long det = 1;
+
+    for (int col = 0; col &lt; n; col++) {
+        int pivot = -1;
+        for (int row = col; row &lt; n; row++) {
+            if (a[row][col] != 0) {
+                pivot = row;
+                break;
+            }
+        }
+        if (pivot == -1) return 0;
+
+        if (pivot != col) {
+            swap(a[pivot], a[col]);
+            det = (MOD - det) % MOD;
+        }
+
+        det = det * a[col][col] % MOD;
+        long long inv = mod_pow(a[col][col], MOD - 2);
+
+        for (int row = col + 1; row &lt; n; row++) {
+            long long factor = a[row][col] * inv % MOD;
+            for (int j = col; j &lt; n; j++) {
+                a[row][j] = (a[row][j] - factor * a[col][j]) % MOD;
+                if (a[row][j] &lt; 0) a[row][j] += MOD;
+            }
+        }
+    }
+    return det;
+}
+
+long long count_spanning_trees(int n, const vector&lt;pair&lt;int,int&gt;&gt;&amp; edges) {
+    vector&lt;vector&lt;long long&gt;&gt; L(n, vector&lt;long long&gt;(n, 0));
+
+    for (auto [u, v] : edges) {
+        L[u][u]++;
+        L[v][v]++;
+        L[u][v]--;
+        L[v][u]--;
+    }
+
+    vector&lt;vector&lt;long long&gt;&gt; minor(n - 1, vector&lt;long long&gt;(n - 1));
+    for (int i = 0; i &lt; n - 1; i++) {
+        for (int j = 0; j &lt; n - 1; j++) {
+            minor[i][j] = (L[i][j] % MOD + MOD) % MOD;
+        }
+    }
+    return determinant_mod(minor);
+}</code></pre></div><h3>3.6 Complexity</h3><p>Gaussian elimination on an <code>(n-1) x (n-1)</code> matrix costs:</p><pre class="noteblock">O(n^3)</pre></section>
+<section class="card" id="4-lagrange-interpolating-polynomial"><h2>4. Lagrange Interpolating Polynomial</h2><h3>4.1 Problem definition</h3><p>If a polynomial has degree at most <code>d</code>, then <code>d+1</code> points determine it uniquely.</p><p>Lagrange interpolation evaluates the polynomial at a new point without explicitly solving all coefficients.</p><h3>4.2 Numeric example</h3><p>Suppose:</p><pre class="noteblock">f(0)=1
+f(1)=3
+f(2)=7</pre><p>These three points define a degree at most 2 polynomial.</p><p>The polynomial is:</p><pre class="noteblock">f(x)=x^2+x+1</pre><p>Check:</p><pre class="noteblock">f(0)=1
+f(1)=3
+f(2)=7</pre><p>Then:</p><pre class="noteblock">f(3)=13</pre><h3>4.3 Formula</h3><pre class="noteblock">f(x) = sum_{i=0..d} y_i * L_i(x)</pre><p>where:</p><pre class="noteblock">L_i(x) = product over j != i of (x - x_j) / (x_i - x_j)</pre><h3>4.4 Detailed derivation</h3><p>We want a basis polynomial <code>L_i(x)</code> that behaves like a switch:</p><pre class="noteblock">L_i(x_i)=1
+L_i(x_j)=0 for every j != i</pre><p>The numerator:</p><pre class="noteblock">product (x - x_j) for j != i</pre><p>becomes 0 whenever <code>x = x_j</code>, so it kills all other points.</p><p>At <code>x = x_i</code>, the numerator is not 0. To make the value exactly 1, divide by the same product evaluated at <code>x_i</code>:</p><pre class="noteblock">product (x_i - x_j)</pre><p>Now <code>y_i * L_i(x)</code> contributes <code>y_i</code> at point <code>x_i</code> and contributes 0 at all other known points. Summing all switches reconstructs the polynomial at every known point, and uniqueness guarantees it is the same polynomial.</p><h3>4.5 C++ implementation: arbitrary x-points</h3><div class="codecard"><div class="codelang">C++</div><pre><code>long long lagrange_eval(vector&lt;long long&gt; xs, vector&lt;long long&gt; ys, long long x) {
+    int n = xs.size();
+    long long ans = 0;
+
+    for (int i = 0; i &lt; n; i++) {
+        long long num = 1, den = 1;
+        for (int j = 0; j &lt; n; j++) if (i != j) {
+            num = num * ((x - xs[j]) % MOD + MOD) % MOD;
+            den = den * ((xs[i] - xs[j]) % MOD + MOD) % MOD;
+        }
+        long long term = ys[i] * num % MOD * mod_pow(den, MOD - 2) % MOD;
+        ans = (ans + term) % MOD;
+    }
+    return ans;
+}</code></pre></div><h3>4.6 Complexity</h3><p>The direct implementation costs:</p><pre class="noteblock">O(n^2)</pre><p>For consecutive points <code>x=0..n</code>, prefix/suffix products can reduce evaluation to <code>O(n)</code>.</p></section>
+<section class="card" id="5-fft-tricks-on-polynomials-and-recurrences"><h2>5. FFT Tricks on Polynomials and Recurrences</h2><h3>5.1 Problem definition</h3><p>FFT multiplies polynomials quickly.</p><p>Naive multiplication:</p><pre class="noteblock">C[k] = sum A[i] * B[k-i]</pre><p>For every <code>k</code>, this scans many pairs. Total cost:</p><pre class="noteblock">O(n^2)</pre><p>FFT reduces it to:</p><pre class="noteblock">O(n log n)</pre><h3>5.2 Numeric example</h3><p>Multiply:</p><pre class="noteblock">(1 + 2x) * (3 + 4x)</pre><p>Manual expansion:</p><pre class="noteblock">1*3 + 1*4x + 2x*3 + 2x*4x
+= 3 + 10x + 8x^2</pre><p>Coefficient convolution:</p><pre class="noteblock">C[0] = 1*3 = 3
+C[1] = 1*4 + 2*3 = 10
+C[2] = 2*4 = 8</pre><h3>5.3 Why evaluating helps</h3><p>A polynomial of degree <code>d</code> is determined by <code>d+1</code> values.</p><p>Instead of multiplying coefficients directly:</p><ol><li>Evaluate both polynomials at many points.</li><li>Multiply values pointwise.</li><li>Interpolate back.</li></ol><p>FFT chooses special complex roots of unity so evaluation and interpolation are fast.</p><h3>5.4 C++ implementation: iterative FFT convolution</h3><div class="codecard"><div class="codelang">C++</div><pre><code>#include &lt;bits/stdc++.h&gt;
+using namespace std;
+using cd = complex&lt;double&gt;;
+const double PI = acos(-1.0);
+
+void fft(vector&lt;cd&gt;&amp; a, bool invert) {
+    int n = a.size();
+
+    for (int i = 1, j = 0; i &lt; n; i++) {
+        int bit = n &gt;&gt; 1;
+        for (; j &amp; bit; bit &gt;&gt;= 1) j ^= bit;
+        j ^= bit;
+        if (i &lt; j) swap(a[i], a[j]);
+    }
+
+    for (int len = 2; len &lt;= n; len &lt;&lt;= 1) {
+        double ang = 2 * PI / len * (invert ? -1 : 1);
+        cd wlen(cos(ang), sin(ang));
+        for (int i = 0; i &lt; n; i += len) {
+            cd w(1);
+            for (int j = 0; j &lt; len / 2; j++) {
+                cd u = a[i + j];
+                cd v = a[i + j + len / 2] * w;
+                a[i + j] = u + v;
+                a[i + j + len / 2] = u - v;
+                w *= wlen;
+            }
+        }
+    }
+
+    if (invert) {
+        for (cd&amp; x : a) x /= n;
+    }
+}
+
+vector&lt;long long&gt; convolution(vector&lt;long long&gt; A, vector&lt;long long&gt; B) {
+    vector&lt;cd&gt; fa(A.begin(), A.end()), fb(B.begin(), B.end());
+    int n = 1;
+    while (n &lt; (int)A.size() + (int)B.size() - 1) n &lt;&lt;= 1;
+    fa.resize(n);
+    fb.resize(n);
+
+    fft(fa, false);
+    fft(fb, false);
+    for (int i = 0; i &lt; n; i++) fa[i] *= fb[i];
+    fft(fa, true);
+
+    vector&lt;long long&gt; res(A.size() + B.size() - 1);
+    for (int i = 0; i &lt; (int)res.size(); i++) {
+        res[i] = llround(fa[i].real());
+    }
+    return res;
+}</code></pre></div><h3>5.5 Pitfalls</h3><ul><li>Floating precision can fail for huge coefficients.</li><li>Use NTT when modulus supports it.</li><li>Pad to power of two.</li><li>Remember result size is <code>A.size()+B.size()-1</code>.</li></ul></section>
+<section class="card" id="6-integer-partitions-and-pentagonal-number-theor"><h2>6. Integer Partitions and Pentagonal Number Theorem</h2><h3>6.1 Problem definition</h3><p><code>p(n)</code> counts ways to write <code>n</code> as a sum of positive integers, ignoring order.</p><p>Example for <code>n=4</code>:</p><pre class="noteblock">4
+3+1
+2+2
+2+1+1
+1+1+1+1</pre><p>So:</p><pre class="noteblock">p(4)=5</pre><h3>6.2 DP derivation</h3><p>Use coin-change thinking. Parts are coin values <code>1..n</code>. Each part can be used many times. Order does not matter, so process part sizes outermost.</p><h3>6.3 C++ implementation: partition DP</h3><div class="codecard"><div class="codelang">C++</div><pre><code>vector&lt;long long&gt; partition_numbers_dp(int N) {
+    vector&lt;long long&gt; dp(N + 1, 0);
+    dp[0] = 1;
+    for (int part = 1; part &lt;= N; part++) {
+        for (int sum = part; sum &lt;= N; sum++) {
+            dp[sum] = (dp[sum] + dp[sum - part]) % MOD;
+        }
+    }
+    return dp;
+}</code></pre></div><h3>6.4 Pentagonal recurrence</h3><p>Euler discovered:</p><pre class="noteblock">p(n) = p(n-1) + p(n-2) - p(n-5) - p(n-7) + p(n-12) + p(n-15) - ...</pre><p>The indices are generalized pentagonal numbers:</p><pre class="noteblock">g(k) = k(3k-1)/2 for k = 1, -1, 2, -2, 3, -3, ...</pre><h3>6.5 Why signs appear</h3><p>The generating function for partitions is:</p><pre class="noteblock">1 / ((1-x)(1-x^2)(1-x^3)...)</pre><p>because each part size may appear 0,1,2,... times. Euler proved:</p><pre class="noteblock">product_{i&gt;=1}(1-x^i)
+= sum_{k=-inf..inf} (-1)^k x^{k(3k-1)/2}</pre><p>Multiplying the partition generating function by this product gives 1, so coefficients after degree 0 must cancel. That cancellation yields the recurrence.</p><h3>6.6 C++ implementation: pentagonal recurrence</h3><div class="codecard"><div class="codelang">C++</div><pre><code>vector&lt;long long&gt; partition_numbers_pentagonal(int N) {
+    vector&lt;long long&gt; p(N + 1, 0);
+    p[0] = 1;
+
+    for (int n = 1; n &lt;= N; n++) {
+        long long ans = 0;
+        for (long long k = 1; ; k++) {
+            long long g1 = k * (3 * k - 1) / 2;
+            long long g2 = k * (3 * k + 1) / 2;
+            if (g1 &gt; n) break;
+
+            long long sign = (k % 2 == 1) ? 1 : -1;
+            ans = (ans + sign * p[n - g1]) % MOD;
+            if (g2 &lt;= n) ans = (ans + sign * p[n - g2]) % MOD;
+        }
+        p[n] = (ans % MOD + MOD) % MOD;
+    }
+    return p;
+}</code></pre></div></section>
+<section class="card" id="7-oj-practice-pack"><h2>7. OJ practice pack</h2><div style="overflow-x:auto;margin:10px 0"><table><thead><tr><th>Topic</th><th>Problems</th></tr></thead><tbody><tr><td>Burnside</td><td>UVA <code>10601 - Cubes</code>, UVA <code>10733 - The Colored Cubes</code>, Codeforces symmetry counting tasks</td></tr><tr><td>Prufer</td><td>Timus / Codeforces labeled tree reconstruction tasks, VJudge <code>Prufer</code> searches</td></tr><tr><td>Kirchhoff</td><td>SPOJ <code>HIGH - Highways</code>, Library Checker <code>Counting Spanning Trees</code></td></tr><tr><td>Lagrange</td><td>Codeforces <code>622F - The Sum of the k-th Powers</code>, Library Checker <code>Polynomial Interpolation</code></td></tr><tr><td>FFT</td><td>Library Checker <code>Convolution</code>, SPOJ <code>POLYMUL</code>, Codeforces polynomial/string convolution tasks</td></tr><tr><td>Partitions</td><td>SPOJ / HDU integer partition DP problems, VJudge <code>partition function</code> searches</td></tr></tbody></table></div></section>
+<section class="card" id="8-final-summary"><h2>8. Final summary</h2><p>The B category is advanced because the model is the hard part.</p><ul><li>Burnside: count objects under symmetry by averaging fixed objects.</li><li>Prufer: encode labeled trees as sequences.</li><li>Kirchhoff: count spanning trees using a determinant.</li><li>Lagrange: recover/evaluate a polynomial from enough values.</li><li>FFT: multiply polynomials by evaluation and interpolation.</li><li>Integer partitions: count unordered sums using DP or pentagonal recurrence.</li></ul></section>
+<section class="contactSection" id="contact">
+<h2>Contact Information</h2>
+<p style="margin:14px 0 10px;font-size:24px;font-weight:800;color:var(--muted)">Have questions or feedback? Reach us at:</p>
+<div class="contactInfo">
+&#128231; <a href="mailto:coach@coach-academy.net">coach@coach-academy.net</a> &mdash; Dr. Mohamed Mahmoud Abd El-Wahab (The Coach)<br/>
+&#128231; <a href="mailto:a.ashraf@coach-academy.net">a.ashraf@coach-academy.net</a> &mdash; Ashraf
+</div>
+<p style="margin-top:16px;font-size:21px;font-weight:750;color:var(--muted)">We are here to help you master combinatorics from first principles.</p>
+</section>
+<div class="page-footer">
+<div class="footer-brand">Coach Academy</div>
+<div class="footer-by">Prepared by The Coach (Dr. Wahab) &amp; Ashraf</div>
+<div style="font-size:15px;font-weight:700;color:var(--muted)">&copy; 2025 All rights reserved. All content is the property of Coach Academy.</div>
+</div>
+</main>
+</div><!-- end .app -->
+<div class="tooltip" id="tooltip"></div>
+<script>
+
+const $ = s => document.querySelector(s);
+const $$ = s => [...document.querySelectorAll(s)];
+const app = $('#app'), sidebar = $('#sidebar'), overlay = $('#sidebarOverlay');
+const toggle = $('#sidebarToggle');
+const themeSwitch = $('#themeSwitch');
+
+(function initTheme() {
+  const saved = localStorage.getItem('ca-theme');
+  let theme = 'light';
+  if (saved === 'dark' || saved === 'light') {
+    theme = saved;
+  } else if (window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches) {
+    theme = 'dark';
+  }
+  document.body.setAttribute('data-theme', theme);
+  themeSwitch.setAttribute('aria-checked', String(theme === 'dark'));
+})();
+
+function toggleTheme() {
+  const isDark = document.body.getAttribute('data-theme') === 'dark';
+  const next = isDark ? 'light' : 'dark';
+  document.body.setAttribute('data-theme', next);
+  themeSwitch.setAttribute('aria-checked', String(next === 'dark'));
+  localStorage.setItem('ca-theme', next);
+}
+themeSwitch.addEventListener('click', toggleTheme);
+themeSwitch.addEventListener('keydown', e => {
+  if (e.key === ' ' || e.key === 'Enter') { e.preventDefault(); toggleTheme(); }
+});
+
+function isNarrow() { return window.innerWidth <= 1400; }
+function syncSidebar(open) {
+  sidebar.classList.toggle('collapsed', !open);
+  toggle.classList.toggle('open', open);
+  toggle.setAttribute('aria-expanded', String(open));
+  if (isNarrow()) {
+    app.classList.add('sidebar-hidden');
+    overlay.classList.toggle('show', open);
+  } else {
+    app.classList.toggle('sidebar-hidden', !open);
+    overlay.classList.remove('show');
+  }
+}
+syncSidebar(!isNarrow());
+window.addEventListener('resize', () => { syncSidebar(!isNarrow()); });
+toggle.addEventListener('click', () => {
+  const opening = sidebar.classList.contains('collapsed');
+  syncSidebar(opening);
+});
+overlay.addEventListener('click', () => { syncSidebar(false); });
+document.addEventListener('keydown', e => {
+  if (e.key === 'Escape' && isNarrow() && !sidebar.classList.contains('collapsed')) {
+    syncSidebar(false);
+  }
+});
+
+const navLinks = $$('.navlink');
+const sections = $$('section[id]');
+const io = new IntersectionObserver(entries => {
+  entries.forEach(e => {
+    if (e.isIntersecting) {
+      navLinks.forEach(a => a.classList.remove('active'));
+      const a = document.querySelector(`.navlink[href="#${e.target.id}"]`);
+      if (a) a.classList.add('active');
+    }
+  });
+}, { rootMargin: '-30% 0px -60% 0px' });
+sections.forEach(s => io.observe(s));
+
+</script>
+</body>
+</html>

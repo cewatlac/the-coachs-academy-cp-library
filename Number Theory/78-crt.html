@@ -1,0 +1,522 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8"/>
+<meta content="width=device-width,initial-scale=1" name="viewport"/>
+<title>Coach Academy — 06 — Chinese Remainder Theorem (CRT)</title>
+<style>
+:root{
+  --bg:#f7f8fb; --panel:#ffffff; --panel2:#f1f4ff;
+  --text:#0b1220; --muted:#334155; --border:#d6d9e6;
+  --accent:#1e40af; --accent2:#2563eb;
+  --good:#0f766e; --warn:#b45309; --bad:#b91c1c;
+  --codebg:#0b1220; --codetext:#e5e7eb;
+  --shadow:0 12px 30px rgba(2,6,23,.12);
+  --chip:#e8edff; --link:#1d4ed8;
+  --focus:0 0 0 6px rgba(37,99,235,.22);
+  --fs-base:26px; --fs-sm:22px;
+  --fs-h1:54px; --fs-h2:38px; --fs-h3:30px;
+  --radius:18px;
+  --hl-node:rgba(37,99,235,.30);
+  --hl-edge:rgba(180,83,9,.30);
+  --hl-cell:rgba(15,118,110,.30);
+  --hl-path:rgba(234,179,8,.40);
+  --unvisit:#e2e8f0; --current:#fbbf24; --visited:#34d399; --stale:#f87171;
+}
+[data-theme="dark"]{
+  --bg:#070a12; --panel:#0c1220; --panel2:#0b162f;
+  --text:#f1f5ff; --muted:#cbd5ff; --border:#24304c;
+  --accent:#7aa2ff; --accent2:#4f8cff;
+  --good:#34d399; --warn:#fbbf24; --bad:#fb7185;
+  --codebg:#050812; --codetext:#e5e7eb;
+  --shadow:0 18px 40px rgba(0,0,0,.5);
+  --chip:#0f2347; --link:#93c5fd;
+  --unvisit:#1e293b; --current:#d97706; --visited:#059669; --stale:#dc2626;
+}
+*{box-sizing:border-box} html,body{height:100%}
+body{margin:0;font-family:system-ui,-apple-system,Segoe UI,Roboto,Arial,sans-serif;font-size:var(--fs-base);line-height:1.35;background:var(--bg);color:var(--text);}
+a{color:var(--link);text-decoration:none} a:hover{text-decoration:underline}
+.app{display:grid;grid-template-columns:420px 1fr;height:100vh;}
+.sidebar{background:linear-gradient(180deg,var(--panel2),var(--panel));border-right:3px solid var(--border);padding:22px 18px;overflow:auto;transition:transform .45s cubic-bezier(.4,0,.2,1),opacity .35s ease;z-index:150;}
+.content{overflow:auto;padding:26px 30px 90px;}
+.brand{display:flex;align-items:center;gap:14px;padding:10px 10px 18px;border-bottom:3px solid var(--border);position:sticky;top:0;background:linear-gradient(180deg,var(--panel2),var(--panel));z-index:5;}
+.logoBox{width:72px;height:72px;border-radius:18px;background:linear-gradient(135deg,#0B2D72,#1e40af);box-shadow:var(--shadow);border:2px solid rgba(255,255,255,.18);display:flex;align-items:center;justify-content:center;color:white;font-weight:900;font-size:36px;flex:0 0 auto;user-select:none;}
+.brandTitle{display:flex;flex-direction:column;gap:4px;min-width:0;}
+.brandTitle .t1{font-weight:900;font-size:30px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+.brandTitle .t2{font-size:var(--fs-sm);color:var(--muted);font-weight:700;}
+.by-line{font-size:15px;font-weight:800;color:var(--muted);margin-top:2px;letter-spacing:.03em;}
+.nav{padding:14px 6px 0;}
+.nav .groupTitle{font-weight:900;color:var(--muted);margin:16px 8px 10px;text-transform:uppercase;letter-spacing:.06em;font-size:18px;}
+.nav a{display:block;padding:12px 14px;border-radius:14px;border:2px solid transparent;font-weight:800;color:var(--text);margin:6px 6px;background:rgba(0,0,0,0);}
+.nav a small{display:block;font-weight:700;color:var(--muted);font-size:18px;margin-top:2px;}
+.nav a.active,.nav a:hover{border-color:rgba(37,99,235,.35);background:rgba(37,99,235,.10);box-shadow:0 8px 18px rgba(37,99,235,.12);}
+.sub{margin-left:18px;border-left:3px dashed rgba(37,99,235,.35);padding-left:8px;}
+.sub a{font-weight:800;font-size:22px;padding:10px 12px;}
+.topbar{display:flex;align-items:center;justify-content:space-between;gap:18px;flex-wrap:wrap;margin-bottom:18px;}
+h1{margin:4px 0 0;font-size:var(--fs-h1);letter-spacing:-.02em;line-height:1.05;}
+.subtitle{color:var(--muted);font-weight:750;font-size:24px;margin-top:8px;max-width:1200px;}
+.btnRow{display:flex;align-items:center;gap:12px;flex-wrap:wrap;}
+.btn{border:3px solid var(--border);background:var(--panel);color:var(--text);padding:14px 18px;border-radius:16px;font-weight:900;cursor:pointer;font-size:22px;box-shadow:0 10px 22px rgba(2,6,23,.08);user-select:none;}
+.btn:hover{transform:translateY(-1px)} .btn:active{transform:translateY(0)}
+.btn.primary{background:linear-gradient(180deg,var(--accent2),var(--accent));color:white;border-color:rgba(255,255,255,.18);}
+.pill{display:inline-flex;align-items:center;gap:10px;border:3px solid var(--border);background:var(--panel);padding:10px 14px;border-radius:999px;font-weight:900;font-size:20px;}
+.switch{width:72px;height:40px;border-radius:999px;border:3px solid var(--border);background:var(--panel2);position:relative;cursor:pointer;flex:0 0 auto;}
+.switch::after{content:"";position:absolute;top:4px;left:4px;width:28px;height:28px;border-radius:50%;background:linear-gradient(180deg,var(--accent2),var(--accent));transition:all .2s ease;box-shadow:0 10px 22px rgba(37,99,235,.22);}
+[data-theme="dark"] .switch::after{left:36px;}
+.card{background:var(--panel);border:3px solid var(--border);border-radius:var(--radius);padding:18px 18px 16px;box-shadow:var(--shadow);margin:18px 0;}
+.card h2{margin:0 0 10px;font-size:var(--fs-h2);letter-spacing:-.02em;}
+.card h3{margin:18px 0 10px;font-size:var(--fs-h3);letter-spacing:-.01em;}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:18px;}
+.grid3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:18px;}
+@media(max-width:1400px){.app{grid-template-columns:1fr}.grid2,.grid3{grid-template-columns:1fr}}
+.note{color:var(--muted);font-weight:750;font-size:22px;}
+.chips{display:flex;flex-wrap:wrap;gap:10px;margin:10px 0 0;}
+.chip{background:var(--chip);border:2px solid rgba(37,99,235,.18);padding:8px 12px;border-radius:999px;font-weight:900;font-size:18px;}
+.chip.good{background:rgba(15,118,110,.12);border-color:rgba(15,118,110,.30);color:var(--good);}
+.chip.warn{background:rgba(180,83,9,.12);border-color:rgba(180,83,9,.30);color:var(--warn);}
+.chip.bad{background:rgba(185,28,28,.12);border-color:rgba(185,28,28,.30);color:var(--bad);}
+details{border-radius:var(--radius);border:3px solid var(--border);background:var(--panel);box-shadow:var(--shadow);margin:18px 0;overflow:hidden;}
+summary{list-style:none;cursor:pointer;padding:16px 18px;font-weight:950;font-size:30px;display:flex;align-items:center;justify-content:space-between;gap:16px;background:linear-gradient(180deg,rgba(37,99,235,.10),rgba(37,99,235,.02));}
+summary::-webkit-details-marker{display:none}
+summary .rightHint{font-size:20px;color:var(--muted);font-weight:850;}
+.detailsBody{padding:16px 18px 18px;}
+pre{margin:12px 0 0;background:var(--codebg);color:var(--codetext);border-radius:18px;padding:16px;overflow:auto;border:2px solid rgba(255,255,255,.10);font-size:20px;line-height:1.45;}
+pre.ascii{background:var(--panel2);color:var(--text);border:2px solid var(--border);font-weight:700;}
+.asciidiagram{background:var(--panel2);border:2px solid var(--border);border-radius:14px;padding:10px 12px;margin:12px 0;overflow-x:auto;}
+svg.asciisvg{display:block}
+code{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace}
+.diagramWrap{border-radius:18px;border:3px solid var(--border);background:linear-gradient(180deg,rgba(37,99,235,.06),rgba(0,0,0,0));padding:14px;}
+.diagramHeader{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-bottom:10px;}
+.diagramTitle{font-weight:950;font-size:26px;}
+.diagramTools{display:flex;gap:10px;flex-wrap:wrap;}
+.miniBtn{border:3px solid var(--border);background:var(--panel);color:var(--text);padding:10px 14px;border-radius:14px;font-weight:950;cursor:pointer;font-size:20px;user-select:none;}
+.miniBtn.active{background:linear-gradient(180deg,var(--accent2),var(--accent));color:white;border-color:rgba(255,255,255,.18);}
+svg.graphsvg{width:100%;height:470px;border-radius:16px;background:rgba(0,0,0,0);}
+.dsBox{background:var(--panel2);border:3px solid var(--border);border-radius:16px;padding:18px;font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:20px;font-weight:700;overflow-x:auto;}
+table{width:100%;border-collapse:separate;border-spacing:0;overflow:hidden;border-radius:18px;border:3px solid var(--border);margin-top:10px;font-weight:850;font-size:22px;}
+th,td{padding:12px 12px;border-bottom:2px solid var(--border);vertical-align:top;}
+th{background:rgba(37,99,235,.10);font-weight:950;}
+tr:last-child td{border-bottom:none}
+section{scroll-margin-top:16px}
+.tooltip{position:fixed;pointer-events:none;background:var(--panel);border:3px solid var(--border);border-radius:14px;padding:10px 12px;font-weight:900;font-size:20px;box-shadow:var(--shadow);transform:translate(12px,12px);opacity:0;transition:opacity .08s ease;z-index:50;max-width:520px;}
+.tooltip.show{opacity:1}
+.sidebar-toggle{position:fixed;top:18px;left:18px;z-index:200;width:48px;height:48px;border-radius:12px;border:2.5px solid var(--border);background:var(--panel);color:var(--text);display:flex;align-items:center;justify-content:center;cursor:pointer;box-shadow:0 4px 16px rgba(0,0,0,.12);transition:all .35s cubic-bezier(.4,0,.2,1);user-select:none;padding:0;}
+.sidebar-toggle:hover{background:linear-gradient(135deg,var(--accent2),var(--accent));color:white;border-color:rgba(255,255,255,.2);box-shadow:0 6px 24px rgba(37,99,235,.3);transform:scale(1.06);}
+.burger-icon{width:22px;height:16px;position:relative;display:flex;flex-direction:column;justify-content:space-between;}
+.burger-icon span{display:block;height:2.5px;width:100%;background:currentColor;border-radius:2px;transition:all .35s cubic-bezier(.4,0,.2,1);transform-origin:center;}
+.sidebar-toggle.open .burger-icon span:nth-child(1){transform:translateY(6.75px) rotate(45deg);}
+.sidebar-toggle.open .burger-icon span:nth-child(2){opacity:0;transform:scaleX(0);}
+.sidebar-toggle.open .burger-icon span:nth-child(3){transform:translateY(-6.75px) rotate(-45deg);}
+.sidebar.collapsed{transform:translateX(-100%);opacity:0;pointer-events:none;}
+.sidebar-overlay{position:fixed;inset:0;z-index:140;background:rgba(0,0,0,.35);backdrop-filter:blur(3px);opacity:0;pointer-events:none;transition:opacity .35s ease;}
+.sidebar-overlay.show{opacity:1;pointer-events:auto;}
+.app.sidebar-hidden{grid-template-columns:1fr !important;}
+.app.sidebar-hidden .sidebar{position:fixed;top:0;left:0;bottom:0;width:420px;border-right:3px solid var(--border);}
+.app.sidebar-hidden .sidebar:not(.collapsed){transform:translateX(0);opacity:1;pointer-events:auto;box-shadow:20px 0 60px rgba(0,0,0,.35);}
+.app.sidebar-hidden .content{padding-top:80px;}
+.statusPanel{border:3px solid var(--border);border-radius:16px;padding:14px 16px;background:linear-gradient(180deg,rgba(37,99,235,.06),rgba(0,0,0,0));font-weight:850;}
+.legend{display:flex;gap:14px;flex-wrap:wrap;margin-top:10px;font-weight:900;font-size:20px;color:var(--muted);}
+.legend span{display:inline-flex;align-items:center;gap:8px;background:rgba(2,6,23,.04);padding:8px 12px;border-radius:999px;border:2px solid rgba(2,6,23,.08);}
+.swatch{width:16px;height:16px;border-radius:50%;display:inline-block;border:2px solid rgba(0,0,0,.12);}
+.nodeLabel{font-weight:950;font-size:24px;pointer-events:none;}
+.edgeLabel{font-weight:900;font-size:20px;pointer-events:none;}
+.page-footer{margin-top:40px;padding:24px 20px;border-top:3px solid var(--border);text-align:center;}
+.footer-brand{font-weight:950;font-size:22px;color:var(--accent2);margin-bottom:4px;}
+.footer-by{font-weight:800;font-size:17px;color:var(--muted);margin-bottom:8px;}
+.tag{display:inline-block;background:linear-gradient(135deg,var(--accent2),var(--accent));color:white;border-radius:10px;padding:4px 12px;font-size:18px;font-weight:950;margin-right:10px;}
+.sidebar-footer{margin-top:20px;padding-top:16px;border-top:3px solid var(--border);text-align:center;}
+.sidebar-footer .sf-text{font-size:14px;font-weight:800;color:var(--muted);line-height:1.4;}
+.callout{border-radius:14px;border:3px solid rgba(37,99,235,.25);background:rgba(37,99,235,.05);padding:14px 18px;margin:12px 0;font-size:22px;}
+.callout.good{border-color:rgba(15,118,110,.30);background:rgba(15,118,110,.06);}
+.callout.warn{border-color:rgba(180,83,9,.30);background:rgba(180,83,9,.06);color:var(--warn);font-weight:800;}
+.callout.bad{border-color:rgba(185,28,28,.30);background:rgba(185,28,28,.06);}
+.contactSection{background:linear-gradient(135deg,rgba(37,99,235,.10),rgba(37,99,235,.03));border:3px solid var(--border);border-radius:var(--radius);padding:24px 28px;margin:30px 0;text-align:center;}
+.contactSection h2{margin:0 0 14px;font-size:34px;}
+.contactSection .contactInfo{font-size:22px;font-weight:800;line-height:1.8;color:var(--text);}
+.contactSection .contactInfo a{color:var(--accent2);font-weight:950;}
+
+.math{font-family:"Latin Modern Math","STIX Two Math","Cambria Math",Georgia,serif;}
+.math i,.mathblock i{font-family:inherit;font-style:italic;}
+.mathblock{font-family:"Latin Modern Math","STIX Two Math","Cambria Math",Georgia,serif;
+  text-align:center;font-size:24px;line-height:1.8;margin:14px 0;padding:8px 10px;color:var(--text);overflow-x:auto;}
+.mathrm{font-style:normal;}
+.frac{display:inline-flex;flex-direction:column;vertical-align:-0.55em;text-align:center;margin:0 .18em;}
+.frac .fnum{display:block;padding:0 .35em;border-bottom:1.6px solid currentColor;line-height:1.3;}
+.frac .fden{display:block;padding:0 .35em;line-height:1.3;}
+.sqrt{display:inline-flex;align-items:flex-start;}
+.sqrt .sqsign{font-size:1.05em;}
+.sqrt .sqbody{border-top:1.6px solid currentColor;padding:0 .18em;margin-top:.12em;}
+.mboxed{display:inline-block;border:2px solid var(--accent2);border-radius:8px;padding:2px 10px;margin:0 .15em;}
+.moverline{border-top:1.5px solid currentColor;}
+.binom{display:inline-flex;align-items:center;}
+.binom .binp{font-size:1.9em;line-height:0.9;}
+.binom .binstack{display:inline-flex;flex-direction:column;text-align:center;padding:0 .15em;}
+.cases{display:inline-flex;align-items:center;vertical-align:middle;}
+.cases .casesbrace{font-size:2.2em;line-height:0.9;margin-right:.15em;}
+.cases .casesrows{display:inline-flex;flex-direction:column;gap:2px;}
+.cases .casesrow{display:flex;gap:1.2em;text-align:left;}
+.mnot{position:relative;display:inline-block;}
+.mnot::after{content:"\2215";position:absolute;left:0;right:0;text-align:center;}
+.math sub,.math sup,.mathblock sub,.mathblock sup{font-size:0.72em;line-height:0;}
+.noteblock{background:var(--panel2);color:var(--text);border:2px dashed var(--border);font-weight:600;}
+.codecard{margin:12px 0;}
+.codecard .codelang{display:inline-block;font-weight:900;font-size:15px;letter-spacing:.05em;color:var(--muted);
+  background:var(--chip);border:2px solid rgba(37,99,235,.18);border-bottom:none;border-radius:10px 10px 0 0;
+  padding:5px 14px;margin:0;text-transform:uppercase;}
+.codecard pre{margin-top:0;border-top-left-radius:0;}
+.card ul,.card ol{font-size:21px;line-height:1.7;margin:10px 0 10px 1.2em;}
+.card li{margin:4px 0;}
+</style>
+</head>
+<body>
+<button aria-label="Toggle sidebar" aria-controls="sidebar" aria-expanded="false" class="sidebar-toggle" id="sidebarToggle" title="Toggle Menu">
+<div class="burger-icon"><span></span><span></span><span></span></div>
+</button>
+<div class="sidebar-overlay" id="sidebarOverlay"></div>
+<div class="app" id="app">
+<aside class="sidebar" id="sidebar">
+<div class="brand">
+<div class="logoBox">&#8484;</div>
+<div class="brandTitle">
+<div class="t1">Coach Academy</div>
+<div class="t2">NT 06 &amp;middot; Chinese Remainder Theorem</div>
+<div class="by-line">Prepared by The Coach (Dr. Wahab) &amp; Ashraf</div>
+</div>
+</div>
+<nav class="nav" id="nav">
+<div class="groupTitle">Contents</div>
+<a class="navlink" href="#0-course-material-contract">0. Course-material contract</a>
+<a class="navlink" href="#1-problem-definition">1. Problem Definition</a>
+<a class="navlink" href="#2-zero-background-intuition">2. Zero-Background Intuition</a>
+<a class="navlink" href="#3-visual-mental-model-two-clocks">3. Visual Mental Model: Two Clocks</a>
+<a class="navlink" href="#4-definitions-needed-before-crt">4. Definitions Needed Before CRT</a>
+<a class="navlink" href="#4-1-divisibility">4.1 Divisibility</a>
+<a class="navlink" href="#4-2-congruence">4.2 Congruence</a>
+<a class="navlink" href="#4-3-from-congruence-to-quotient-form">4.3 From congruence to quotient form</a>
+<a class="navlink" href="#5-model-construction-convert-crt-to-an-lde">5. Model Construction: Convert CRT to an LDE</a>
+<a class="navlink" href="#6-solvability-condition">6. Solvability Condition</a>
+<a class="navlink" href="#7-why-the-consistency-condition-makes-sense">7. Why the Consistency Condition Makes Sense</a>
+<a class="navlink" href="#8-why-the-new-modulus-is-lcm-m1-m2">8. Why the New Modulus Is <code>lcm(m1, m2)</code></a>
+<a class="navlink" href="#9-why-adding-the-lcm-preserves-the-solution">9. Why Adding the LCM Preserves the Solution</a>
+<a class="navlink" href="#10-finding-the-combined-remainder-r">10. Finding the Combined Remainder <code>r</code></a>
+<a class="navlink" href="#11-deriving-the-code-formula-with-extended-gcd">11. Deriving the Code Formula with Extended GCD</a>
+<a class="navlink" href="#12-reducing-q1-safely">12. Reducing <code>q1</code> Safely</a>
+<a class="navlink" href="#13-complete-master-template">13. Complete Master Template</a>
+<a class="navlink" href="#14-line-by-line-code-explanation">14. Line-by-Line Code Explanation</a>
+<a class="navlink" href="#15-correctness-proof">15. Correctness Proof</a>
+<a class="navlink" href="#step-1-if-the-code-returns-false-no-solution-exi">Step 1: If the code returns false, no solution exists</a>
+<a class="navlink" href="#step-2-if-the-code-returns-true-the-constructed">Step 2: If the code returns true, the constructed <code>r</code> sat...</a>
+<a class="navlink" href="#step-3-the-constructed-x0-satisfies-the-second-c">Step 3: The constructed <code>X0</code> satisfies the second congruence</a>
+<a class="navlink" href="#step-4-normalizing-modulo-m-keeps-the-same-solut">Step 4: Normalizing modulo <code>m</code> keeps the same solution class</a>
+<a class="navlink" href="#16-complexity-analysis">16. Complexity Analysis</a>
+<a class="navlink" href="#17-worked-example">17. Worked Example</a>
+<a class="navlink" href="#18-variants">18. Variants</a>
+<a class="navlink" href="#variant-1-coprime-crt">Variant 1: Coprime CRT</a>
+<a class="navlink" href="#variant-2-non-coprime-consistent-crt">Variant 2: Non-coprime consistent CRT</a>
+<a class="navlink" href="#variant-3-non-coprime-inconsistent-crt">Variant 3: Non-coprime inconsistent CRT</a>
+<a class="navlink" href="#variant-4-many-congruences">Variant 4: Many congruences</a>
+<a class="navlink" href="#variant-5-arithmetic-progression-intersection">Variant 5: Arithmetic progression intersection</a>
+<a class="navlink" href="#19-invariants">19. Invariants</a>
+<a class="navlink" href="#20-edge-case-audit">20. Edge-Case Audit</a>
+<a class="navlink" href="#21-common-mistakes">21. Common Mistakes</a>
+<a class="navlink" href="#22-when-to-use-crt">22. When to Use CRT</a>
+<a class="navlink" href="#23-when-not-to-use-crt">23. When NOT to Use CRT</a>
+<a class="navlink" href="#24-problem-based-learning">24. Problem-Based Learning</a>
+<a class="navlink" href="#problem-1-merge-two-remainders">Problem 1: Merge Two Remainders</a>
+<a class="navlink" href="#problem-2-detect-inconsistency">Problem 2: Detect Inconsistency</a>
+<a class="navlink" href="#problem-3-many-congruences">Problem 3: Many Congruences</a>
+<a class="navlink" href="#25-practice-list">25. Practice List</a>
+<a class="navlink" href="#26-final-summary">26. Final Summary</a>
+<a class="navlink" href="#contact">Contact<small>Get in touch</small></a>
+</nav>
+<div class="sidebar-footer">
+<div class="sf-text">Coach Academy<br/>Prepared by The Coach (Dr. Wahab) &amp; Ashraf<br/>&copy; 2025 All rights reserved.</div>
+</div>
+</aside>
+<main class="content" id="content">
+<div class="topbar">
+<div>
+<h1>06 — Chinese Remainder Theorem (CRT)</h1>
+<div class="subtitle">CRT derived as repeated congruence merging, including non-coprime moduli.</div>
+</div>
+<div class="btnRow">
+<div class="pill">Theme <div aria-checked="false" class="switch" id="themeSwitch" role="switch" tabindex="0"></div></div>
+</div>
+</div>
+<section class="card" id="0-course-material-contract"><h2>0. Course-material contract</h2><p>This Markdown file is a complete standalone tutorial. The reader does <b>not</b> need to open any source archive, previous note, or hidden implementation file. All definitions, derivations, proofs, invariants, code, variants, edge cases, and problem notes needed for this topic are included here.</p><p>The target learner may have weak mathematical background. Therefore, formulas are not presented as magic. The teaching style is:</p><pre class="noteblock">definition
+→ plain-language meaning
+→ small example
+→ lemma
+→ proof
+→ derived formula
+→ algorithm consequence
+→ code consequence</pre><p>The central goal of this tutorial is to understand the Chinese Remainder Theorem as a <b>merge of two remainder equations</b>, derived through a <b>Linear Diophantine Equation</b>.</p></section>
+<section class="card" id="1-problem-definition"><h2>1. Problem Definition</h2><p>We are given two remainder conditions:</p><div class="mathblock"><i>X</i> <span class="mathrm"> mod </span> <i>m</i><sub>1</sub> = <i>r</i><sub>1</sub></div><div class="mathblock"><i>X</i> <span class="mathrm"> mod </span> <i>m</i><sub>2</sub> = <i>r</i><sub>2</sub></div><p>We want to replace them by one equivalent condition:</p><div class="mathblock"><i>X</i> <span class="mathrm"> mod </span> <i>m</i> = <i>r</i></div><p>or equivalently:</p><div class="mathblock"><i>X</i> &equiv; <i>r</i>  <span class="mathrm">(mod </span><i>m</i><span class="mathrm">)</span></div><p>The questions are:</p><pre class="noteblock">1. Does such an X exist?
+2. If it exists, what is the new modulus m?
+3. If it exists, what is the new remainder r?
+4. How do we compute r and m safely in C++?</pre><p>We assume throughout the main discussion that:</p><div class="mathblock"><i>m</i><sub>1</sub>&gt;0,&emsp; <i>m</i><sub>2</sub>&gt;0</div><p>and we normalize remainders to:</p><div class="mathblock">0&le; <i>r</i><sub>1</sub>&lt;<i>m</i><sub>1</sub></div><div class="mathblock">0&le; <i>r</i><sub>2</sub>&lt;<i>m</i><sub>2</sub></div><p>If an input remainder is negative, we normalize it first.</p></section>
+<section class="card" id="2-zero-background-intuition"><h2>2. Zero-Background Intuition</h2><p>A congruence like:</p><div class="mathblock"><i>X</i> <span class="mathrm"> mod </span> 6 = 4</div><p>means that <code>X</code> is one of:</p><pre class="noteblock">..., -8, -2, 4, 10, 16, 22, 28, ...</pre><p>All these numbers have the form:</p><div class="mathblock"><i>X</i> = 6<i>q</i> + 4</div><p>for some integer <span class="math"><i>q</i></span>.</p><p>A second congruence like:</p><div class="mathblock"><i>X</i> <span class="mathrm"> mod </span> 8 = 2</div><p>means that <code>X</code> is one of:</p><pre class="noteblock">..., -14, -6, 2, 10, 18, 26, ...</pre><p>The common values are numbers that appear in both lists. In this example:</p><pre class="noteblock">..., -14, 10, 34, 58, ...</pre><p>So the combined condition is:</p><div class="mathblock"><i>X</i> &equiv; 10  <span class="mathrm">(mod </span>24<span class="mathrm">)</span></div><p>The modulus <code>24</code> is not random. It is:</p><div class="mathblock"><i>l</i><i>c</i><i>m</i>(6,8)=24</div><p>This tutorial proves why the new modulus must be the least common multiple, and how the remainder <code>10</code> is computed.</p></section>
+<section class="card" id="3-visual-mental-model-two-clocks"><h2>3. Visual Mental Model: Two Clocks</h2><p>Think of modulo as a clock.</p><p>The first clock has size <span class="math"><i>m</i><sub>1</sub></span>. It accepts numbers landing at position <span class="math"><i>r</i><sub>1</sub></span>.</p><p>The second clock has size <span class="math"><i>m</i><sub>2</sub></span>. It accepts numbers landing at position <span class="math"><i>r</i><sub>2</sub></span>.</p><p>We are searching for moments where both clocks show the required positions at the same time.</p><pre class="noteblock">Clock m1: accepts X = r1, r1+m1, r1+2m1, ...
+Clock m2: accepts X = r2, r2+m2, r2+2m2, ...</pre><p>The CRT merge asks:</p><pre class="noteblock">Where do these two arithmetic progressions intersect?</pre></section>
+<section class="card" id="4-definitions-needed-before-crt"><h2>4. Definitions Needed Before CRT</h2></section>
+<section class="card" id="4-1-divisibility"><h2>4.1 Divisibility</h2><p>For integers <span class="math"><i>d</i>&ne;0</span> and <span class="math"><i>n</i></span>:</p><div class="mathblock"><i>d</i>&#8739; <i>n</i></div><p>means:</p><div class="mathblock">&exist; <i>q</i>&isin;&#8484;: <i>n</i>=<i>q</i><i>d</i></div><p>In words:</p><pre class="noteblock">d divides n if n is an exact integer multiple of d.</pre><p>Example:</p><div class="mathblock">6&#8739; 24</div><p>because:</p><div class="mathblock">24=4&middot; 6</div><p>But:</p><div class="mathblock">6&#8740; 26</div><p>because no integer <span class="math"><i>q</i></span> satisfies:</p><div class="mathblock">26=6<i>q</i></div></section>
+<section class="card" id="4-2-congruence"><h2>4.2 Congruence</h2><div class="mathblock"><i>a</i>&equiv; <i>b</i> <span class="mathrm">(mod </span><i>m</i><span class="mathrm">)</span></div><p>means:</p><div class="mathblock"><i>m</i>&#8739;(<i>a</i>-<i>b</i>)</div><p>Equivalently, <code>a</code> and <code>b</code> have the same remainder modulo <code>m</code>.</p><p>Example:</p><div class="mathblock">22&equiv; 4 <span class="mathrm">(mod </span>6<span class="mathrm">)</span></div><p>because:</p><div class="mathblock">22-4=18</div><p>and:</p><div class="mathblock">6&#8739; 18</div></section>
+<section class="card" id="4-3-from-congruence-to-quotient-form"><h2>4.3 From congruence to quotient form</h2><p>The condition:</p><div class="mathblock"><i>X</i>&equiv; <i>r</i> <span class="mathrm">(mod </span><i>m</i><span class="mathrm">)</span></div><p>means:</p><div class="mathblock"><i>m</i>&#8739;(<i>X</i>-<i>r</i>)</div><p>By the definition of divisibility, there exists an integer <span class="math"><i>q</i></span> such that:</p><div class="mathblock"><i>X</i>-<i>r</i>=<i>q</i><i>m</i></div><p>Therefore:</p><div class="mathblock"><i>X</i>=<i>q</i><i>m</i>+<i>r</i></div><p>So these are equivalent:</p><div class="mathblock"><i>X</i>&equiv; <i>r</i> <span class="mathrm">(mod </span><i>m</i><span class="mathrm">)</span></div><p>and:</p><div class="mathblock"><i>X</i>=<i>q</i><i>m</i>+<i>r</i>&emsp; <span class="mathrm">for some </span> <i>q</i>&isin;&#8484;</div><p>This equivalence is the door from CRT to Linear Diophantine Equations.</p></section>
+<section class="card" id="5-model-construction-convert-crt-to-an-lde"><h2>5. Model Construction: Convert CRT to an LDE</h2><p>We start with:</p><div class="mathblock"><i>X</i> <span class="mathrm"> mod </span> <i>m</i><sub>1</sub> = <i>r</i><sub>1</sub></div><div class="mathblock"><i>X</i> <span class="mathrm"> mod </span> <i>m</i><sub>2</sub> = <i>r</i><sub>2</sub></div><p>Using quotient form, the first congruence means:</p><div class="mathblock"><i>X</i>=<i>q</i><sub>1</sub><i>m</i><sub>1</sub>+<i>r</i><sub>1</sub></div><p>for some integer <span class="math"><i>q</i><sub>1</sub></span>.</p><p>The second congruence means:</p><div class="mathblock"><i>X</i>=<i>q</i><sub>2</sub><i>m</i><sub>2</sub>+<i>r</i><sub>2</sub></div><p>for some integer <span class="math"><i>q</i><sub>2</sub></span>.</p><p>Both expressions equal the same number <span class="math"><i>X</i></span>. Therefore:</p><div class="mathblock"><i>q</i><sub>1</sub><i>m</i><sub>1</sub>+<i>r</i><sub>1</sub>=<i>q</i><sub>2</sub><i>m</i><sub>2</sub>+<i>r</i><sub>2</sub></div><p>Move the remainder terms to the right:</p><div class="mathblock"><i>q</i><sub>1</sub><i>m</i><sub>1</sub>-<i>q</i><sub>2</sub><i>m</i><sub>2</sub>=<i>r</i><sub>2</sub>-<i>r</i><sub>1</sub></div><p>Rewrite in the standard Linear Diophantine Equation form:</p><div class="mathblock"><i>a</i> <i>x</i>+<i>b</i> <i>y</i>=<i>c</i></div><p>by setting:</p><div class="mathblock"><i>a</i>=<i>m</i><sub>1</sub></div><div class="mathblock"><i>x</i>=<i>q</i><sub>1</sub></div><div class="mathblock"><i>b</i>=-<i>m</i><sub>2</sub></div><div class="mathblock"><i>y</i>=<i>q</i><sub>2</sub></div><div class="mathblock"><i>c</i>=<i>r</i><sub>2</sub>-<i>r</i><sub>1</sub></div><p>So the CRT merge is equivalent to solving:</p><div class="mathblock"><i>m</i><sub>1</sub><i>q</i><sub>1</sub>-<i>m</i><sub>2</sub><i>q</i><sub>2</sub>=<i>r</i><sub>2</sub>-<i>r</i><sub>1</sub></div><p>This is the most important derivation in this tutorial.</p><pre class="noteblock">CRT is not magic.
+CRT is two quotient equations for X, equated and solved as an LDE.</pre></section>
+<section class="card" id="6-solvability-condition"><h2>6. Solvability Condition</h2><p>A Linear Diophantine Equation:</p><div class="mathblock"><i>a</i> <i>x</i>+<i>b</i> <i>y</i>=<i>c</i></div><p>has an integer solution iff:</p><div class="mathblock"><i>g</i><i>c</i><i>d</i>(<i>a</i>,<i>b</i>)&#8739; <i>c</i></div><p>For our CRT equation:</p><div class="mathblock"><i>m</i><sub>1</sub><i>q</i><sub>1</sub>-<i>m</i><sub>2</sub><i>q</i><sub>2</sub>=<i>r</i><sub>2</sub>-<i>r</i><sub>1</sub></div><p>we have:</p><div class="mathblock"><i>g</i><i>c</i><i>d</i>(<i>m</i><sub>1</sub>,-<i>m</i><sub>2</sub>)=<i>g</i><i>c</i><i>d</i>(<i>m</i><sub>1</sub>,<i>m</i><sub>2</sub>)</div><p>because gcd ignores signs.</p><p>Let:</p><div class="mathblock"><i>g</i>=<i>g</i><i>c</i><i>d</i>(<i>m</i><sub>1</sub>,<i>m</i><sub>2</sub>)</div><p>Then the CRT system is solvable iff:</p><div class="mathblock"><i>g</i>&#8739;(<i>r</i><sub>2</sub>-<i>r</i><sub>1</sub>)</div><p>Equivalently:</p><div class="mathblock"><i>r</i><sub>1</sub>&equiv; <i>r</i><sub>2</sub> <span class="mathrm">(mod </span><i>g</i><span class="mathrm">)</span></div><p>This is the <b>non-coprime CRT consistency condition</b>.</p></section>
+<section class="card" id="7-why-the-consistency-condition-makes-sense"><h2>7. Why the Consistency Condition Makes Sense</h2><p>If some <span class="math"><i>X</i></span> satisfies:</p><div class="mathblock"><i>X</i>&equiv; <i>r</i><sub>1</sub> <span class="mathrm">(mod </span><i>m</i><sub>1</sub><span class="mathrm">)</span></div><p>then:</p><div class="mathblock"><i>m</i><sub>1</sub>&#8739;(<i>X</i>-<i>r</i><sub>1</sub>)</div><p>Since:</p><div class="mathblock"><i>g</i>&#8739; <i>m</i><sub>1</sub></div><p>we also know:</p><div class="mathblock"><i>g</i>&#8739;(<i>X</i>-<i>r</i><sub>1</sub>)</div><p>So:</p><div class="mathblock"><i>X</i>&equiv; <i>r</i><sub>1</sub> <span class="mathrm">(mod </span><i>g</i><span class="mathrm">)</span></div><p>Similarly, from:</p><div class="mathblock"><i>X</i>&equiv; <i>r</i><sub>2</sub> <span class="mathrm">(mod </span><i>m</i><sub>2</sub><span class="mathrm">)</span></div><p>and:</p><div class="mathblock"><i>g</i>&#8739; <i>m</i><sub>2</sub></div><p>we get:</p><div class="mathblock"><i>X</i>&equiv; <i>r</i><sub>2</sub> <span class="mathrm">(mod </span><i>g</i><span class="mathrm">)</span></div><p>The same number <span class="math"><i>X</i></span> cannot have two different remainders modulo <span class="math"><i>g</i></span>. Therefore:</p><div class="mathblock"><i>r</i><sub>1</sub>&equiv; <i>r</i><sub>2</sub> <span class="mathrm">(mod </span><i>g</i><span class="mathrm">)</span></div><p>which is the same as:</p><div class="mathblock"><i>g</i>&#8739;(<i>r</i><sub>2</sub>-<i>r</i><sub>1</sub>)</div><p>So if the two remainders disagree modulo the shared gcd, no solution exists.</p></section>
+<section class="card" id="8-why-the-new-modulus-is-lcm-m1-m2"><h2>8. Why the New Modulus Is <code>lcm(m1, m2)</code></h2><p>Assume there is at least one solution. Let one solution be <span class="math"><i>X</i><sub>0</sub></span>.</p><p>So:</p><div class="mathblock"><i>X</i><sub>0</sub>&equiv; <i>r</i><sub>1</sub> <span class="mathrm">(mod </span><i>m</i><sub>1</sub><span class="mathrm">)</span></div><p>and:</p><div class="mathblock"><i>X</i><sub>0</sub>&equiv; <i>r</i><sub>2</sub> <span class="mathrm">(mod </span><i>m</i><sub>2</sub><span class="mathrm">)</span></div><p>Now take another solution <span class="math"><i>X</i></span>. Then:</p><div class="mathblock"><i>X</i>&equiv; <i>r</i><sub>1</sub> <span class="mathrm">(mod </span><i>m</i><sub>1</sub><span class="mathrm">)</span></div><p>and:</p><div class="mathblock"><i>X</i><sub>0</sub>&equiv; <i>r</i><sub>1</sub> <span class="mathrm">(mod </span><i>m</i><sub>1</sub><span class="mathrm">)</span></div><p>Subtract the two congruences:</p><div class="mathblock"><i>X</i>-<i>X</i><sub>0</sub>&equiv; 0 <span class="mathrm">(mod </span><i>m</i><sub>1</sub><span class="mathrm">)</span></div><p>So:</p><div class="mathblock"><i>m</i><sub>1</sub>&#8739;(<i>X</i>-<i>X</i><sub>0</sub>)</div><p>Also:</p><div class="mathblock"><i>X</i>&equiv; <i>r</i><sub>2</sub> <span class="mathrm">(mod </span><i>m</i><sub>2</sub><span class="mathrm">)</span></div><p>and:</p><div class="mathblock"><i>X</i><sub>0</sub>&equiv; <i>r</i><sub>2</sub> <span class="mathrm">(mod </span><i>m</i><sub>2</sub><span class="mathrm">)</span></div><p>Subtract:</p><div class="mathblock"><i>X</i>-<i>X</i><sub>0</sub>&equiv; 0 <span class="mathrm">(mod </span><i>m</i><sub>2</sub><span class="mathrm">)</span></div><p>So:</p><div class="mathblock"><i>m</i><sub>2</sub>&#8739;(<i>X</i>-<i>X</i><sub>0</sub>)</div><p>Therefore <span class="math"><i>X</i>-<i>X</i><sub>0</sub></span> is divisible by both <span class="math"><i>m</i><sub>1</sub></span> and <span class="math"><i>m</i><sub>2</sub></span>.</p><p>The smallest positive integer divisible by both <span class="math"><i>m</i><sub>1</sub></span> and <span class="math"><i>m</i><sub>2</sub></span> is:</p><div class="mathblock"><i>l</i><i>c</i><i>m</i>(<i>m</i><sub>1</sub>,<i>m</i><sub>2</sub>)</div><p>Therefore every two solutions differ by a multiple of:</p><div class="mathblock"><i>l</i><i>c</i><i>m</i>(<i>m</i><sub>1</sub>,<i>m</i><sub>2</sub>)</div><p>So the complete solution set repeats with period:</p><div class="mathblock"><i>m</i>=<i>l</i><i>c</i><i>m</i>(<i>m</i><sub>1</sub>,<i>m</i><sub>2</sub>)</div><p>Using:</p><div class="mathblock"><i>g</i>=<i>g</i><i>c</i><i>d</i>(<i>m</i><sub>1</sub>,<i>m</i><sub>2</sub>)</div><p>we compute:</p><div class="mathblock"><i>l</i><i>c</i><i>m</i>(<i>m</i><sub>1</sub>,<i>m</i><sub>2</sub>)=<span class="frac"><span class="fnum"><i>m</i><sub>1</sub></span><span class="fden"><i>g</i></span></span><i>m</i><sub>2</sub></div><p>Thus:</p><div class="mathblock"><i>m</i>=<span class="frac"><span class="fnum"><i>m</i><sub>1</sub></span><span class="fden"><i>g</i></span></span><i>m</i><sub>2</sub></div></section>
+<section class="card" id="9-why-adding-the-lcm-preserves-the-solution"><h2>9. Why Adding the LCM Preserves the Solution</h2><p>Let:</p><div class="mathblock"><i>L</i>=<i>l</i><i>c</i><i>m</i>(<i>m</i><sub>1</sub>,<i>m</i><sub>2</sub>)</div><p>Since:</p><div class="mathblock"><i>m</i><sub>1</sub>&#8739; <i>L</i></div><p>and:</p><div class="mathblock"><i>m</i><sub>2</sub>&#8739; <i>L</i></div><p>for any integer <span class="math"><i>t</i></span>:</p><div class="mathblock"><i>X</i><sub>0</sub>+<i>t</i><i>L</i>&equiv; <i>X</i><sub>0</sub> <span class="mathrm">(mod </span><i>m</i><sub>1</sub><span class="mathrm">)</span></div><p>and:</p><div class="mathblock"><i>X</i><sub>0</sub>+<i>t</i><i>L</i>&equiv; <i>X</i><sub>0</sub> <span class="mathrm">(mod </span><i>m</i><sub>2</sub><span class="mathrm">)</span></div><p>So if <span class="math"><i>X</i><sub>0</sub></span> satisfies both original congruences, then:</p><div class="mathblock"><i>X</i><sub>0</sub>+<i>t</i><i>L</i></div><p>also satisfies both original congruences.</p><p>Therefore all solutions can be represented as:</p><div class="mathblock"><i>X</i>&equiv; <i>r</i> <span class="mathrm">(mod </span><i>L</i><span class="mathrm">)</span></div><p>where:</p><div class="mathblock"><i>r</i>=<i>X</i><sub>0</sub><span class="mathrm"> mod </span> <i>L</i></div></section>
+<section class="card" id="10-finding-the-combined-remainder-r"><h2>10. Finding the Combined Remainder <code>r</code></h2><p>We already transformed the problem to:</p><div class="mathblock"><i>m</i><sub>1</sub><i>q</i><sub>1</sub>-<i>m</i><sub>2</sub><i>q</i><sub>2</sub>=<i>r</i><sub>2</sub>-<i>r</i><sub>1</sub></div><p>If we solve this LDE and obtain <span class="math"><i>q</i><sub>1</sub></span>, then:</p><div class="mathblock"><i>X</i><sub>0</sub>=<i>q</i><sub>1</sub><i>m</i><sub>1</sub>+<i>r</i><sub>1</sub></div><p>because the first quotient form was:</p><div class="mathblock"><i>X</i>=<i>q</i><sub>1</sub><i>m</i><sub>1</sub>+<i>r</i><sub>1</sub></div><p>Then the final combined remainder is:</p><div class="mathblock"><i>r</i>=<i>X</i><sub>0</sub><span class="mathrm"> mod </span> <i>m</i></div><p>where:</p><div class="mathblock"><i>m</i>=<i>l</i><i>c</i><i>m</i>(<i>m</i><sub>1</sub>,<i>m</i><sub>2</sub>)</div><p>So the algorithm is:</p><pre class="noteblock">1. Normalize r1 modulo m1.
+2. Normalize r2 modulo m2.
+3. Let g = gcd(m1, m2).
+4. If (r2-r1) is not divisible by g: no solution.
+5. Solve m1*q1 - m2*q2 = r2-r1.
+6. Compute X0 = q1*m1 + r1.
+7. Let m = lcm(m1,m2).
+8. Let r = X0 mod m.
+9. Return X ≡ r (mod m).</pre></section>
+<section class="card" id="11-deriving-the-code-formula-with-extended-gcd"><h2>11. Deriving the Code Formula with Extended GCD</h2><p>Extended GCD gives integers <span class="math"><i>u</i>,<i>v</i></span> such that:</p><div class="mathblock"><i>m</i><sub>1</sub><i>u</i>+<i>m</i><sub>2</sub><i>v</i>=<i>g</i></div><p>where:</p><div class="mathblock"><i>g</i>=<i>g</i><i>c</i><i>d</i>(<i>m</i><sub>1</sub>,<i>m</i><sub>2</sub>)</div><p>But our equation is:</p><div class="mathblock"><i>m</i><sub>1</sub><i>q</i><sub>1</sub>-<i>m</i><sub>2</sub><i>q</i><sub>2</sub>=<i>r</i><sub>2</sub>-<i>r</i><sub>1</sub></div><p>The sign difference is not a problem.</p><p>From:</p><div class="mathblock"><i>m</i><sub>1</sub><i>u</i>+<i>m</i><sub>2</sub><i>v</i>=<i>g</i></div><p>we can write:</p><div class="mathblock"><i>m</i><sub>1</sub><i>u</i>-<i>m</i><sub>2</sub>(-<i>v</i>)=<i>g</i></div><p>So for:</p><div class="mathblock"><i>m</i><sub>1</sub><i>q</i><sub>1</sub>-<i>m</i><sub>2</sub><i>q</i><sub>2</sub>=<i>g</i></div><p>one solution is:</p><div class="mathblock"><i>q</i><sub>1</sub>=<i>u</i></div><div class="mathblock"><i>q</i><sub>2</sub>=-<i>v</i></div><p>Now let:</p><div class="mathblock"><i>d</i><i>i</i><i>f</i><i>f</i>=<i>r</i><sub>2</sub>-<i>r</i><sub>1</sub></div><p>If:</p><div class="mathblock"><i>g</i>&#8739; <i>d</i><i>i</i><i>f</i><i>f</i></div><p>then:</p><div class="mathblock"><i>d</i><i>i</i><i>f</i><i>f</i>=<i>k</i><i>g</i></div><p>where:</p><div class="mathblock"><i>k</i>=<span class="frac"><span class="fnum"><i>d</i><i>i</i><i>f</i><i>f</i></span><span class="fden"><i>g</i></span></span></div><p>Multiply the whole Bezout equation by <span class="math"><i>k</i></span>:</p><div class="mathblock"><i>m</i><sub>1</sub>(<i>u</i><i>k</i>)+<i>m</i><sub>2</sub>(<i>v</i><i>k</i>)=<i>g</i><i>k</i>=<i>d</i><i>i</i><i>f</i><i>f</i></div><p>Equivalently:</p><div class="mathblock"><i>m</i><sub>1</sub>(<i>u</i><i>k</i>)-<i>m</i><sub>2</sub>(-<i>v</i><i>k</i>)=<i>d</i><i>i</i><i>f</i><i>f</i></div><p>So:</p><div class="mathblock"><i>q</i><sub>1</sub>=<i>u</i><i>k</i></div><p>is enough to construct:</p><div class="mathblock"><i>X</i><sub>0</sub>=<i>r</i><sub>1</sub>+<i>m</i><sub>1</sub><i>q</i><sub>1</sub></div><p>Finally:</p><div class="mathblock"><i>r</i>=<i>X</i><sub>0</sub><span class="mathrm"> mod </span> <i>l</i><i>c</i><i>m</i>(<i>m</i><sub>1</sub>,<i>m</i><sub>2</sub>)</div></section>
+<section class="card" id="12-reducing-q1-safely"><h2>12. Reducing <code>q1</code> Safely</h2><p>The raw value:</p><div class="mathblock"><i>q</i><sub>1</sub>=<i>u</i><span class="frac"><span class="fnum"><i>d</i><i>i</i><i>f</i><i>f</i></span><span class="fden"><i>g</i></span></span></div><p>may be very large.</p><p>But changing <span class="math"><i>q</i><sub>1</sub></span> by a multiple of <span class="math"><i>m</i><sub>2</sub>/<i>g</i></span> changes <span class="math"><i>X</i><sub>0</sub></span> by:</p><div class="mathblock"><i>m</i><sub>1</sub>&middot; <span class="frac"><span class="fnum"><i>m</i><sub>2</sub></span><span class="fden"><i>g</i></span></span></div><p>which equals:</p><div class="mathblock"><span class="frac"><span class="fnum"><i>m</i><sub>1</sub><i>m</i><sub>2</sub></span><span class="fden"><i>g</i></span></span>=<i>l</i><i>c</i><i>m</i>(<i>m</i><sub>1</sub>,<i>m</i><sub>2</sub>)</div><p>Changing <span class="math"><i>X</i><sub>0</sub></span> by a multiple of the final modulus does not change the final remainder.</p><p>Therefore we may compute:</p><div class="mathblock"><i>q</i><sub>1</sub>&equiv; <i>u</i><span class="frac"><span class="fnum"><i>d</i><i>i</i><i>f</i><i>f</i></span><span class="fden"><i>g</i></span></span> <span class="mathrm">(mod </span><i>m</i><sub>2</sub>/<i>g</i><span class="mathrm">)</span></div><p>This keeps the intermediate value smaller.</p></section>
+<section class="card" id="13-complete-master-template"><h2>13. Complete Master Template</h2><div class="codecard"><div class="codelang">C++</div><pre><code>#include &lt;bits/stdc++.h&gt;
+using namespace std;
+
+using ll = long long;
+using i128 = __int128_t;
+
+// CP assumption: mod &gt; 0.
+ll norm(ll x, ll mod) {
+    x %= mod;
+    if (x &lt; 0) x += mod;
+    return x;
+}
+
+ll extended_gcd(ll a, ll b, ll &amp;x, ll &amp;y) {
+    if (b == 0) {
+        x = (a &gt;= 0 ? 1 : -1);
+        y = 0;
+        return llabs(a);
+    }
+
+    ll x1, y1;
+    ll g = extended_gcd(b, a % b, x1, y1);
+
+    x = y1;
+    y = x1 - (a / b) * y1;
+
+    return g;
+}
+
+// Merges:
+// X = r1 (mod m1)
+// X = r2 (mod m2)
+//
+// If solvable, returns true and writes:
+// X = r (mod m)
+// where m = lcm(m1, m2).
+// CP assumption: m1 &gt; 0 and m2 &gt; 0.
+bool crt_merge(ll r1, ll m1, ll r2, ll m2, ll &amp;r, ll &amp;m) {
+    r1 = norm(r1, m1);
+    r2 = norm(r2, m2);
+
+    ll u, v;
+    ll g = extended_gcd(m1, m2, u, v);
+
+    ll diff = r2 - r1;
+
+    if (diff % g != 0) {
+        return false;
+    }
+
+    // CP assumption: lcm(m1, m2) fits in long long (uses i128 for the intermediate product).
+    i128 lcm_value = (i128)(m1 / g) * m2;
+    m = (ll)lcm_value;
+
+    ll mod_q = m2 / g;
+    ll k = diff / g;
+
+    // q1 = u * k modulo (m2 / g)
+    ll q1 = (ll)((i128)norm(u, mod_q) * norm(k, mod_q) % mod_q);
+
+    // X0 = r1 + m1 * q1
+    i128 x0 = (i128)r1 + (i128)m1 * q1;
+
+    r = norm((ll)(x0 % m), m);
+
+    return true;
+}
+
+// CP assumption: rem.size() == mod.size().
+bool crt_many(const vector&lt;ll&gt; &amp;rem, const vector&lt;ll&gt; &amp;mod, ll &amp;r, ll &amp;m) {
+    r = 0;
+    m = 1;
+
+    for (int i = 0; i &lt; (int)rem.size(); i++) {
+        if (!crt_merge(r, m, rem[i], mod[i], r, m)) {
+            return false;
+        }
+    }
+
+    return true;
+}
+
+int main() {
+    ll r, m;
+
+    // Example: X mod 6 = 4, X mod 8 = 2
+    if (crt_merge(4, 6, 2, 8, r, m)) {
+        cout &lt;&lt; "X = " &lt;&lt; r &lt;&lt; " (mod " &lt;&lt; m &lt;&lt; ")\n";
+        // X = 10 (mod 24)
+    } else {
+        cout &lt;&lt; "No solution\n";
+    }
+
+    return 0;
+}</code></pre></div></section>
+<section class="card" id="14-line-by-line-code-explanation"><h2>14. Line-by-Line Code Explanation</h2><div class="codecard"><div class="codelang">C++</div><pre><code>r1 = norm(r1, m1);
+r2 = norm(r2, m2);</code></pre></div><p>A remainder represents a residue class. We normalize to standard representatives:</p><div class="mathblock">0&le; <i>r</i><sub>1</sub>&lt;<i>m</i><sub>1</sub></div><div class="mathblock">0&le; <i>r</i><sub>2</sub>&lt;<i>m</i><sub>2</sub></div><div class="codecard"><div class="codelang">C++</div><pre><code>ll g = extended_gcd(m1, m2, u, v);</code></pre></div><p>This computes:</p><div class="mathblock"><i>g</i>=<i>g</i><i>c</i><i>d</i>(<i>m</i><sub>1</sub>,<i>m</i><sub>2</sub>)</div><p>and coefficients <span class="math"><i>u</i>,<i>v</i></span> satisfying:</p><div class="mathblock"><i>m</i><sub>1</sub><i>u</i>+<i>m</i><sub>2</sub><i>v</i>=<i>g</i></div><div class="codecard"><div class="codelang">C++</div><pre><code>ll diff = r2 - r1;</code></pre></div><p>This is the right side of the LDE:</p><div class="mathblock"><i>m</i><sub>1</sub><i>q</i><sub>1</sub>-<i>m</i><sub>2</sub><i>q</i><sub>2</sub>=<i>r</i><sub>2</sub>-<i>r</i><sub>1</sub></div><div class="codecard"><div class="codelang">C++</div><pre><code>if (diff % g != 0) return false;</code></pre></div><p>The LDE is solvable iff:</p><div class="mathblock"><i>g</i>&#8739; <i>d</i><i>i</i><i>f</i><i>f</i></div><p>If not, no common <span class="math"><i>X</i></span> exists.</p><div class="codecard"><div class="codelang">C++</div><pre><code>m = (m1 / g) * m2;</code></pre></div><p>This computes:</p><div class="mathblock"><i>m</i>=<i>l</i><i>c</i><i>m</i>(<i>m</i><sub>1</sub>,<i>m</i><sub>2</sub>)=<span class="frac"><span class="fnum"><i>m</i><sub>1</sub></span><span class="fden"><i>g</i></span></span><i>m</i><sub>2</sub></div><p>The template uses <code>__int128</code> during multiplication to avoid overflow.</p><div class="codecard"><div class="codelang">C++</div><pre><code>ll mod_q = m2 / g;
+ll k = diff / g;</code></pre></div><p>We need:</p><div class="mathblock"><i>q</i><sub>1</sub>=<i>u</i><span class="frac"><span class="fnum"><i>d</i><i>i</i><i>f</i><i>f</i></span><span class="fden"><i>g</i></span></span></div><p>and we may reduce <span class="math"><i>q</i><sub>1</sub></span> modulo:</p><div class="mathblock"><span class="frac"><span class="fnum"><i>m</i><sub>2</sub></span><span class="fden"><i>g</i></span></span></div><div class="codecard"><div class="codelang">C++</div><pre><code>ll q1 = (ll)((i128)norm(u, mod_q) * norm(k, mod_q) % mod_q);</code></pre></div><p>This computes:</p><div class="mathblock"><i>q</i><sub>1</sub>&equiv; <i>u</i> <i>k</i> <span class="mathrm">(mod </span><i>m</i><sub>2</sub>/<i>g</i><span class="mathrm">)</span></div><p>The normalization protects C++ from negative modulo behavior.</p><div class="codecard"><div class="codelang">C++</div><pre><code>i128 x0 = (i128)r1 + (i128)m1 * q1;</code></pre></div><p>This constructs one common solution:</p><div class="mathblock"><i>X</i><sub>0</sub>=<i>r</i><sub>1</sub>+<i>m</i><sub>1</sub><i>q</i><sub>1</sub></div><div class="codecard"><div class="codelang">C++</div><pre><code>r = norm((ll)(x0 % m), m);</code></pre></div><p>This computes the combined remainder:</p><div class="mathblock"><i>r</i>=<i>X</i><sub>0</sub><span class="mathrm"> mod </span> <i>m</i></div><p>with:</p><div class="mathblock">0&le; <i>r</i>&lt;<i>m</i></div></section>
+<section class="card" id="15-correctness-proof"><h2>15. Correctness Proof</h2><p>We prove that <code>crt_merge</code> is correct.</p></section>
+<section class="card" id="step-1-if-the-code-returns-false-no-solution-exi"><h2>Step 1: If the code returns false, no solution exists</h2><p>The code returns false only if:</p><div class="mathblock">(<i>r</i><sub>2</sub>-<i>r</i><sub>1</sub>)&#8802;0 <span class="mathrm">(mod </span><i>g</i><span class="mathrm">)</span></div><p>where:</p><div class="mathblock"><i>g</i>=<i>g</i><i>c</i><i>d</i>(<i>m</i><sub>1</sub>,<i>m</i><sub>2</sub>)</div><p>From the LDE derivation, a solution requires:</p><div class="mathblock"><i>m</i><sub>1</sub><i>q</i><sub>1</sub>-<i>m</i><sub>2</sub><i>q</i><sub>2</sub>=<i>r</i><sub>2</sub>-<i>r</i><sub>1</sub></div><p>This LDE is solvable iff:</p><div class="mathblock"><i>g</i>&#8739;(<i>r</i><sub>2</sub>-<i>r</i><sub>1</sub>)</div><p>So if the code returns false, the required LDE has no integer solution. Therefore there is no common <span class="math"><i>X</i></span>.</p></section>
+<section class="card" id="step-2-if-the-code-returns-true-the-constructed"><h2>Step 2: If the code returns true, the constructed <code>r</code> satisfies the first congruence</h2><p>The code constructs:</p><div class="mathblock"><i>X</i><sub>0</sub>=<i>r</i><sub>1</sub>+<i>m</i><sub>1</sub><i>q</i><sub>1</sub></div><p>Therefore:</p><div class="mathblock"><i>X</i><sub>0</sub>-<i>r</i><sub>1</sub>=<i>m</i><sub>1</sub><i>q</i><sub>1</sub></div><p>So:</p><div class="mathblock"><i>m</i><sub>1</sub>&#8739;(<i>X</i><sub>0</sub>-<i>r</i><sub>1</sub>)</div><p>Hence:</p><div class="mathblock"><i>X</i><sub>0</sub>&equiv; <i>r</i><sub>1</sub> <span class="mathrm">(mod </span><i>m</i><sub>1</sub><span class="mathrm">)</span></div></section>
+<section class="card" id="step-3-the-constructed-x0-satisfies-the-second-c"><h2>Step 3: The constructed <code>X0</code> satisfies the second congruence</h2><p>The code chooses <span class="math"><i>q</i><sub>1</sub></span> from a solution of:</p><div class="mathblock"><i>m</i><sub>1</sub><i>q</i><sub>1</sub>-<i>m</i><sub>2</sub><i>q</i><sub>2</sub>=<i>r</i><sub>2</sub>-<i>r</i><sub>1</sub></div><p>So:</p><div class="mathblock"><i>m</i><sub>1</sub><i>q</i><sub>1</sub>=<i>r</i><sub>2</sub>-<i>r</i><sub>1</sub>+<i>m</i><sub>2</sub><i>q</i><sub>2</sub></div><p>Add <span class="math"><i>r</i><sub>1</sub></span> to both sides:</p><div class="mathblock"><i>r</i><sub>1</sub>+<i>m</i><sub>1</sub><i>q</i><sub>1</sub>=<i>r</i><sub>2</sub>+<i>m</i><sub>2</sub><i>q</i><sub>2</sub></div><p>But:</p><div class="mathblock"><i>X</i><sub>0</sub>=<i>r</i><sub>1</sub>+<i>m</i><sub>1</sub><i>q</i><sub>1</sub></div><p>Therefore:</p><div class="mathblock"><i>X</i><sub>0</sub>=<i>r</i><sub>2</sub>+<i>m</i><sub>2</sub><i>q</i><sub>2</sub></div><p>So:</p><div class="mathblock"><i>X</i><sub>0</sub>-<i>r</i><sub>2</sub>=<i>m</i><sub>2</sub><i>q</i><sub>2</sub></div><p>Hence:</p><div class="mathblock"><i>X</i><sub>0</sub>&equiv; <i>r</i><sub>2</sub> <span class="mathrm">(mod </span><i>m</i><sub>2</sub><span class="mathrm">)</span></div></section>
+<section class="card" id="step-4-normalizing-modulo-m-keeps-the-same-solut"><h2>Step 4: Normalizing modulo <code>m</code> keeps the same solution class</h2><p>The code returns:</p><div class="mathblock"><i>r</i>=<i>X</i><sub>0</sub><span class="mathrm"> mod </span> <i>m</i></div><p>where:</p><div class="mathblock"><i>m</i>=<i>l</i><i>c</i><i>m</i>(<i>m</i><sub>1</sub>,<i>m</i><sub>2</sub>)</div><p>So:</p><div class="mathblock"><i>X</i><sub>0</sub>&equiv; <i>r</i> <span class="mathrm">(mod </span><i>m</i><span class="mathrm">)</span></div><p>Since <span class="math"><i>m</i></span> is a multiple of both <span class="math"><i>m</i><sub>1</sub></span> and <span class="math"><i>m</i><sub>2</sub></span>, replacing <span class="math"><i>X</i><sub>0</sub></span> by its representative <span class="math"><i>r</i></span> modulo <span class="math"><i>m</i></span> preserves both original congruences.</p><p>Therefore:</p><div class="mathblock"><i>X</i>&equiv; <i>r</i> <span class="mathrm">(mod </span><i>m</i><span class="mathrm">)</span></div><p>is exactly the merged CRT result.</p></section>
+<section class="card" id="16-complexity-analysis"><h2>16. Complexity Analysis</h2><p>For one merge:</p><ol><li>Extended GCD costs:</li></ol><div class="mathblock"><i>O</i>(<span class="mathrm">log</span> <span class="mathrm">min</span>(<i>m</i><sub>1</sub>,<i>m</i><sub>2</sub>))</div><ol><li>All other arithmetic operations are constant time in the normal <code>long long</code> RAM model.</li></ol><p>So:</p><pre class="noteblock">One CRT merge time:  O(log min(m1, m2))
+One CRT merge space: O(log min(m1, m2)) recursion stack</pre><p>If Extended GCD is implemented iteratively, the space becomes:</p><pre class="noteblock">O(1)</pre><p>For merging <code>k</code> congruences one by one:</p><pre class="noteblock">Time:  O(k log M)</pre><p>where <code>M</code> is the size scale of the current moduli.</p></section>
+<section class="card" id="17-worked-example"><h2>17. Worked Example</h2><p>Merge:</p><div class="mathblock"><i>X</i><span class="mathrm"> mod </span> 6=4</div><div class="mathblock"><i>X</i><span class="mathrm"> mod </span> 8=2</div><p>So:</p><div class="mathblock"><i>m</i><sub>1</sub>=6,&emsp; <i>r</i><sub>1</sub>=4</div><div class="mathblock"><i>m</i><sub>2</sub>=8,&emsp; <i>r</i><sub>2</sub>=2</div><p>Compute:</p><div class="mathblock"><i>g</i>=<i>g</i><i>c</i><i>d</i>(6,8)=2</div><p>Now:</p><div class="mathblock"><i>r</i><sub>2</sub>-<i>r</i><sub>1</sub>=2-4=-2</div><p>Since:</p><div class="mathblock">2&#8739; -2</div><p>a solution exists.</p><p>The new modulus is:</p><div class="mathblock"><i>m</i>=<i>l</i><i>c</i><i>m</i>(6,8)=24</div><p>Now solve:</p><div class="mathblock">6<i>q</i><sub>1</sub>-8<i>q</i><sub>2</sub>=-2</div><p>Extended GCD gives:</p><div class="mathblock">6(-1)+8(1)=2</div><p>So:</p><div class="mathblock"><i>u</i>=-1</div><p>We need the right side <span class="math">-2</span>, so multiply by:</p><div class="mathblock"><i>k</i>=<span class="frac"><span class="fnum">-2</span><span class="fden">2</span></span>=-1</div><p>Then:</p><div class="mathblock"><i>q</i><sub>1</sub>=<i>u</i> <i>k</i>=(-1)(-1)=1</div><p>Now:</p><div class="mathblock"><i>X</i><sub>0</sub>=<i>r</i><sub>1</sub>+<i>m</i><sub>1</sub><i>q</i><sub>1</sub></div><div class="mathblock"><i>X</i><sub>0</sub>=4+6(1)=10</div><p>Normalize modulo <span class="math">24</span>:</p><div class="mathblock"><i>r</i>=10<span class="mathrm"> mod </span> 24=10</div><p>So:</p><div class="mathblock"><i>X</i>&equiv; 10 <span class="mathrm">(mod </span>24<span class="mathrm">)</span></div><p>Check:</p><div class="mathblock">10<span class="mathrm"> mod </span> 6=4</div><div class="mathblock">10<span class="mathrm"> mod </span> 8=2</div><p>Correct.</p></section>
+<section class="card" id="18-variants"><h2>18. Variants</h2></section>
+<section class="card" id="variant-1-coprime-crt"><h2>Variant 1: Coprime CRT</h2><p>If:</p><div class="mathblock"><i>g</i><i>c</i><i>d</i>(<i>m</i><sub>1</sub>,<i>m</i><sub>2</sub>)=1</div><p>then:</p><div class="mathblock"><i>g</i>=1</div><p>Since <code>1</code> divides every difference, the system is always solvable.</p><p>The final modulus is:</p><div class="mathblock"><i>m</i>=<i>m</i><sub>1</sub><i>m</i><sub>2</sub></div><p>because:</p><div class="mathblock"><i>l</i><i>c</i><i>m</i>(<i>m</i><sub>1</sub>,<i>m</i><sub>2</sub>)=<i>m</i><sub>1</sub><i>m</i><sub>2</sub></div></section>
+<section class="card" id="variant-2-non-coprime-consistent-crt"><h2>Variant 2: Non-coprime consistent CRT</h2><p>If:</p><div class="mathblock"><i>g</i>=<i>g</i><i>c</i><i>d</i>(<i>m</i><sub>1</sub>,<i>m</i><sub>2</sub>)&gt;1</div><p>and:</p><div class="mathblock"><i>g</i>&#8739;(<i>r</i><sub>2</sub>-<i>r</i><sub>1</sub>)</div><p>then a solution exists, but the final modulus is:</p><div class="mathblock"><span class="frac"><span class="fnum"><i>m</i><sub>1</sub></span><span class="fden"><i>g</i></span></span><i>m</i><sub>2</sub></div><p>not:</p><div class="mathblock"><i>m</i><sub>1</sub><i>m</i><sub>2</sub></div></section>
+<section class="card" id="variant-3-non-coprime-inconsistent-crt"><h2>Variant 3: Non-coprime inconsistent CRT</h2><p>If:</p><div class="mathblock"><i>g</i>&#8740;(<i>r</i><sub>2</sub>-<i>r</i><sub>1</sub>)</div><p>then no solution exists.</p><p>Example:</p><div class="mathblock"><i>X</i>&equiv; 1 <span class="mathrm">(mod </span>4<span class="mathrm">)</span></div><div class="mathblock"><i>X</i>&equiv; 2 <span class="mathrm">(mod </span>6<span class="mathrm">)</span></div><p>Here:</p><div class="mathblock"><i>g</i><i>c</i><i>d</i>(4,6)=2</div><p>but:</p><div class="mathblock">2-1=1</div><p>and:</p><div class="mathblock">2&#8740;1</div><p>So no solution exists.</p></section>
+<section class="card" id="variant-4-many-congruences"><h2>Variant 4: Many congruences</h2><p>Merge one at a time:</p><pre class="noteblock">current result with equation 1
+→ merge with equation 2
+→ merge with equation 3
+→ ...</pre><p>If any merge fails, the whole system has no solution.</p></section>
+<section class="card" id="variant-5-arithmetic-progression-intersection"><h2>Variant 5: Arithmetic progression intersection</h2><p>A congruence:</p><div class="mathblock"><i>X</i>&equiv; <i>r</i> <span class="mathrm">(mod </span><i>m</i><span class="mathrm">)</span></div><p>is an arithmetic progression:</p><div class="mathblock"><i>r</i>, <i>r</i>+<i>m</i>, <i>r</i>+2<i>m</i>, <i>r</i>+3<i>m</i>,&hellip;</div><p>So CRT is also the problem of intersecting two arithmetic progressions.</p></section>
+<section class="card" id="19-invariants"><h2>19. Invariants</h2><p>During <code>crt_many</code>, after processing the first <code>i</code> congruences, the invariant is:</p><pre class="noteblock">X ≡ r (mod m)
+represents exactly all numbers satisfying the first i congruences.</pre><p>When merging with the next congruence:</p><div class="mathblock"><i>X</i>&equiv; <i>r</i><sub><i>i</i></sub> <span class="mathrm">(mod </span><i>m</i><sub><i>i</i></sub><span class="mathrm">)</span></div><p><code>crt_merge</code> either proves that the intersection is empty, or replaces the current representation by a new one:</p><div class="mathblock"><i>X</i>&equiv; <i>r</i>' <span class="mathrm">(mod </span><i>m</i>'<span class="mathrm">)</span></div><p>where:</p><div class="mathblock"><i>m</i>'=<i>l</i><i>c</i><i>m</i>(<i>m</i>,<i>m</i><sub><i>i</i></sub>)</div><p>Thus the invariant remains true.</p></section>
+<section class="card" id="20-edge-case-audit"><h2>20. Edge-Case Audit</h2><div style="overflow-x:auto;margin:10px 0"><table><thead><tr><th>Edge case</th><th>Correct handling</th></tr></thead><tbody><tr><td>Negative remainder</td><td>Normalize before merging.</td></tr><tr><td>Non-positive modulus</td><td>CP assumption: <code>m &gt; 0</code>.</td></tr><tr><td>Non-coprime moduli</td><td>Check <code>diff % gcd == 0</code>.</td></tr><tr><td>Large <code>lcm</code></td><td>Use <code>__int128</code> for the intermediate product; assumption: final modulus fits in long long.</td></tr><tr><td>Many congruences</td><td>Merge one by one.</td></tr><tr><td>Already equivalent equations</td><td>Merge returns same or compatible modulus.</td></tr><tr><td>Contradictory equations</td><td>Merge returns false.</td></tr></tbody></table></div></section>
+<section class="card" id="21-common-mistakes"><h2>21. Common Mistakes</h2><ol><li>Assuming CRT always works when moduli are not coprime.</li><li>Using <code>m1*m2</code> as the new modulus even when <code>gcd(m1,m2)&gt;1</code>.</li><li>Forgetting to normalize negative C++ modulo values.</li><li>Forgetting that the final result is a residue class, not only one number.</li><li>Ignoring overflow when computing the LCM.</li><li>Mixing <code>r1,m1,r2,m2</code> argument order in code.</li><li>Using the coprime CRT formula for non-coprime moduli.</li></ol></section>
+<section class="card" id="22-when-to-use-crt"><h2>22. When to Use CRT</h2><p>Use CRT when a problem gives several remainder conditions, such as:</p><pre class="noteblock">X mod m1 = r1
+X mod m2 = r2
+X mod m3 = r3</pre><p>or when a problem asks for a number satisfying several cyclic constraints.</p><p>Common clues:</p><pre class="noteblock">remainders
+cycles
+periods
+mod conditions
+calendar constraints
+synchronized clocks
+multiple congruences</pre></section>
+<section class="card" id="23-when-not-to-use-crt"><h2>23. When NOT to Use CRT</h2><p>Do not use CRT if:</p><ol><li>the constraints are inequalities, not congruences;</li><li>the modulus changes with the unknown variable;</li><li>you need all numbers in a range but there is no modular structure;</li><li>the system is a general equation, not a remainder system;</li><li>multiplication overflows and the problem needs arbitrary precision, but you only have <code>long long</code>.</li></ol></section>
+<section class="card" id="24-problem-based-learning"><h2>24. Problem-Based Learning</h2></section>
+<section class="card" id="problem-1-merge-two-remainders"><h2>Problem 1: Merge Two Remainders</h2><h3>Story</h3><p>Find an integer <code>X</code> that leaves remainder <code>4</code> when divided by <code>6</code>, and remainder <code>2</code> when divided by <code>8</code>.</p><h3>Abstraction</h3><div class="mathblock"><i>X</i>&equiv;4 <span class="mathrm">(mod </span>6<span class="mathrm">)</span></div><div class="mathblock"><i>X</i>&equiv;2 <span class="mathrm">(mod </span>8<span class="mathrm">)</span></div><h3>Why CRT fits</h3><p>The problem gives two remainder constraints for the same unknown <code>X</code>.</p><h3>Model construction</h3><div class="mathblock"><i>X</i>=6<i>q</i><sub>1</sub>+4</div><div class="mathblock"><i>X</i>=8<i>q</i><sub>2</sub>+2</div><p>Equate:</p><div class="mathblock">6<i>q</i><sub>1</sub>+4=8<i>q</i><sub>2</sub>+2</div><div class="mathblock">6<i>q</i><sub>1</sub>-8<i>q</i><sub>2</sub>=-2</div><h3>Key observation</h3><p>The LDE is solvable because:</p><div class="mathblock"><i>g</i><i>c</i><i>d</i>(6,8)=2</div><p>and:</p><div class="mathblock">2&#8739; -2</div><h3>Answer</h3><div class="mathblock"><i>X</i>&equiv;10 <span class="mathrm">(mod </span>24<span class="mathrm">)</span></div><h3>VJudge link</h3><p>Use any CRT practice set on VJudge by searching for:</p><pre class="noteblock">Kattis chineseremainder
+Kattis generalchineseremainder
+UVA 756 Biorhythms</pre></section>
+<section class="card" id="problem-2-detect-inconsistency"><h2>Problem 2: Detect Inconsistency</h2><h3>Story</h3><p>Find <code>X</code> satisfying:</p><div class="mathblock"><i>X</i>&equiv;1 <span class="mathrm">(mod </span>4<span class="mathrm">)</span></div><div class="mathblock"><i>X</i>&equiv;2 <span class="mathrm">(mod </span>6<span class="mathrm">)</span></div><h3>Model construction</h3><div class="mathblock">4<i>q</i><sub>1</sub>+1=6<i>q</i><sub>2</sub>+2</div><div class="mathblock">4<i>q</i><sub>1</sub>-6<i>q</i><sub>2</sub>=1</div><h3>Key observation</h3><div class="mathblock"><i>g</i><i>c</i><i>d</i>(4,6)=2</div><p>but:</p><div class="mathblock">2&#8740;1</div><h3>Answer</h3><p>No solution.</p></section>
+<section class="card" id="problem-3-many-congruences"><h2>Problem 3: Many Congruences</h2><h3>Story</h3><p>Find <code>X</code> satisfying:</p><div class="mathblock"><i>X</i>&equiv;2 <span class="mathrm">(mod </span>3<span class="mathrm">)</span></div><div class="mathblock"><i>X</i>&equiv;3 <span class="mathrm">(mod </span>5<span class="mathrm">)</span></div><div class="mathblock"><i>X</i>&equiv;2 <span class="mathrm">(mod </span>7<span class="mathrm">)</span></div><h3>Process</h3><p>First merge:</p><div class="mathblock"><i>X</i>&equiv;2 <span class="mathrm">(mod </span>3<span class="mathrm">)</span></div><p>and:</p><div class="mathblock"><i>X</i>&equiv;3 <span class="mathrm">(mod </span>5<span class="mathrm">)</span></div><p>Then merge the result with:</p><div class="mathblock"><i>X</i>&equiv;2 <span class="mathrm">(mod </span>7<span class="mathrm">)</span></div><h3>Answer</h3><div class="mathblock"><i>X</i>&equiv;23 <span class="mathrm">(mod </span>105<span class="mathrm">)</span></div></section>
+<section class="card" id="25-practice-list"><h2>25. Practice List</h2><p>Recommended practice topics:</p><pre class="noteblock">1. Hand-merge two coprime congruences.
+2. Hand-merge two non-coprime consistent congruences.
+3. Construct an inconsistent pair.
+4. Merge many congruences by repeated pair merging.
+5. Solve calendar/cycle problems using CRT.</pre><p>Problem names to search in VJudge:</p><pre class="noteblock">Kattis - chineseremainder
+Kattis - generalchineseremainder
+UVA 756 - Biorhythms
+LightOJ 1319
+UVA 11754 - Code Feat</pre></section>
+<section class="card" id="26-final-summary"><h2>26. Final Summary</h2><p>CRT merging starts from:</p><div class="mathblock"><i>X</i><span class="mathrm"> mod </span> <i>m</i><sub>1</sub>=<i>r</i><sub>1</sub></div><div class="mathblock"><i>X</i><span class="mathrm"> mod </span> <i>m</i><sub>2</sub>=<i>r</i><sub>2</sub></div><p>Convert to quotient form:</p><div class="mathblock"><i>X</i>=<i>q</i><sub>1</sub><i>m</i><sub>1</sub>+<i>r</i><sub>1</sub></div><div class="mathblock"><i>X</i>=<i>q</i><sub>2</sub><i>m</i><sub>2</sub>+<i>r</i><sub>2</sub></div><p>Equate:</p><div class="mathblock"><i>q</i><sub>1</sub><i>m</i><sub>1</sub>+<i>r</i><sub>1</sub>=<i>q</i><sub>2</sub><i>m</i><sub>2</sub>+<i>r</i><sub>2</sub></div><p>Reorder:</p><div class="mathblock"><i>m</i><sub>1</sub><i>q</i><sub>1</sub>-<i>m</i><sub>2</sub><i>q</i><sub>2</sub>=<i>r</i><sub>2</sub>-<i>r</i><sub>1</sub></div><p>This LDE is solvable iff:</p><div class="mathblock"><i>g</i><i>c</i><i>d</i>(<i>m</i><sub>1</sub>,<i>m</i><sub>2</sub>)&#8739;(<i>r</i><sub>2</sub>-<i>r</i><sub>1</sub>)</div><p>If solvable, compute one solution <span class="math"><i>X</i><sub>0</sub></span>, then reduce it modulo:</p><div class="mathblock"><i>m</i>=<i>l</i><i>c</i><i>m</i>(<i>m</i><sub>1</sub>,<i>m</i><sub>2</sub>)</div><p>The final merged congruence is:</p><div class="mathblock"><i>X</i>&equiv; <i>r</i> <span class="mathrm">(mod </span><i>m</i><span class="mathrm">)</span></div><p>where:</p><div class="mathblock"><i>r</i>=<i>X</i><sub>0</sub><span class="mathrm"> mod </span> <i>m</i></div><p>and:</p><div class="mathblock"><i>m</i>=<i>l</i><i>c</i><i>m</i>(<i>m</i><sub>1</sub>,<i>m</i><sub>2</sub>)</div><p>The core mental model is:</p><pre class="noteblock">two remainder equations
+→ two quotient forms for X
+→ equate them
+→ solve one Linear Diophantine Equation
+→ compute X
+→ reduce by lcm</pre></section>
+<section class="contactSection" id="contact">
+<h2>Contact Information</h2>
+<p style="margin:14px 0 10px;font-size:24px;font-weight:800;color:var(--muted)">Have questions or feedback? Reach us at:</p>
+<div class="contactInfo">
+&#128231; <a href="mailto:coach@coach-academy.net">coach@coach-academy.net</a> &mdash; Dr. Mohamed Mahmoud Abd El-Wahab (The Coach)<br/>
+&#128231; <a href="mailto:a.ashraf@coach-academy.net">a.ashraf@coach-academy.net</a> &mdash; Ashraf
+</div>
+<p style="margin-top:16px;font-size:21px;font-weight:750;color:var(--muted)">We are here to help you master number theory from first principles.</p>
+</section>
+<div class="page-footer">
+<div class="footer-brand">Coach Academy</div>
+<div class="footer-by">Prepared by The Coach (Dr. Wahab) &amp; Ashraf</div>
+<div style="font-size:15px;font-weight:700;color:var(--muted)">&copy; 2025 All rights reserved. All content is the property of Coach Academy.</div>
+</div>
+</main>
+</div><!-- end .app -->
+<div class="tooltip" id="tooltip"></div>
+<script>
+
+const $ = s => document.querySelector(s);
+const $$ = s => [...document.querySelectorAll(s)];
+const app = $('#app'), sidebar = $('#sidebar'), overlay = $('#sidebarOverlay');
+const toggle = $('#sidebarToggle');
+const themeSwitch = $('#themeSwitch');
+
+(function initTheme() {
+  const saved = localStorage.getItem('ca-theme');
+  let theme = 'light';
+  if (saved === 'dark' || saved === 'light') {
+    theme = saved;
+  } else if (window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches) {
+    theme = 'dark';
+  }
+  document.body.setAttribute('data-theme', theme);
+  themeSwitch.setAttribute('aria-checked', String(theme === 'dark'));
+})();
+
+function toggleTheme() {
+  const isDark = document.body.getAttribute('data-theme') === 'dark';
+  const next = isDark ? 'light' : 'dark';
+  document.body.setAttribute('data-theme', next);
+  themeSwitch.setAttribute('aria-checked', String(next === 'dark'));
+  localStorage.setItem('ca-theme', next);
+}
+themeSwitch.addEventListener('click', toggleTheme);
+themeSwitch.addEventListener('keydown', e => {
+  if (e.key === ' ' || e.key === 'Enter') { e.preventDefault(); toggleTheme(); }
+});
+
+function isNarrow() { return window.innerWidth <= 1400; }
+function syncSidebar(open) {
+  sidebar.classList.toggle('collapsed', !open);
+  toggle.classList.toggle('open', open);
+  toggle.setAttribute('aria-expanded', String(open));
+  if (isNarrow()) {
+    app.classList.add('sidebar-hidden');
+    overlay.classList.toggle('show', open);
+  } else {
+    app.classList.toggle('sidebar-hidden', !open);
+    overlay.classList.remove('show');
+  }
+}
+syncSidebar(!isNarrow());
+window.addEventListener('resize', () => { syncSidebar(!isNarrow()); });
+toggle.addEventListener('click', () => {
+  const opening = sidebar.classList.contains('collapsed');
+  syncSidebar(opening);
+});
+overlay.addEventListener('click', () => { syncSidebar(false); });
+document.addEventListener('keydown', e => {
+  if (e.key === 'Escape' && isNarrow() && !sidebar.classList.contains('collapsed')) {
+    syncSidebar(false);
+  }
+});
+
+const navLinks = $$('.navlink');
+const sections = $$('section[id]');
+const io = new IntersectionObserver(entries => {
+  entries.forEach(e => {
+    if (e.isIntersecting) {
+      navLinks.forEach(a => a.classList.remove('active'));
+      const a = document.querySelector(`.navlink[href="#${e.target.id}"]`);
+      if (a) a.classList.add('active');
+    }
+  });
+}, { rootMargin: '-30% 0px -60% 0px' });
+sections.forEach(s => io.observe(s));
+
+</script>
+</body>
+</html>

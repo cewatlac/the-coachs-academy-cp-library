@@ -1,0 +1,513 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8"/>
+<meta content="width=device-width,initial-scale=1" name="viewport"/>
+<title>Coach Academy — A — Important and Common Combinatorics Tutorial</title>
+<style>
+:root{
+  --bg:#f7f8fb; --panel:#ffffff; --panel2:#f1f4ff;
+  --text:#0b1220; --muted:#334155; --border:#d6d9e6;
+  --accent:#1e40af; --accent2:#2563eb;
+  --good:#0f766e; --warn:#b45309; --bad:#b91c1c;
+  --codebg:#0b1220; --codetext:#e5e7eb;
+  --shadow:0 12px 30px rgba(2,6,23,.12);
+  --chip:#e8edff; --link:#1d4ed8;
+  --focus:0 0 0 6px rgba(37,99,235,.22);
+  --fs-base:26px; --fs-sm:22px;
+  --fs-h1:54px; --fs-h2:38px; --fs-h3:30px;
+  --radius:18px;
+  --hl-node:rgba(37,99,235,.30);
+  --hl-edge:rgba(180,83,9,.30);
+  --hl-cell:rgba(15,118,110,.30);
+  --hl-path:rgba(234,179,8,.40);
+  --unvisit:#e2e8f0; --current:#fbbf24; --visited:#34d399; --stale:#f87171;
+}
+[data-theme="dark"]{
+  --bg:#070a12; --panel:#0c1220; --panel2:#0b162f;
+  --text:#f1f5ff; --muted:#cbd5ff; --border:#24304c;
+  --accent:#7aa2ff; --accent2:#4f8cff;
+  --good:#34d399; --warn:#fbbf24; --bad:#fb7185;
+  --codebg:#050812; --codetext:#e5e7eb;
+  --shadow:0 18px 40px rgba(0,0,0,.5);
+  --chip:#0f2347; --link:#93c5fd;
+  --unvisit:#1e293b; --current:#d97706; --visited:#059669; --stale:#dc2626;
+}
+*{box-sizing:border-box} html,body{height:100%}
+body{margin:0;font-family:system-ui,-apple-system,Segoe UI,Roboto,Arial,sans-serif;font-size:var(--fs-base);line-height:1.35;background:var(--bg);color:var(--text);}
+a{color:var(--link);text-decoration:none} a:hover{text-decoration:underline}
+.app{display:grid;grid-template-columns:420px 1fr;height:100vh;}
+.sidebar{background:linear-gradient(180deg,var(--panel2),var(--panel));border-right:3px solid var(--border);padding:22px 18px;overflow:auto;transition:transform .45s cubic-bezier(.4,0,.2,1),opacity .35s ease;z-index:150;}
+.content{overflow:auto;padding:26px 30px 90px;}
+.brand{display:flex;align-items:center;gap:14px;padding:10px 10px 18px;border-bottom:3px solid var(--border);position:sticky;top:0;background:linear-gradient(180deg,var(--panel2),var(--panel));z-index:5;}
+.logoBox{width:72px;height:72px;border-radius:18px;background:linear-gradient(135deg,#0B2D72,#1e40af);box-shadow:var(--shadow);border:2px solid rgba(255,255,255,.18);display:flex;align-items:center;justify-content:center;color:white;font-weight:900;font-size:36px;flex:0 0 auto;user-select:none;}
+.brandTitle{display:flex;flex-direction:column;gap:4px;min-width:0;}
+.brandTitle .t1{font-weight:900;font-size:30px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+.brandTitle .t2{font-size:var(--fs-sm);color:var(--muted);font-weight:700;}
+.by-line{font-size:15px;font-weight:800;color:var(--muted);margin-top:2px;letter-spacing:.03em;}
+.nav{padding:14px 6px 0;}
+.nav .groupTitle{font-weight:900;color:var(--muted);margin:16px 8px 10px;text-transform:uppercase;letter-spacing:.06em;font-size:18px;}
+.nav a{display:block;padding:12px 14px;border-radius:14px;border:2px solid transparent;font-weight:800;color:var(--text);margin:6px 6px;background:rgba(0,0,0,0);}
+.nav a small{display:block;font-weight:700;color:var(--muted);font-size:18px;margin-top:2px;}
+.nav a.active,.nav a:hover{border-color:rgba(37,99,235,.35);background:rgba(37,99,235,.10);box-shadow:0 8px 18px rgba(37,99,235,.12);}
+.sub{margin-left:18px;border-left:3px dashed rgba(37,99,235,.35);padding-left:8px;}
+.sub a{font-weight:800;font-size:22px;padding:10px 12px;}
+.topbar{display:flex;align-items:center;justify-content:space-between;gap:18px;flex-wrap:wrap;margin-bottom:18px;}
+h1{margin:4px 0 0;font-size:var(--fs-h1);letter-spacing:-.02em;line-height:1.05;}
+.subtitle{color:var(--muted);font-weight:750;font-size:24px;margin-top:8px;max-width:1200px;}
+.btnRow{display:flex;align-items:center;gap:12px;flex-wrap:wrap;}
+.btn{border:3px solid var(--border);background:var(--panel);color:var(--text);padding:14px 18px;border-radius:16px;font-weight:900;cursor:pointer;font-size:22px;box-shadow:0 10px 22px rgba(2,6,23,.08);user-select:none;}
+.btn:hover{transform:translateY(-1px)} .btn:active{transform:translateY(0)}
+.btn.primary{background:linear-gradient(180deg,var(--accent2),var(--accent));color:white;border-color:rgba(255,255,255,.18);}
+.pill{display:inline-flex;align-items:center;gap:10px;border:3px solid var(--border);background:var(--panel);padding:10px 14px;border-radius:999px;font-weight:900;font-size:20px;}
+.switch{width:72px;height:40px;border-radius:999px;border:3px solid var(--border);background:var(--panel2);position:relative;cursor:pointer;flex:0 0 auto;}
+.switch::after{content:"";position:absolute;top:4px;left:4px;width:28px;height:28px;border-radius:50%;background:linear-gradient(180deg,var(--accent2),var(--accent));transition:all .2s ease;box-shadow:0 10px 22px rgba(37,99,235,.22);}
+[data-theme="dark"] .switch::after{left:36px;}
+.card{background:var(--panel);border:3px solid var(--border);border-radius:var(--radius);padding:18px 18px 16px;box-shadow:var(--shadow);margin:18px 0;}
+.card h2{margin:0 0 10px;font-size:var(--fs-h2);letter-spacing:-.02em;}
+.card h3{margin:18px 0 10px;font-size:var(--fs-h3);letter-spacing:-.01em;}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:18px;}
+.grid3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:18px;}
+@media(max-width:1400px){.app{grid-template-columns:1fr}.grid2,.grid3{grid-template-columns:1fr}}
+.note{color:var(--muted);font-weight:750;font-size:22px;}
+.chips{display:flex;flex-wrap:wrap;gap:10px;margin:10px 0 0;}
+.chip{background:var(--chip);border:2px solid rgba(37,99,235,.18);padding:8px 12px;border-radius:999px;font-weight:900;font-size:18px;}
+.chip.good{background:rgba(15,118,110,.12);border-color:rgba(15,118,110,.30);color:var(--good);}
+.chip.warn{background:rgba(180,83,9,.12);border-color:rgba(180,83,9,.30);color:var(--warn);}
+.chip.bad{background:rgba(185,28,28,.12);border-color:rgba(185,28,28,.30);color:var(--bad);}
+details{border-radius:var(--radius);border:3px solid var(--border);background:var(--panel);box-shadow:var(--shadow);margin:18px 0;overflow:hidden;}
+summary{list-style:none;cursor:pointer;padding:16px 18px;font-weight:950;font-size:30px;display:flex;align-items:center;justify-content:space-between;gap:16px;background:linear-gradient(180deg,rgba(37,99,235,.10),rgba(37,99,235,.02));}
+summary::-webkit-details-marker{display:none}
+summary .rightHint{font-size:20px;color:var(--muted);font-weight:850;}
+.detailsBody{padding:16px 18px 18px;}
+pre{margin:12px 0 0;background:var(--codebg);color:var(--codetext);border-radius:18px;padding:16px;overflow:auto;border:2px solid rgba(255,255,255,.10);font-size:20px;line-height:1.45;}
+pre.ascii{background:var(--panel2);color:var(--text);border:2px solid var(--border);font-weight:700;}
+.asciidiagram{background:var(--panel2);border:2px solid var(--border);border-radius:14px;padding:10px 12px;margin:12px 0;overflow-x:auto;}
+svg.asciisvg{display:block}
+code{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace}
+.diagramWrap{border-radius:18px;border:3px solid var(--border);background:linear-gradient(180deg,rgba(37,99,235,.06),rgba(0,0,0,0));padding:14px;}
+.diagramHeader{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-bottom:10px;}
+.diagramTitle{font-weight:950;font-size:26px;}
+.diagramTools{display:flex;gap:10px;flex-wrap:wrap;}
+.miniBtn{border:3px solid var(--border);background:var(--panel);color:var(--text);padding:10px 14px;border-radius:14px;font-weight:950;cursor:pointer;font-size:20px;user-select:none;}
+.miniBtn.active{background:linear-gradient(180deg,var(--accent2),var(--accent));color:white;border-color:rgba(255,255,255,.18);}
+svg.graphsvg{width:100%;height:470px;border-radius:16px;background:rgba(0,0,0,0);}
+.dsBox{background:var(--panel2);border:3px solid var(--border);border-radius:16px;padding:18px;font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:20px;font-weight:700;overflow-x:auto;}
+table{width:100%;border-collapse:separate;border-spacing:0;overflow:hidden;border-radius:18px;border:3px solid var(--border);margin-top:10px;font-weight:850;font-size:22px;}
+th,td{padding:12px 12px;border-bottom:2px solid var(--border);vertical-align:top;}
+th{background:rgba(37,99,235,.10);font-weight:950;}
+tr:last-child td{border-bottom:none}
+section{scroll-margin-top:16px}
+.tooltip{position:fixed;pointer-events:none;background:var(--panel);border:3px solid var(--border);border-radius:14px;padding:10px 12px;font-weight:900;font-size:20px;box-shadow:var(--shadow);transform:translate(12px,12px);opacity:0;transition:opacity .08s ease;z-index:50;max-width:520px;}
+.tooltip.show{opacity:1}
+.sidebar-toggle{position:fixed;top:18px;left:18px;z-index:200;width:48px;height:48px;border-radius:12px;border:2.5px solid var(--border);background:var(--panel);color:var(--text);display:flex;align-items:center;justify-content:center;cursor:pointer;box-shadow:0 4px 16px rgba(0,0,0,.12);transition:all .35s cubic-bezier(.4,0,.2,1);user-select:none;padding:0;}
+.sidebar-toggle:hover{background:linear-gradient(135deg,var(--accent2),var(--accent));color:white;border-color:rgba(255,255,255,.2);box-shadow:0 6px 24px rgba(37,99,235,.3);transform:scale(1.06);}
+.burger-icon{width:22px;height:16px;position:relative;display:flex;flex-direction:column;justify-content:space-between;}
+.burger-icon span{display:block;height:2.5px;width:100%;background:currentColor;border-radius:2px;transition:all .35s cubic-bezier(.4,0,.2,1);transform-origin:center;}
+.sidebar-toggle.open .burger-icon span:nth-child(1){transform:translateY(6.75px) rotate(45deg);}
+.sidebar-toggle.open .burger-icon span:nth-child(2){opacity:0;transform:scaleX(0);}
+.sidebar-toggle.open .burger-icon span:nth-child(3){transform:translateY(-6.75px) rotate(-45deg);}
+.sidebar.collapsed{transform:translateX(-100%);opacity:0;pointer-events:none;}
+.sidebar-overlay{position:fixed;inset:0;z-index:140;background:rgba(0,0,0,.35);backdrop-filter:blur(3px);opacity:0;pointer-events:none;transition:opacity .35s ease;}
+.sidebar-overlay.show{opacity:1;pointer-events:auto;}
+.app.sidebar-hidden{grid-template-columns:1fr !important;}
+.app.sidebar-hidden .sidebar{position:fixed;top:0;left:0;bottom:0;width:420px;border-right:3px solid var(--border);}
+.app.sidebar-hidden .sidebar:not(.collapsed){transform:translateX(0);opacity:1;pointer-events:auto;box-shadow:20px 0 60px rgba(0,0,0,.35);}
+.app.sidebar-hidden .content{padding-top:80px;}
+.statusPanel{border:3px solid var(--border);border-radius:16px;padding:14px 16px;background:linear-gradient(180deg,rgba(37,99,235,.06),rgba(0,0,0,0));font-weight:850;}
+.legend{display:flex;gap:14px;flex-wrap:wrap;margin-top:10px;font-weight:900;font-size:20px;color:var(--muted);}
+.legend span{display:inline-flex;align-items:center;gap:8px;background:rgba(2,6,23,.04);padding:8px 12px;border-radius:999px;border:2px solid rgba(2,6,23,.08);}
+.swatch{width:16px;height:16px;border-radius:50%;display:inline-block;border:2px solid rgba(0,0,0,.12);}
+.nodeLabel{font-weight:950;font-size:24px;pointer-events:none;}
+.edgeLabel{font-weight:900;font-size:20px;pointer-events:none;}
+.page-footer{margin-top:40px;padding:24px 20px;border-top:3px solid var(--border);text-align:center;}
+.footer-brand{font-weight:950;font-size:22px;color:var(--accent2);margin-bottom:4px;}
+.footer-by{font-weight:800;font-size:17px;color:var(--muted);margin-bottom:8px;}
+.tag{display:inline-block;background:linear-gradient(135deg,var(--accent2),var(--accent));color:white;border-radius:10px;padding:4px 12px;font-size:18px;font-weight:950;margin-right:10px;}
+.sidebar-footer{margin-top:20px;padding-top:16px;border-top:3px solid var(--border);text-align:center;}
+.sidebar-footer .sf-text{font-size:14px;font-weight:800;color:var(--muted);line-height:1.4;}
+.callout{border-radius:14px;border:3px solid rgba(37,99,235,.25);background:rgba(37,99,235,.05);padding:14px 18px;margin:12px 0;font-size:22px;}
+.callout.good{border-color:rgba(15,118,110,.30);background:rgba(15,118,110,.06);}
+.callout.warn{border-color:rgba(180,83,9,.30);background:rgba(180,83,9,.06);color:var(--warn);font-weight:800;}
+.callout.bad{border-color:rgba(185,28,28,.30);background:rgba(185,28,28,.06);}
+.contactSection{background:linear-gradient(135deg,rgba(37,99,235,.10),rgba(37,99,235,.03));border:3px solid var(--border);border-radius:var(--radius);padding:24px 28px;margin:30px 0;text-align:center;}
+.contactSection h2{margin:0 0 14px;font-size:34px;}
+.contactSection .contactInfo{font-size:22px;font-weight:800;line-height:1.8;color:var(--text);}
+.contactSection .contactInfo a{color:var(--accent2);font-weight:950;}
+
+.math{font-family:"Latin Modern Math","STIX Two Math","Cambria Math",Georgia,serif;}
+.math i,.mathblock i{font-family:inherit;font-style:italic;}
+.mathblock{font-family:"Latin Modern Math","STIX Two Math","Cambria Math",Georgia,serif;
+  text-align:center;font-size:24px;line-height:1.8;margin:14px 0;padding:8px 10px;color:var(--text);overflow-x:auto;}
+.mathrm{font-style:normal;}
+.frac{display:inline-flex;flex-direction:column;vertical-align:-0.55em;text-align:center;margin:0 .18em;}
+.frac .fnum{display:block;padding:0 .35em;border-bottom:1.6px solid currentColor;line-height:1.3;}
+.frac .fden{display:block;padding:0 .35em;line-height:1.3;}
+.sqrt{display:inline-flex;align-items:flex-start;}
+.sqrt .sqsign{font-size:1.05em;}
+.sqrt .sqbody{border-top:1.6px solid currentColor;padding:0 .18em;margin-top:.12em;}
+.mboxed{display:inline-block;border:2px solid var(--accent2);border-radius:8px;padding:2px 10px;margin:0 .15em;}
+.moverline{border-top:1.5px solid currentColor;}
+.binom{display:inline-flex;align-items:center;}
+.binom .binp{font-size:1.9em;line-height:0.9;}
+.binom .binstack{display:inline-flex;flex-direction:column;text-align:center;padding:0 .15em;}
+.cases{display:inline-flex;align-items:center;vertical-align:middle;}
+.cases .casesbrace{font-size:2.2em;line-height:0.9;margin-right:.15em;}
+.cases .casesrows{display:inline-flex;flex-direction:column;gap:2px;}
+.cases .casesrow{display:flex;gap:1.2em;text-align:left;}
+.mnot{position:relative;display:inline-block;}
+.mnot::after{content:"\2215";position:absolute;left:0;right:0;text-align:center;}
+.math sub,.math sup,.mathblock sub,.mathblock sup{font-size:0.72em;line-height:0;}
+.noteblock{background:var(--panel2);color:var(--text);border:2px dashed var(--border);font-weight:600;}
+.codecard{margin:12px 0;}
+.codecard .codelang{display:inline-block;font-weight:900;font-size:15px;letter-spacing:.05em;color:var(--muted);
+  background:var(--chip);border:2px solid rgba(37,99,235,.18);border-bottom:none;border-radius:10px 10px 0 0;
+  padding:5px 14px;margin:0;text-transform:uppercase;}
+.codecard pre{margin-top:0;border-top-left-radius:0;}
+.card ul,.card ol{font-size:21px;line-height:1.7;margin:10px 0 10px 1.2em;}
+.card li{margin:4px 0;}
+</style>
+</head>
+<body>
+<button aria-label="Toggle sidebar" aria-controls="sidebar" aria-expanded="false" class="sidebar-toggle" id="sidebarToggle" title="Toggle Menu">
+<div class="burger-icon"><span></span><span></span><span></span></div>
+</button>
+<div class="sidebar-overlay" id="sidebarOverlay"></div>
+<div class="app" id="app">
+<aside class="sidebar" id="sidebar">
+<div class="brand">
+<div class="logoBox">&#8721;</div>
+<div class="brandTitle">
+<div class="t1">Coach Academy</div>
+<div class="t2">Combinatorics A &middot; Common</div>
+<div class="by-line">Prepared by The Coach (Dr. Wahab) &amp; Ashraf</div>
+</div>
+</div>
+<nav class="nav" id="nav">
+<div class="groupTitle">Contents</div>
+<a class="navlink" href="#overview">Overview</a>
+<a class="navlink" href="#common-c-helper-used-by-this-file">Common C++ helper used by this file</a>
+<a class="navlink" href="#1-catalan-numbers">1. Catalan Numbers</a>
+<a class="navlink" href="#2-derangements">2. Derangements</a>
+<a class="navlink" href="#3-stirling-numbers-of-the-second-kind">3. Stirling Numbers of the Second Kind</a>
+<a class="navlink" href="#4-stirling-numbers-of-the-first-kind">4. Stirling Numbers of the First Kind</a>
+<a class="navlink" href="#5-bell-numbers">5. Bell Numbers</a>
+<a class="navlink" href="#6-fibonacci-and-fast-computation">6. Fibonacci and Fast Computation</a>
+<a class="navlink" href="#7-matrix-exponentiation-and-recurrences">7. Matrix Exponentiation and Recurrences</a>
+<a class="navlink" href="#8-basic-probability-in-cp">8. Basic Probability in CP</a>
+<a class="navlink" href="#9-product-trick">9. Product Trick</a>
+<a class="navlink" href="#10-oj-practice-pack">10. OJ practice pack</a>
+<a class="navlink" href="#11-final-summary">11. Final summary</a>
+<a class="navlink" href="#contact">Contact<small>Get in touch</small></a>
+</nav>
+<div class="sidebar-footer">
+<div class="sf-text">Coach Academy<br/>Prepared by The Coach (Dr. Wahab) &amp; Ashraf<br/>&copy; 2025 All rights reserved.</div>
+</div>
+</aside>
+<main class="content" id="content">
+<div class="topbar">
+<div>
+<h1>A — Important and Common Combinatorics Tutorial</h1>
+<div class="subtitle">The everyday toolbox: Catalan numbers, derangements, Stirling (1st/2nd kind), Bell numbers, Fibonacci/matrix exponentiation, basic probability, and the product trick.</div>
+</div>
+<div class="btnRow">
+<div class="pill">Theme <div aria-checked="false" class="switch" id="themeSwitch" role="switch" tabindex="0"></div></div>
+</div>
+</div>
+<section class="card" id="overview"><h2>Overview</h2><div class="callout">Teaching contract for these notes: the reader is assumed to know <b>zero combinatorics</b>.  
+Every formula is followed by a derivation or proof idea, and every algorithm is followed by what the variables mean, why the transitions are valid, and where it is used in contests.</div><p>All C++ code is written as reusable competitive-programming code. Unless stated otherwise, arrays are 0-based and all modular code assumes a positive modulus.</p></section>
+<section class="card" id="common-c-helper-used-by-this-file"><h2>Common C++ helper used by this file</h2><p>Several examples need modular exponentiation and binomial coefficients. The following helper is included here so the snippets are easy to combine into one AC-ready solution.</p><div class="codecard"><div class="codelang">C++</div><pre><code>#include &lt;bits/stdc++.h&gt;
+using namespace std;
+using int64 = long long;
+using i128 = __int128_t;
+
+const long long MOD = 1000000007LL;
+
+long long mod_pow(long long a, long long e) {
+    long long r = 1 % MOD;
+    a %= MOD;
+    while (e &gt; 0) {
+        if (e &amp; 1) r = (i128)r * a % MOD;
+        a = (i128)a * a % MOD;
+        e &gt;&gt;= 1;
+    }
+    return r;
+}
+
+struct CombPrimeMod {
+    int n;
+    vector&lt;long long&gt; fact, invfact;
+
+    CombPrimeMod(int max_n = 0) { init(max_n); }
+
+    void init(int max_n) {
+        n = max_n;
+        fact.assign(n + 1, 1);
+        invfact.assign(n + 1, 1);
+        for (int i = 1; i &lt;= n; i++) fact[i] = fact[i - 1] * i % MOD;
+        invfact[n] = mod_pow(fact[n], MOD - 2);
+        for (int i = n; i &gt;= 1; i--) invfact[i - 1] = invfact[i] * i % MOD;
+    }
+};
+
+long long nCr(int n, int r, const CombPrimeMod&amp; C) {
+    if (r &lt; 0 || r &gt; n) return 0;
+    return C.fact[n] * C.invfact[r] % MOD * C.invfact[n - r] % MOD;
+}</code></pre></div><p>This category contains topics that appear often after students already know factorials, binomial coefficients, and basic modular arithmetic. The goal is not to memorize names like “Catalan” or “Stirling”, but to recognize the story shape behind each number.</p></section>
+<section class="card" id="1-catalan-numbers"><h2>1. Catalan Numbers</h2><h3>1.1 Problem definition</h3><p>Catalan numbers count many structures that are recursively balanced:</p><ul><li>correct bracket sequences</li><li>binary tree shapes</li><li>ways to triangulate polygons</li><li>monotone lattice paths that never cross a diagonal</li></ul><p>The <code>n</code>-th Catalan number is:</p><pre class="noteblock">Cat(n) = C(2n, n) / (n + 1)</pre><h3>1.2 Numeric example: bracket sequences</h3><p>For <code>n = 3</code>, we want valid bracket sequences with 3 opening and 3 closing brackets.</p><p>Valid:</p><pre class="noteblock">((()))
+(()())
+(())()
+()(())
+()()()</pre><p>There are 5, so:</p><pre class="noteblock">Cat(3) = 5</pre><h3>1.3 First derivation using bad paths</h3><p>Think of <code>(</code> as an up step and <code>)</code> as a down step.</p><p>A sequence is valid if at every prefix:</p><pre class="noteblock">number of '(' &gt;= number of ')'</pre><p>Total sequences with <code>n</code> opens and <code>n</code> closes:</p><pre class="noteblock">C(2n, n)</pre><p>because we choose which <code>n</code> of the <code>2n</code> positions contain <code>(</code>.</p><p>Now count invalid sequences. An invalid sequence is one where at some first moment, closes become more than opens. At that first bad moment, reflect the prefix: change <code>(</code> to <code>)</code> and <code>)</code> to <code>(</code>.</p><p>This maps invalid sequences with <code>n</code> opens and <code>n</code> closes to sequences with:</p><pre class="noteblock">n-1 opens and n+1 closes</pre><p>Number of those is:</p><pre class="noteblock">C(2n, n-1)</pre><p>Therefore:</p><pre class="noteblock">valid = all - invalid
+      = C(2n,n) - C(2n,n-1)</pre><p>Now simplify:</p><pre class="noteblock">C(2n,n-1) = C(2n,n) * n/(n+1)</pre><p>So:</p><pre class="noteblock">Cat(n) = C(2n,n) * (1 - n/(n+1))
+       = C(2n,n) / (n+1)</pre><h3>1.4 DP derivation</h3><p>A non-empty valid bracket sequence can be decomposed as:</p><pre class="noteblock">( A ) B</pre><p>where both <code>A</code> and <code>B</code> are valid bracket sequences.</p><p>If <code>A</code> contains <code>i</code> pairs, then <code>B</code> contains <code>n-1-i</code> pairs.</p><p>So:</p><pre class="noteblock">Cat(n) = sum Cat(i) * Cat(n-1-i), for i=0..n-1</pre><p>Base:</p><pre class="noteblock">Cat(0)=1</pre><p>The empty sequence counts as one way because it is the neutral building block.</p><h3>1.5 C++ implementation: Catalan by DP</h3><div class="codecard"><div class="codelang">C++</div><pre><code>#include &lt;bits/stdc++.h&gt;
+using namespace std;
+const long long MOD = 1000000007LL;
+
+vector&lt;long long&gt; catalan_dp(int N) {
+    vector&lt;long long&gt; cat(N + 1, 0);
+    cat[0] = 1;
+    for (int n = 1; n &lt;= N; n++) {
+        for (int i = 0; i &lt; n; i++) {
+            cat[n] = (cat[n] + cat[i] * cat[n - 1 - i]) % MOD;
+        }
+    }
+    return cat;
+}</code></pre></div><h3>1.6 C++ implementation: Catalan by formula modulo prime</h3><div class="codecard"><div class="codelang">C++</div><pre><code>long long catalan_formula(int n, const CombPrimeMod&amp; C) {
+    long long ways = nCr(2 * n, n, C);
+    long long inv = mod_pow(n + 1, MOD - 2);
+    return ways * inv % MOD;
+}</code></pre></div><h3>1.7 When to use which</h3><div style="overflow-x:auto;margin:10px 0"><table><thead><tr><th>Method</th><th>Complexity</th><th>Use when</th></tr></thead><tbody><tr><td>DP recurrence</td><td><code>O(n^2)</code></td><td>Need all values or modulus not friendly</td></tr><tr><td>Formula</td><td><code>O(1)</code> after factorial precompute</td><td>Prime modulus and large <code>n</code></td></tr></tbody></table></div></section>
+<section class="card" id="2-derangements"><h2>2. Derangements</h2><h3>2.1 Problem definition</h3><p>A derangement is a permutation where no element stays in its original position.</p><p>Example for 3 people:</p><p>Original seats:</p><pre class="noteblock">1 2 3</pre><p>Valid derangements:</p><pre class="noteblock">2 3 1
+3 1 2</pre><p>So:</p><pre class="noteblock">D(3)=2</pre><h3>2.2 Formula</h3><pre class="noteblock">D(n) = (n-1) * (D(n-1) + D(n-2))</pre><p>with:</p><pre class="noteblock">D(0)=1, D(1)=0</pre><h3>2.3 Detailed derivation</h3><p>Look at person 1. They cannot go to seat 1, so choose seat <code>j</code> for them. There are <code>n-1</code> choices.</p><p>Now consider the person originally belonging to seat <code>j</code>.</p><p>Two cases:</p><h4>Case A: person <code>j</code> goes to seat 1</h4><p>Then persons 1 and <code>j</code> form a swap, and the remaining <code>n-2</code> people must be deranged.</p><p>Ways:</p><pre class="noteblock">D(n-2)</pre><h4>Case B: person <code>j</code> does not go to seat 1</h4><p>Then seat 1 is still a forbidden-like target inside a reduced derangement problem of size <code>n-1</code>.</p><p>Ways:</p><pre class="noteblock">D(n-1)</pre><p>For each of the <code>n-1</code> choices of <code>j</code>, we get:</p><pre class="noteblock">D(n-1) + D(n-2)</pre><p>So:</p><pre class="noteblock">D(n) = (n-1)(D(n-1)+D(n-2))</pre><h3>2.4 C++ implementation</h3><div class="codecard"><div class="codelang">C++</div><pre><code>vector&lt;long long&gt; derangements(int N) {
+    vector&lt;long long&gt; D(N + 1, 0);
+    D[0] = 1;
+    if (N &gt;= 1) D[1] = 0;
+    for (int n = 2; n &lt;= N; n++) {
+        D[n] = (n - 1LL) * (D[n - 1] + D[n - 2]) % MOD;
+    }
+    return D;
+}</code></pre></div><h3>2.5 PIE derivation</h3><p>Total permutations: <code>n!</code>. Let <code>A_i</code> be the event “person i stays fixed”. A derangement has none of these events.</p><p>Using inclusion–exclusion:</p><pre class="noteblock">D(n) = n! - C(n,1)(n-1)! + C(n,2)(n-2)! - ...</pre><p>Because choosing <code>k</code> fixed people leaves <code>(n-k)!</code> ways to permute the rest.</p><p>Simplify:</p><pre class="noteblock">D(n)= n! * sum_{k=0..n} (-1)^k / k!</pre><p>This formula is not magic; it is exactly PIE on fixed points.</p></section>
+<section class="card" id="3-stirling-numbers-of-the-second-kind"><h2>3. Stirling Numbers of the Second Kind</h2><h3>3.1 Problem definition</h3><p><code>S(n,k)</code> counts ways to split <code>n</code> labeled objects into <code>k</code> non-empty unlabeled groups.</p><p>Example: split <code>{1,2,3}</code> into 2 groups.</p><pre class="noteblock">{1}{2,3}
+{2}{1,3}
+{3}{1,2}</pre><p>So:</p><pre class="noteblock">S(3,2)=3</pre><h3>3.2 Recurrence formula</h3><pre class="noteblock">S(n,k) = S(n-1,k-1) + k*S(n-1,k)</pre><h3>3.3 Detailed derivation</h3><p>Focus on object <code>n</code>.</p><p>Case 1: object <code>n</code> forms a group alone. Then the first <code>n-1</code> objects must form <code>k-1</code> groups. Ways:</p><pre class="noteblock">S(n-1,k-1)</pre><p>Case 2: object <code>n</code> joins an existing group. First split the first <code>n-1</code> objects into <code>k</code> groups:</p><pre class="noteblock">S(n-1,k)</pre><p>Then choose which of the <code>k</code> groups receives object <code>n</code>:</p><pre class="noteblock">k choices</pre><p>Ways:</p><pre class="noteblock">k*S(n-1,k)</pre><p>The cases are disjoint and complete, so add them.</p><h3>3.4 C++ implementation</h3><div class="codecard"><div class="codelang">C++</div><pre><code>vector&lt;vector&lt;long long&gt;&gt; stirling_second(int N) {
+    vector&lt;vector&lt;long long&gt;&gt; S(N + 1, vector&lt;long long&gt;(N + 1, 0));
+    S[0][0] = 1;
+    for (int n = 1; n &lt;= N; n++) {
+        for (int k = 1; k &lt;= n; k++) {
+            S[n][k] = (S[n - 1][k - 1] + k * S[n - 1][k]) % MOD;
+        }
+    }
+    return S;
+}</code></pre></div><h3>3.5 Invariant</h3><p>After computing row <code>n</code>, <code>S[n][k]</code> stores exactly the number of partitions of <code>n</code> labeled elements into <code>k</code> non-empty unlabeled groups.</p></section>
+<section class="card" id="4-stirling-numbers-of-the-first-kind"><h2>4. Stirling Numbers of the First Kind</h2><h3>4.1 Problem definition</h3><p>Unsigned Stirling number of the first kind <code>c(n,k)</code> counts permutations of <code>n</code> objects with exactly <code>k</code> cycles.</p><p>Example permutations of <code>{1,2,3}</code> with 2 cycles:</p><pre class="noteblock">(1)(2 3)
+(2)(1 3)
+(3)(1 2)</pre><p>So:</p><pre class="noteblock">c(3,2)=3</pre><h3>4.2 Recurrence formula</h3><pre class="noteblock">c(n,k) = c(n-1,k-1) + (n-1)*c(n-1,k)</pre><h3>4.3 Detailed derivation</h3><p>Insert element <code>n</code> into a permutation of <code>1..n-1</code>.</p><p>Case 1: <code>n</code> forms a cycle alone. Then the previous <code>n-1</code> elements must have <code>k-1</code> cycles. Ways:</p><pre class="noteblock">c(n-1,k-1)</pre><p>Case 2: <code>n</code> is inserted into an existing cycle. A permutation of <code>n-1</code> elements with <code>k</code> cycles has exactly <code>n-1</code> positions after existing elements where <code>n</code> can be inserted. Ways:</p><pre class="noteblock">(n-1)*c(n-1,k)</pre><p>Add both cases.</p><h3>4.4 C++ implementation</h3><div class="codecard"><div class="codelang">C++</div><pre><code>vector&lt;vector&lt;long long&gt;&gt; stirling_first_unsigned(int N) {
+    vector&lt;vector&lt;long long&gt;&gt; c(N + 1, vector&lt;long long&gt;(N + 1, 0));
+    c[0][0] = 1;
+    for (int n = 1; n &lt;= N; n++) {
+        for (int k = 1; k &lt;= n; k++) {
+            c[n][k] = (c[n - 1][k - 1] + (n - 1LL) * c[n - 1][k]) % MOD;
+        }
+    }
+    return c;
+}</code></pre></div></section>
+<section class="card" id="5-bell-numbers"><h2>5. Bell Numbers</h2><h3>5.1 Problem definition</h3><p>Bell number <code>B(n)</code> counts all ways to partition <code>n</code> labeled objects into any number of non-empty groups.</p><p>Since <code>S(n,k)</code> counts partitions into exactly <code>k</code> groups:</p><pre class="noteblock">B(n) = S(n,0) + S(n,1) + ... + S(n,n)</pre><h3>5.2 Detailed derivation</h3><p>Every partition of <code>n</code> objects has exactly one number of groups.</p><p>It may have:</p><pre class="noteblock">1 group, or 2 groups, or 3 groups, ..., or n groups</pre><p>These categories are disjoint. By the sum rule, total partitions equal the sum over all possible group counts.</p><h3>5.3 Numeric example</h3><p>For <code>{1,2,3}</code>:</p><pre class="noteblock">{1,2,3}
+{1}{2,3}
+{2}{1,3}
+{3}{1,2}
+{1}{2}{3}</pre><p>So:</p><pre class="noteblock">B(3)=5</pre><h3>5.4 C++ implementation</h3><div class="codecard"><div class="codelang">C++</div><pre><code>vector&lt;long long&gt; bell_numbers(int N) {
+    auto S = stirling_second(N);
+    vector&lt;long long&gt; B(N + 1, 0);
+    for (int n = 0; n &lt;= N; n++) {
+        for (int k = 0; k &lt;= n; k++) {
+            B[n] = (B[n] + S[n][k]) % MOD;
+        }
+    }
+    return B;
+}</code></pre></div></section>
+<section class="card" id="6-fibonacci-and-fast-computation"><h2>6. Fibonacci and Fast Computation</h2><h3>6.1 Problem definition</h3><p>The Fibonacci sequence is:</p><pre class="noteblock">F(0)=0
+F(1)=1
+F(n)=F(n-1)+F(n-2)</pre><h3>6.2 Why it is combinatorics</h3><p><code>F(n)</code> counts ways to tile a board of length <code>n-1</code> using tiles of size 1 and 2.</p><p>Example: board length 4.</p><p>Tilings:</p><pre class="noteblock">1+1+1+1
+1+1+2
+1+2+1
+2+1+1
+2+2</pre><p>There are 5, which equals <code>F(5)</code>.</p><h3>6.3 Recurrence derivation</h3><p>For a board of length <code>m</code>:</p><ul><li>if the first tile has length 1, remaining length is <code>m-1</code></li><li>if the first tile has length 2, remaining length is <code>m-2</code></li></ul><p>So:</p><pre class="noteblock">ways(m) = ways(m-1) + ways(m-2)</pre><h3>6.4 Fast doubling formulas</h3><pre class="noteblock">F(2n)   = F(n) * (2F(n+1) - F(n))
+F(2n+1) = F(n)^2 + F(n+1)^2</pre><h3>6.5 Detailed derivation using matrix identity</h3><p>The Fibonacci transition is:</p><pre class="noteblock">[F(n+1)] = [1 1] [F(n)  ]
+[F(n)  ]   [1 0] [F(n-1)]</pre><p>Let:</p><pre class="noteblock">Q = [1 1]
+    [1 0]</pre><p>Then:</p><pre class="noteblock">Q^n = [F(n+1) F(n)  ]
+      [F(n)   F(n-1)]</pre><p>Squaring <code>Q^n</code> gives <code>Q^(2n)</code>. Comparing entries produces the fast doubling identities.</p><h3>6.6 C++ implementation</h3><div class="codecard"><div class="codelang">C++</div><pre><code>pair&lt;long long,long long&gt; fib_pair(long long n) {
+    if (n == 0) return {0, 1};
+    auto [a, b] = fib_pair(n / 2); // a=F(k), b=F(k+1)
+
+    long long two_b_minus_a = (2 * b % MOD - a + MOD) % MOD;
+    long long c = a * two_b_minus_a % MOD;              // F(2k)
+    long long d = (a * a % MOD + b * b % MOD) % MOD;    // F(2k+1)
+
+    if (n % 2 == 0) return {c, d};
+    return {d, (c + d) % MOD};
+}
+
+long long fibonacci(long long n) {
+    return fib_pair(n).first;
+}</code></pre></div><h3>6.7 Complexity</h3><p>Each recursive step halves <code>n</code>, so there are <code>O(log n)</code> levels. Each level does constant arithmetic.</p><p>Total:</p><pre class="noteblock">O(log n)</pre></section>
+<section class="card" id="7-matrix-exponentiation-and-recurrences"><h2>7. Matrix Exponentiation and Recurrences</h2><h3>7.1 Problem definition</h3><p>Use matrix exponentiation when a state changes linearly.</p><p>For Fibonacci:</p><pre class="noteblock">F(n) = F(n-1) + F(n-2)</pre><p>The next state depends on a fixed linear combination of previous values.</p><h3>7.2 Numeric example</h3><p>State:</p><pre class="noteblock">[F(i), F(i-1)]</pre><p>Next state:</p><pre class="noteblock">[F(i+1), F(i)] = [F(i)+F(i-1), F(i)]</pre><p>Matrix:</p><pre class="noteblock">[1 1]
+[1 0]</pre><h3>7.3 Why exponentiation works</h3><p>Applying the transition once moves one step. Applying it twice moves two steps. Applying it <code>n</code> times moves <code>n</code> steps.</p><p>So repeated transition means matrix power.</p><h3>7.4 C++ implementation</h3><div class="codecard"><div class="codelang">C++</div><pre><code>using Matrix = vector&lt;vector&lt;long long&gt;&gt;;
+
+Matrix multiply(Matrix A, Matrix B) {
+    int n = A.size(), m = B[0].size(), mid = B.size();
+    Matrix C(n, vector&lt;long long&gt;(m, 0));
+    for (int i = 0; i &lt; n; i++) {
+        for (int k = 0; k &lt; mid; k++) if (A[i][k]) {
+            for (int j = 0; j &lt; m; j++) {
+                C[i][j] = (C[i][j] + A[i][k] * B[k][j]) % MOD;
+            }
+        }
+    }
+    return C;
+}
+
+Matrix identity(int n) {
+    Matrix I(n, vector&lt;long long&gt;(n, 0));
+    for (int i = 0; i &lt; n; i++) I[i][i] = 1;
+    return I;
+}
+
+Matrix power(Matrix A, long long e) {
+    Matrix R = identity(A.size());
+    while (e &gt; 0) {
+        if (e &amp; 1) R = multiply(R, A);
+        A = multiply(A, A);
+        e &gt;&gt;= 1;
+    }
+    return R;
+}</code></pre></div><h3>7.5 Invariant</h3><p>At every step of binary exponentiation:</p><pre class="noteblock">R * A^e_remaining = original_A^original_e</pre><p>When <code>e_remaining</code> becomes 0, <code>R</code> must equal the full power.</p></section>
+<section class="card" id="8-basic-probability-in-cp"><h2>8. Basic Probability in CP</h2><h3>8.1 Problem definition</h3><p>Probability is:</p><pre class="noteblock">favorable outcomes / total outcomes</pre><p>But in CP, we often compute it with DP instead of direct formulas.</p><h3>8.2 Numeric example</h3><p>Flip two fair coins.</p><p>All outcomes:</p><pre class="noteblock">HH, HT, TH, TT</pre><p>At least one head:</p><pre class="noteblock">HH, HT, TH</pre><p>Probability:</p><pre class="noteblock">3/4</pre><h3>8.3 DP example: probability of more heads than tails</h3><p>Given probabilities <code>p[i]</code> for each coin producing heads, compute probability that heads &gt; tails.</p><p>State:</p><pre class="noteblock">dp[i][h] = probability after i coins with exactly h heads</pre><p>Transition:</p><pre class="noteblock">coin i is tail: dp[i+1][h]   += dp[i][h] * (1-p[i])
+coin i is head: dp[i+1][h+1] += dp[i][h] * p[i]</pre><h3>8.4 C++ implementation</h3><div class="codecard"><div class="codelang">C++</div><pre><code>#include &lt;bits/stdc++.h&gt;
+using namespace std;
+
+int main() {
+    int n;
+    cin &gt;&gt; n;
+    vector&lt;double&gt; p(n);
+    for (double&amp; x : p) cin &gt;&gt; x;
+
+    vector&lt;vector&lt;double&gt;&gt; dp(n + 1, vector&lt;double&gt;(n + 1, 0.0));
+    dp[0][0] = 1.0;
+
+    for (int i = 0; i &lt; n; i++) {
+        for (int h = 0; h &lt;= i; h++) {
+            dp[i + 1][h] += dp[i][h] * (1.0 - p[i]);
+            dp[i + 1][h + 1] += dp[i][h] * p[i];
+        }
+    }
+
+    double ans = 0.0;
+    for (int h = n / 2 + 1; h &lt;= n; h++) ans += dp[n][h];
+    cout &lt;&lt; fixed &lt;&lt; setprecision(10) &lt;&lt; ans &lt;&lt; '\n';
+}</code></pre></div></section>
+<section class="card" id="9-product-trick"><h2>9. Product Trick</h2><h3>9.1 What it means</h3><p>The product trick is not the same as the product rule.</p><p>Product rule counts independent choices. Product trick transforms many products so they can be computed faster.</p><p>Example: product of all array elements except <code>a[i]</code>.</p><p>Naive:</p><pre class="noteblock">for each i, multiply all j != i -&gt; O(n^2)</pre><p>Trick:</p><pre class="noteblock">prefix products and suffix products</pre><h3>9.2 Derivation</h3><p>Product except <code>i</code> equals:</p><pre class="noteblock">(a[0]*...*a[i-1]) * (a[i+1]*...*a[n-1])</pre><p>The left part can be precomputed as prefix product. The right part can be precomputed as suffix product.</p><h3>9.3 C++ implementation</h3><div class="codecard"><div class="codelang">C++</div><pre><code>vector&lt;long long&gt; product_except_self_mod(const vector&lt;long long&gt;&amp; a) {
+    int n = a.size();
+    vector&lt;long long&gt; pref(n + 1, 1), suff(n + 1, 1), ans(n);
+
+    for (int i = 0; i &lt; n; i++) pref[i + 1] = pref[i] * a[i] % MOD;
+    for (int i = n - 1; i &gt;= 0; i--) suff[i] = suff[i + 1] * a[i] % MOD;
+
+    for (int i = 0; i &lt; n; i++) {
+        ans[i] = pref[i] * suff[i + 1] % MOD;
+    }
+    return ans;
+}</code></pre></div></section>
+<section class="card" id="10-oj-practice-pack"><h2>10. OJ practice pack</h2><div style="overflow-x:auto;margin:10px 0"><table><thead><tr><th>Topic</th><th>Problems</th></tr></thead><tbody><tr><td>Catalan</td><td>CSES <code>Bracket Sequences I</code>, CSES <code>Bracket Sequences II</code>, UVA <code>10303 - How Many Trees?</code></td></tr><tr><td>Derangements</td><td>LightOJ <code>1023</code>-style permutation tasks, UVA <code>10218</code>-style derangement/counting sets, VJudge derangement tag searches</td></tr><tr><td>Stirling / Bell</td><td>Timus / HDU / LightOJ combinatorics DP sets, VJudge <code>Stirling Numbers</code> search</td></tr><tr><td>Fibonacci</td><td>CSES <code>Fibonacci Numbers</code>, SPOJ <code>FIBOSUM</code>, Codeforces recurrence problems</td></tr><tr><td>Matrix exponentiation</td><td>CSES <code>Throwing Dice</code>, SPOJ <code>SEQ</code>, LightOJ <code>1138</code>-family recurrence tasks</td></tr><tr><td>Probability DP</td><td>AtCoder DP <code>I - Coins</code>, Codeforces probability DP problems</td></tr><tr><td>Product trick</td><td>LeetCode/VJudge prefix-suffix product tasks, Codeforces array product transformations</td></tr></tbody></table></div></section>
+<section class="card" id="11-final-summary"><h2>11. Final summary</h2><p>The A category teaches common named counting structures.</p><ul><li>Catalan: balanced recursive structures.</li><li>Derangements: permutations with no fixed point.</li><li>Stirling second kind: split labeled objects into unlabeled groups.</li><li>Stirling first kind: permutations by number of cycles.</li><li>Bell: all set partitions.</li><li>Fibonacci and matrix exponentiation: linear recurrences.</li><li>Probability DP: count weighted outcomes instead of integer outcomes.</li><li>Product trick: transform repeated products into prefix/suffix computation.</li></ul></section>
+<section class="contactSection" id="contact">
+<h2>Contact Information</h2>
+<p style="margin:14px 0 10px;font-size:24px;font-weight:800;color:var(--muted)">Have questions or feedback? Reach us at:</p>
+<div class="contactInfo">
+&#128231; <a href="mailto:coach@coach-academy.net">coach@coach-academy.net</a> &mdash; Dr. Mohamed Mahmoud Abd El-Wahab (The Coach)<br/>
+&#128231; <a href="mailto:a.ashraf@coach-academy.net">a.ashraf@coach-academy.net</a> &mdash; Ashraf
+</div>
+<p style="margin-top:16px;font-size:21px;font-weight:750;color:var(--muted)">We are here to help you master combinatorics from first principles.</p>
+</section>
+<div class="page-footer">
+<div class="footer-brand">Coach Academy</div>
+<div class="footer-by">Prepared by The Coach (Dr. Wahab) &amp; Ashraf</div>
+<div style="font-size:15px;font-weight:700;color:var(--muted)">&copy; 2025 All rights reserved. All content is the property of Coach Academy.</div>
+</div>
+</main>
+</div><!-- end .app -->
+<div class="tooltip" id="tooltip"></div>
+<script>
+
+const $ = s => document.querySelector(s);
+const $$ = s => [...document.querySelectorAll(s)];
+const app = $('#app'), sidebar = $('#sidebar'), overlay = $('#sidebarOverlay');
+const toggle = $('#sidebarToggle');
+const themeSwitch = $('#themeSwitch');
+
+(function initTheme() {
+  const saved = localStorage.getItem('ca-theme');
+  let theme = 'light';
+  if (saved === 'dark' || saved === 'light') {
+    theme = saved;
+  } else if (window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches) {
+    theme = 'dark';
+  }
+  document.body.setAttribute('data-theme', theme);
+  themeSwitch.setAttribute('aria-checked', String(theme === 'dark'));
+})();
+
+function toggleTheme() {
+  const isDark = document.body.getAttribute('data-theme') === 'dark';
+  const next = isDark ? 'light' : 'dark';
+  document.body.setAttribute('data-theme', next);
+  themeSwitch.setAttribute('aria-checked', String(next === 'dark'));
+  localStorage.setItem('ca-theme', next);
+}
+themeSwitch.addEventListener('click', toggleTheme);
+themeSwitch.addEventListener('keydown', e => {
+  if (e.key === ' ' || e.key === 'Enter') { e.preventDefault(); toggleTheme(); }
+});
+
+function isNarrow() { return window.innerWidth <= 1400; }
+function syncSidebar(open) {
+  sidebar.classList.toggle('collapsed', !open);
+  toggle.classList.toggle('open', open);
+  toggle.setAttribute('aria-expanded', String(open));
+  if (isNarrow()) {
+    app.classList.add('sidebar-hidden');
+    overlay.classList.toggle('show', open);
+  } else {
+    app.classList.toggle('sidebar-hidden', !open);
+    overlay.classList.remove('show');
+  }
+}
+syncSidebar(!isNarrow());
+window.addEventListener('resize', () => { syncSidebar(!isNarrow()); });
+toggle.addEventListener('click', () => {
+  const opening = sidebar.classList.contains('collapsed');
+  syncSidebar(opening);
+});
+overlay.addEventListener('click', () => { syncSidebar(false); });
+document.addEventListener('keydown', e => {
+  if (e.key === 'Escape' && isNarrow() && !sidebar.classList.contains('collapsed')) {
+    syncSidebar(false);
+  }
+});
+
+const navLinks = $$('.navlink');
+const sections = $$('section[id]');
+const io = new IntersectionObserver(entries => {
+  entries.forEach(e => {
+    if (e.isIntersecting) {
+      navLinks.forEach(a => a.classList.remove('active'));
+      const a = document.querySelector(`.navlink[href="#${e.target.id}"]`);
+      if (a) a.classList.add('active');
+    }
+  });
+}, { rootMargin: '-30% 0px -60% 0px' });
+sections.forEach(s => io.observe(s));
+
+</script>
+</body>
+</html>

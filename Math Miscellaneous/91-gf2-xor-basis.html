@@ -1,0 +1,699 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1"/>
+<title>Coach Academy — Math 02 · GF(2) & XOR Basis</title>
+<style>
+  :root{
+    --bg:#f7f8fb; --panel:#ffffff; --panel2:#f1f4ff;
+    --text:#0b1220; --muted:#334155; --border:#d6d9e6;
+    --accent:#1e40af; --accent2:#2563eb;
+    --good:#0f766e; --warn:#b45309; --bad:#b91c1c;
+    --codebg:#0b1220; --codetext:#e5e7eb;
+    --shadow:0 12px 30px rgba(2,6,23,.12);
+    --chip:#e8edff; --link:#1d4ed8;
+    --focus:0 0 0 6px rgba(37,99,235,.22);
+    --fs-base:26px; --fs-sm:22px;
+    --fs-h1:54px; --fs-h2:38px; --fs-h3:30px;
+    --radius:18px;
+    --hl-node: rgba(37,99,235,.30);
+    --hl-edge: rgba(180,83,9,.30);
+    --hl-cell: rgba(15,118,110,.30);
+  }
+  [data-theme="dark"]{
+    --bg:#070a12; --panel:#0c1220; --panel2:#0b162f;
+    --text:#f1f5ff; --muted:#cbd5ff; --border:#24304c;
+    --accent:#7aa2ff; --accent2:#4f8cff;
+    --good:#34d399; --warn:#fbbf24; --bad:#fb7185;
+    --codebg:#050812; --codetext:#e5e7eb;
+    --shadow:0 18px 40px rgba(0,0,0,.5);
+    --chip:#0f2347; --link:#93c5fd;
+    --focus:0 0 0 6px rgba(99,102,241,.28);
+    --hl-node: rgba(79,140,255,.25);
+    --hl-edge: rgba(251,191,36,.25);
+    --hl-cell: rgba(52,211,153,.20);
+  }
+  *{box-sizing:border-box} html,body{height:100%}
+  body{margin:0;font-family:system-ui,-apple-system,Segoe UI,Roboto,Arial,sans-serif;font-size:var(--fs-base);line-height:1.35;background:var(--bg);color:var(--text);}
+  a{color:var(--link);text-decoration:none} a:hover{text-decoration:underline}
+  .app{display:grid;grid-template-columns:420px 1fr;height:100vh;}
+  .sidebar{background:linear-gradient(180deg,var(--panel2),var(--panel));border-right:3px solid var(--border);padding:22px 18px;overflow:auto;transition:transform .45s cubic-bezier(.4,0,.2,1), opacity .35s ease;z-index:150;}
+  .content{overflow:auto;padding:26px 30px 90px;}
+  .brand{display:flex;align-items:center;gap:14px;padding:10px 10px 18px;border-bottom:3px solid var(--border);position:sticky;top:0;background:linear-gradient(180deg,var(--panel2),var(--panel));z-index:5;}
+  .logoBox{width:72px;height:72px;border-radius:18px;background:#0B2D72;box-shadow:var(--shadow);border:2px solid rgba(255,255,255,.18);display:flex;align-items:center;justify-content:center;color:white;font-weight:900;font-size:28px;flex:0 0 auto;user-select:none;overflow:hidden;padding:0;}
+  .brandTitle{display:flex;flex-direction:column;gap:4px;min-width:0;}
+  .brandTitle .t1{font-weight:900;font-size:30px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+  .brandTitle .t2{font-size:var(--fs-sm);color:var(--muted);font-weight:700;}
+  .by-line{font-size:15px; font-weight:800; color:var(--muted);margin-top:2px; letter-spacing:.03em;}
+  .nav{padding:14px 6px 0;}
+  .nav .groupTitle{font-weight:900;color:var(--muted);margin:16px 8px 10px;text-transform:uppercase;letter-spacing:.06em;font-size:18px;}
+  .nav a{display:block;padding:12px 14px;border-radius:14px;border:2px solid transparent;font-weight:800;color:var(--text);margin:6px 6px;background:rgba(0,0,0,0);}
+  .nav a small{display:block;font-weight:700;color:var(--muted);font-size:18px;margin-top:2px;}
+  .nav a.active{border-color:rgba(37,99,235,.35);background:rgba(37,99,235,.10);box-shadow:0 8px 18px rgba(37,99,235,.12);}
+  .sub{margin-left:18px;border-left:3px dashed rgba(37,99,235,.35);padding-left:8px;}
+  .sub a{font-weight:800;font-size:22px;padding:10px 12px;}
+  .topbar{display:flex;align-items:center;justify-content:space-between;gap:18px;flex-wrap:wrap;margin-bottom:18px;}
+  h1{margin:4px 0 0;font-size:var(--fs-h1);letter-spacing:-.02em;line-height:1.05;}
+  .subtitle{color:var(--muted);font-weight:750;font-size:24px;margin-top:8px;max-width:1200px;}
+  .btnRow{display:flex;align-items:center;gap:12px;flex-wrap:wrap;}
+  .btn{border:3px solid var(--border);background:var(--panel);color:var(--text);padding:14px 18px;border-radius:16px;font-weight:900;cursor:pointer;font-size:22px;box-shadow:0 10px 22px rgba(2,6,23,.08);user-select:none;}
+  .pill{display:inline-flex;align-items:center;gap:10px;border:3px solid var(--border);background:var(--panel);padding:10px 14px;border-radius:999px;font-weight:900;font-size:20px;}
+  .switch{width:72px;height:40px;border-radius:999px;border:3px solid var(--border);background:var(--panel2);position:relative;cursor:pointer;flex:0 0 auto;outline:none;}
+  .switch:focus-visible{box-shadow:var(--focus);}
+  .switch::after{content:"";position:absolute;top:4px;left:4px;width:28px;height:28px;border-radius:50%;background:linear-gradient(180deg,var(--accent2),var(--accent));transition:all .2s ease;box-shadow:0 10px 22px rgba(37,99,235,.22);}
+  [data-theme="dark"] .switch::after{left:36px;}
+  .card{background:var(--panel);border:3px solid var(--border);border-radius:var(--radius);padding:18px 18px 16px;box-shadow:var(--shadow);margin:18px 0;}
+  .card h2{margin:0 0 10px;font-size:var(--fs-h2);letter-spacing:-.02em;}
+  .card h3{margin:18px 0 10px;font-size:var(--fs-h3);letter-spacing:-.01em;}
+  .grid2{display:grid;grid-template-columns:1fr 1fr;gap:18px;}
+  .grid3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:18px;}
+  @media(max-width:1400px){.app{grid-template-columns:1fr}.grid2,.grid3{grid-template-columns:1fr}}
+  .note{color:var(--muted);font-weight:750;font-size:22px;}
+  .chips{display:flex;flex-wrap:wrap;gap:10px;margin:10px 0 0;}
+  .chip{background:var(--chip);border:2px solid rgba(37,99,235,.18);padding:8px 12px;border-radius:999px;font-weight:900;font-size:18px;}
+  .chip.good{background:rgba(15,118,110,.12);border-color:rgba(15,118,110,.30);color:var(--good);}
+  .chip.warn{background:rgba(180,83,9,.12);border-color:rgba(180,83,9,.30);color:var(--warn);}
+  .chip.bad{background:rgba(185,28,28,.12);border-color:rgba(185,28,28,.30);color:var(--bad);}
+  details{border-radius:var(--radius);border:3px solid var(--border);background:var(--panel);box-shadow:var(--shadow);margin:18px 0;overflow:hidden;}
+  summary{list-style:none;cursor:pointer;padding:16px 18px;font-weight:950;font-size:28px;display:flex;align-items:center;justify-content:space-between;gap:16px;background:linear-gradient(180deg,rgba(37,99,235,.10),rgba(37,99,235,.02));}
+  summary::-webkit-details-marker{display:none}
+  summary .rightHint{font-size:20px;color:var(--muted);font-weight:850;}
+  .detailsBody{padding:16px 18px 18px;}
+  pre{margin:12px 0 0;background:var(--codebg);color:var(--codetext);border-radius:18px;padding:16px;overflow:auto;border:2px solid rgba(255,255,255,.10);font-size:19px;line-height:1.5;}
+  code{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace}
+  .inlineCode{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;background:var(--panel2);border:2px solid var(--border);border-radius:8px;padding:2px 8px;font-size:22px;font-weight:900;}
+  .diagramWrap{border-radius:18px;border:3px solid var(--border);background:linear-gradient(180deg,rgba(37,99,235,.06),rgba(0,0,0,0));padding:14px;}
+  .diagramHeader{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-bottom:10px;}
+  .diagramTitle{font-weight:950;font-size:24px;}
+  svg.graphsvg{width:100%;height:440px;border-radius:16px;background:rgba(0,0,0,0);color:var(--accent2);}
+  table{width:100%;border-collapse:separate;border-spacing:0;overflow:hidden;border-radius:18px;border:3px solid var(--border);margin-top:10px;font-weight:850;font-size:20px;}
+  th,td{padding:11px 12px;border-bottom:2px solid var(--border);vertical-align:top;}
+  th{background:rgba(37,99,235,.10);font-weight:950;}
+  tr:last-child td{border-bottom:none}
+  section{scroll-margin-top:16px}
+  .sidebar-toggle{position:fixed; top:18px; left:18px; z-index:200; width:48px; height:48px; border-radius:12px; border:2.5px solid var(--border); background:var(--panel); color:var(--text); display:flex; align-items:center; justify-content:center; cursor:pointer; box-shadow:0 4px 16px rgba(0,0,0,.12); transition:all .35s cubic-bezier(.4,0,.2,1); user-select:none; padding:0;}
+  .sidebar-toggle:hover{background:linear-gradient(135deg,var(--accent2),var(--accent));color:white;border-color:rgba(255,255,255,.2);box-shadow:0 6px 24px rgba(37,99,235,.3);transform:scale(1.06);}
+  .burger-icon{width:22px; height:16px; position:relative;display:flex; flex-direction:column; justify-content:space-between;}
+  .burger-icon span{display:block; height:2.5px; width:100%; background:currentColor; border-radius:2px; transition:all .35s cubic-bezier(.4,0,.2,1); transform-origin:center;}
+  .sidebar-toggle.open .burger-icon span:nth-child(1){transform:translateY(6.75px) rotate(45deg);}
+  .sidebar-toggle.open .burger-icon span:nth-child(2){opacity:0; transform:scaleX(0);}
+  .sidebar-toggle.open .burger-icon span:nth-child(3){transform:translateY(-6.75px) rotate(-45deg);}
+  .sidebar.collapsed{transform:translateX(-100%);opacity:0;pointer-events:none;}
+  .sidebar-overlay{position:fixed; inset:0; z-index:140;background:rgba(0,0,0,.35);backdrop-filter:blur(3px);opacity:0; pointer-events:none;transition:opacity .35s ease;}
+  .sidebar-overlay.show{opacity:1; pointer-events:auto;}
+  .app.sidebar-hidden{grid-template-columns:1fr !important;}
+  .app.sidebar-hidden .sidebar{position:fixed; top:0; left:0; bottom:0; width:420px;border-right:3px solid var(--border);}
+  .app.sidebar-hidden .sidebar:not(.collapsed){transform:translateX(0); opacity:1; pointer-events:auto;box-shadow:20px 0 60px rgba(0,0,0,.35);}
+  .app.sidebar-hidden .content{padding-top:80px;}
+  .sidebar-footer{margin-top:20px;padding-top:16px;border-top:3px solid var(--border);text-align:center;}
+  .sidebar-footer .sf-text{font-size:14px;font-weight:800;color:var(--muted);line-height:1.4;}
+  .statusPanel{border:3px solid var(--border);border-radius:16px;padding:14px 16px;background:linear-gradient(180deg,rgba(37,99,235,.06),rgba(0,0,0,0));font-weight:850;}
+  .callout{border-left:6px solid var(--accent2);background:rgba(37,99,235,.06);padding:12px 16px;border-radius:0 12px 12px 0;margin:14px 0;font-weight:800;}
+  .callout.good{border-left-color:var(--good);background:rgba(15,118,110,.07);}
+  .callout.warn{border-left-color:var(--warn);background:rgba(180,83,9,.07);}
+  .callout.bad{border-left-color:var(--bad);background:rgba(185,28,28,.07);}
+  .twoCol{display:grid;grid-template-columns:1.1fr 1fr;gap:18px;}
+  @media(max-width:1400px){.twoCol{grid-template-columns:1fr;}}
+  ul.checklist{list-style:none;padding:0;margin:0;}
+  ul.checklist li{padding:10px 12px;border-radius:12px;margin:6px 0;background:var(--panel2);border:2px solid var(--border);font-weight:800;}
+  ul.checklist li::before{content:"✓ ";color:var(--good);font-weight:950;margin-right:4px;}
+  .lineExp{display:grid;grid-template-columns:60px 1.4fr 2fr;gap:0;border:3px solid var(--border);border-radius:16px;overflow:hidden;margin-top:12px;font-size:18px;}
+  .lineExp > div{padding:10px 12px;border-bottom:2px solid var(--border);}
+  .lineExp .lh{background:rgba(37,99,235,.10);font-weight:950;}
+  .lineExp .lineNo{background:var(--codebg);color:var(--codetext);font-family:ui-monospace,monospace;font-weight:900;text-align:center;}
+  .lineExp .lineCode{background:var(--panel2);font-family:ui-monospace,monospace;font-weight:850;}
+  .lineExp .lineExpl{background:var(--panel);font-weight:750;}
+  .lineExp > div:last-child, .lineExp > div:nth-last-child(2), .lineExp > div:nth-last-child(3){border-bottom:none;}
+  .miniBtn{border:3px solid var(--border);background:var(--panel);color:var(--text);padding:8px 14px;border-radius:12px;font-weight:950;cursor:pointer;font-size:18px;user-select:none;}
+  .miniBtn.active{background:linear-gradient(180deg,var(--accent2),var(--accent));color:white;border-color:rgba(255,255,255,.18);}
+  .contactBlock{margin-top:24px;padding:22px 20px;border-top:3px solid var(--border);text-align:center;}
+  .contactBlock .cb-brand{font-weight:950;font-size:24px;color:var(--accent2);margin-bottom:6px;}
+  .contactBlock .cb-by{font-weight:850;font-size:19px;color:var(--muted);margin-bottom:10px;}
+  .contactBlock .cb-mail{font-size:18px;font-weight:850;margin:4px 0;}
+  .contactBlock .cb-note{font-size:16px;font-weight:750;color:var(--muted);margin-top:8px;}
+</style>
+<style>
+.mathfig{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;white-space:pre;overflow-x:auto;
+  background:var(--panel2);border:2px solid var(--border);border-left:6px solid var(--accent2);
+  border-radius:0 12px 12px 0;padding:12px 16px;margin:14px 0;font-size:18px;line-height:1.5;color:var(--text);}
+.figcap{font-size:15px;font-weight:800;color:var(--muted);margin:-6px 0 14px 2px;}
+.ix{border:3px solid var(--border);border-radius:16px;background:linear-gradient(180deg,rgba(37,99,235,.06),rgba(0,0,0,0));padding:16px;margin:16px 0;}
+.ix h4{margin:0 0 10px;font-size:22px;font-weight:950;color:var(--accent);}
+.ix .row{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin:8px 0;}
+.ix button{font:inherit;font-weight:800;cursor:pointer;border:2px solid var(--border);border-radius:10px;
+  background:var(--panel);color:var(--text);padding:8px 14px;transition:all .15s;}
+.ix button:hover{background:linear-gradient(135deg,var(--accent2),var(--accent));color:#fff;border-color:transparent;}
+.ix input[type=number],.ix input[type=text]{font:inherit;width:88px;padding:6px 8px;border:2px solid var(--border);
+  border-radius:8px;background:var(--panel);color:var(--text);}
+.ix .out{font-family:ui-monospace,Consolas,monospace;font-size:18px;font-weight:800;background:var(--panel2);
+  border:2px solid var(--border);border-radius:10px;padding:10px 14px;margin-top:8px;white-space:pre-wrap;}
+.ix .hint{font-size:15px;color:var(--muted);font-weight:700;}
+</style>
+</head>
+<body data-theme="light">
+
+<svg width="0" height="0" style="position:absolute;left:-9999px;top:-9999px;overflow:hidden" aria-hidden="true" focusable="false">
+  <defs><marker id="arrow1" markerWidth="14" markerHeight="14" refX="10" refY="5" orient="auto" markerUnits="strokeWidth">
+    <path d="M0,0 L10,5 L0,10 z" fill="currentColor"></path></marker></defs>
+</svg>
+
+<button aria-label="Toggle sidebar" aria-controls="sidebar" aria-expanded="true" class="sidebar-toggle" id="sidebarToggle" title="Toggle Menu">
+  <div class="burger-icon"><span></span><span></span><span></span></div>
+</button>
+<div class="sidebar-overlay" id="sidebarOverlay"></div>
+<div class="app" id="app">
+<aside class="sidebar" id="sidebar">
+  <div class="brand">
+    <div class="logoBox">⊕</div>
+    <div class="brandTitle">
+      <div class="t1">Coach Academy</div>
+      <div class="t2">Math 02 · GF(2) &amp; XOR Basis</div>
+      <div class="by-line">Prepared by The Coach (Dr. Wahab) &amp; Ashraf</div>
+    </div>
+  </div>
+<nav class="nav">
+<div class="groupTitle">Foundations</div>
+<a href="#overview" id="nav-overview">Overview</a>
+<a href="#problem-definition" id="nav-problem-definition">Problem definition</a>
+<a href="#intuition-from-zero" id="nav-intuition-from-zero">Intuition from zero</a>
+<a href="#visual-mental-model" id="nav-visual-mental-model">Visual mental model</a>
+<a href="#abstraction" id="nav-abstraction">Abstraction</a>
+<a href="#key-observations" id="nav-key-observations">Key observations</a>
+<div class="groupTitle">Method &amp; Proof</div>
+<a href="#invariants" id="nav-invariants">Invariants</a>
+<a href="#master-template-xor-basis" id="nav-master-template-xor-basis">Master template — XOR basis</a>
+<a href="#full-width-64-bit-basis-and-a-safe-distinct-co" id="nav-full-width-64-bit-basis-and-a-safe-distinct-co">Full-width 64-bit basis and a safe distinct-count</a>
+<a href="#gf-2-gaussian-elimination-template" id="nav-gf-2-gaussian-elimination-template">GF(2) Gaussian elimination template</a>
+<a href="#proof-of-xor-basis-correctness" id="nav-proof-of-xor-basis-correctness">Proof of XOR basis correctness</a>
+<a href="#complexity" id="nav-complexity">Complexity</a>
+<div class="groupTitle">Implementation</div>
+<a href="#variants" id="nav-variants">Variants</a>
+<a href="#when-not-to-use-xor-basis" id="nav-when-not-to-use-xor-basis">When NOT to use XOR basis</a>
+<a href="#edge-case-audit" id="nav-edge-case-audit">Edge-case audit</a>
+<a href="#recognition-rules" id="nav-recognition-rules">Recognition rules</a>
+<a href="#worked-problem-spoj-xmax-style" id="nav-worked-problem-spoj-xmax-style">Worked problem — SPOJ XMAX style</a>
+<a href="#worked-problem-xor-equations" id="nav-worked-problem-xor-equations">Worked problem — XOR equations</a>
+<div class="groupTitle">Practice &amp; Reference</div>
+<a href="#additional-practice" id="nav-additional-practice">Additional practice</a>
+<a href="#final-summary" id="nav-final-summary">Final summary</a>
+<a href="#derivation-checklist-why-the-xor-basis-formula" id="nav-derivation-checklist-why-the-xor-basis-formula">Derivation checklist — why the XOR basis formulas come from linear algebra</a>
+<a href="#decision-recognition-guide" id="nav-decision-recognition-guide">Decision &amp; Recognition Guide</a>
+<a href="#final-summary-2" id="nav-final-summary-2">Final Summary</a>
+<a href="#contact" id="nav-contact">Footer / Contact</a>
+</nav>
+  <div class="sidebar-footer">
+    <div style="width:44px;height:44px;border-radius:12px;margin:0 auto 8px;background:#0B2D72;border:2px solid rgba(255,255,255,.18);display:flex;align-items:center;justify-content:center;font-size:24px;">⊕</div>
+    <div class="sf-text">Coach Academy · Math 02 · GF(2) &amp; XOR Basis<br/>Prepared by The Coach (Dr. Wahab) &amp; Ashraf</div>
+    <div style="margin-top:8px;display:flex;flex-direction:column;gap:4px;">
+      <a href="mailto:coach@coach-academy.net" style="color:var(--accent2);font-weight:800;font-size:13px;text-decoration:none;display:block;">coach@coach-academy.net</a>
+      <a href="mailto:a.ashraf@coach-academy.net" style="color:var(--accent2);font-weight:800;font-size:13px;text-decoration:none;display:block;">a.ashraf@coach-academy.net</a>
+    </div>
+  </div>
+</aside>
+
+<main class="content">
+  <div class="topbar">
+    <div style="display:flex;align-items:center;gap:18px;">
+      <div style="width:64px;height:64px;border-radius:16px;background:#0B2D72;box-shadow:var(--shadow);border:2px solid rgba(255,255,255,.18);display:flex;align-items:center;justify-content:center;flex:0 0 auto;">
+        <span style="font-size:34px;line-height:1;">⊕</span>
+      </div>
+      <div>
+        <div style="font-size:15px;font-weight:900;color:var(--muted);text-transform:uppercase;letter-spacing:.07em;margin-bottom:2px;">Coach Academy · Math Miscellaneous · Binary Linear Algebra</div>
+        <h1>Math 02 — GF(2), XOR Basis &amp; Binary Linear Algebra</h1>
+        <div class="subtitle">XOR is just addition where 1+1 wraps to 0. Treat each number as a vector of bits and the whole &ldquo;basis&rdquo; machinery becomes Gaussian elimination with bits.</div>
+      </div>
+    </div>
+    <div class="btnRow">
+      <label class="pill"><span style="font-size:20px">🌙</span>
+        <div class="switch" id="themeSwitch" role="switch" aria-checked="false" aria-label="Toggle dark mode" tabindex="0" title="Toggle dark mode"></div>
+      </label>
+    </div>
+  </div>
+
+<section class="card" id="overview"><h2>Overview</h2><div class="callout"><b>No math background needed.</b> You only need one fact to start: <span class="inlineCode">1 xor 1 = 0</span>. That makes XOR behave like ordinary addition, except there are no carries. Everything else here is bookkeeping on top of that single rule.</div><p>Topics covered:</p><ul><li><b>Vector Space and XOR Basis</b> — S tier</li><li><b>Gaussian Elimination Modulo 2</b> — A tier</li><li><b>XOR Basis with Deletions / Online XOR Basis</b> — A tier</li></ul><p>The main idea: XOR is linear algebra where numbers are vectors of bits and addition is XOR.</p></section>
+<section class="card" id="problem-definition"><h2>Problem definition</h2><p>You are given numbers. You may choose any subset and XOR its elements. Common questions:</p><ol><li>What is the maximum possible subset XOR?</li><li>Can we create value <span class="inlineCode">x</span>?</li><li>How many distinct XOR values are possible?</li><li>What is the rank of the set of numbers?</li><li>Solve equations like <span class="inlineCode">x1 xor x3 xor x5 = 1</span>.</li><li>Support insertions and deletions while answering XOR-basis queries.</li></ol></section>
+<section class="card" id="intuition-from-zero"><h2>Intuition from zero</h2><p>Binary numbers are bit vectors.</p><pre class="mathfig">13 = 1101
+10 = 1010
+ 7 = 0111</pre><p>XOR is addition modulo 2 in each bit:</p><pre class="mathfig">1 xor 1 = 0
+1 xor 0 = 1
+0 xor 1 = 1
+0 xor 0 = 0</pre><p>So every integer is a vector over the field <span class="inlineCode">{0,1}</span>.</p><p>A set of numbers has a <b>basis</b> if every useful XOR combination can be made from that basis, and no basis element is redundant.</p></section>
+<section class="card" id="visual-mental-model"><h2>Visual mental model</h2><p>Think of every bit position as a column. A basis vector owns one highest bit.</p><pre class="mathfig">basis[5] owns bit 5
+basis[4] owns bit 4
+basis[3] owns bit 3
+...</pre><p>When inserting <span class="inlineCode">x</span>, look at its highest set bit:</p><pre class="mathfig">if no vector owns this bit -&gt; x becomes the owner
+else x ^= owner and continues downward</pre><p>This is exactly Gaussian elimination, but rows are numbers and subtraction equals XOR.</p><div class="diagramWrap"><div class="diagramHeader"><div class="diagramTitle">Diagram &middot; Bits as coordinates; XOR adds them mod 2</div></div>
+<svg class="graphsvg" viewBox="0 0 760 420" preserveAspectRatio="xMidYMid meet">
+<text x="120" y="70" font-size="18" font-weight="900" fill="var(--muted)">A number is just a list of bits = a vector over {0,1}</text>
+<g font-family="ui-monospace,Consolas,monospace">
+<text x="120" y="150" font-size="22" font-weight="900" fill="var(--text)">13 =</text>
+<rect x="210" y="120" width="60" height="60" fill="rgba(37,99,235,.15)" stroke="var(--accent2)" stroke-width="2.5"/><text x="228" y="162" font-size="30" font-weight="900" fill="var(--accent2)">1</text>
+<rect x="280" y="120" width="60" height="60" fill="rgba(37,99,235,.15)" stroke="var(--accent2)" stroke-width="2.5"/><text x="298" y="162" font-size="30" font-weight="900" fill="var(--accent2)">1</text>
+<rect x="350" y="120" width="60" height="60" fill="none" stroke="var(--border)" stroke-width="2.5"/><text x="368" y="162" font-size="30" font-weight="900" fill="var(--muted)">0</text>
+<rect x="420" y="120" width="60" height="60" fill="rgba(37,99,235,.15)" stroke="var(--accent2)" stroke-width="2.5"/><text x="438" y="162" font-size="30" font-weight="900" fill="var(--accent2)">1</text>
+<text x="500" y="158" font-size="16" font-weight="800" fill="var(--muted)">bits 3,2,0 are set</text>
+</g>
+<text x="120" y="250" font-size="18" font-weight="900" fill="var(--good)">XOR = add the bit-vectors mod 2 (no carries)</text>
+<g font-family="ui-monospace,Consolas,monospace" font-size="22" font-weight="900" fill="var(--text)">
+<text x="120" y="300">1101</text><text x="240" y="300" fill="var(--muted)">xor</text><text x="330" y="300">1010</text><text x="450" y="300" fill="var(--good)">= 0111</text>
+</g>
+</svg></div></section>
+<section class="card" id="abstraction"><h2>Abstraction</h2><p>A number <span class="inlineCode">x</span> is a vector:</p><pre class="mathfig">x = b0 * 2^0 + b1 * 2^1 + ...</pre><p>The subset XOR problem asks about the span of vectors.</p><pre class="mathfig">span(S) = all XORs of subsets of S</pre><p>The basis stores a compact representation of this span.</p></section>
+<section class="card" id="key-observations"><h2>Key observations</h2><h3>Observation 1 — highest bit gives a pivot</h3><p>If a vector has highest bit <span class="inlineCode">i</span>, it can eliminate bit <span class="inlineCode">i</span> from another vector.</p><h3>Observation 2 — insertion either increases rank or disappears</h3><p>If <span class="inlineCode">x</span> can be reduced to zero using existing basis vectors, then <span class="inlineCode">x</span> was dependent.</p><p>If not, its remaining highest bit is new, so rank increases by one.</p><h3>Observation 3 — maximum XOR is greedy</h3><p>To maximize value, try to improve the highest bit first:</p><pre class="mathfig">for i from high to low:
+    x = max(x, x xor basis[i])</pre><p>If XORing by a basis vector increases the number, it makes the highest differing bit become 1, which is always better than anything lower.</p></section>
+<section class="card" id="invariants"><h2>Invariants</h2><p>For ordinary XOR basis:</p><ol><li><span class="inlineCode">basis[i]</span> is zero or has bit <span class="inlineCode">i</span> set.</li><li>Every inserted number can be represented by the current basis.</li><li>Nonzero basis vectors are independent.</li><li><span class="inlineCode">sz</span> equals rank.</li></ol><p>For GF(2) Gaussian elimination:</p><ol><li>each pivot column has one pivot row;</li><li>XOR row operations preserve the solution set;</li><li>contradiction row <span class="inlineCode">0 = 1</span> means no solution;</li><li>non-pivot variables are free.</li></ol></section>
+<section class="card" id="master-template-xor-basis"><h2>Master template — XOR basis</h2><pre><code>#include&lt;bits/stdc++.h&gt;
+using namespace std;
+
+const int N = 3e5 + 9;
+using ll = long long;
+
+template&lt;typename T = int, int B = 31&gt;
+struct Basis {
+  T basis[B]; int sz;
+  void clear() {
+    memset(basis, 0, sizeof basis);
+    sz = 0;
+  }
+  Basis() {
+    clear();
+  }
+  void insert(T x) {
+    for (int i = B - 1; i &gt;= 0; i--) {
+      if (x &gt;&gt; i &amp; 1) {
+        if (basis[i]) x ^= basis[i];
+        else {
+          basis[i] = x;
+          sz++;
+          break;
+        }
+      }
+    }
+  }
+  // is there any subset having xor = x
+  bool can(T x) {
+    for(int i = B - 1; i &gt;= 0; i--) {
+      x = min(x, x ^ basis[i]);
+    }
+    return x == 0;
+  }
+  // max subset xor after xoring it with x
+  T max_xor(T x = 0) { 
+    for(int i = B - 1; i &gt;= 0; i--) {
+      x = max(x, x ^ basis[i]);
+    }
+    return x;
+  }
+  // kth smallest subset xor, 1st is 0
+  T kth(T k) {
+    if (k &lt; 1 || k &gt; ((T)1 &lt;&lt; sz)) {
+      return -1;
+    }
+    T x = 0;
+    T cnt = ((T)1 &lt;&lt; sz);
+    for (int i = B - 1; i &gt;= 0; i--) {
+      if (basis[i]) {
+        if (k &gt; (cnt &gt;&gt; 1)) {
+          // set the ith bit
+          if (!(x &gt;&gt; i &amp; 1)) {
+            x ^= basis[i];
+          }
+          k -= (cnt &gt;&gt; 1);
+        } else {
+          // unset the ith bit
+          if (x &gt;&gt; i &amp; 1) {
+            x ^= basis[i];
+          }
+        }
+        cnt &gt;&gt;= 1;
+      }
+    }
+    return x;
+  }
+  // number of subsets having xor &lt; x
+  T count_lt(T x) {
+    if (x &lt; 0) {
+      return 0;
+    }
+    T ans = 0;
+    T cnt = ((T)1 &lt;&lt; sz);
+    T mask = 0;
+    for (int i = B - 1; i &gt;= 0; i--) {
+      // at this stage, all prev &gt; i th bits in mask and x are the same
+      if (basis[i]) {
+        if (x &gt;&gt; i &amp; 1) {
+          ans += (cnt &gt;&gt; 1);
+          if (!(mask &gt;&gt; i &amp; 1)) {
+            mask ^= basis[i];
+          }
+        } else {
+          if (mask &gt;&gt; i &amp; 1) {
+            mask ^= basis[i];
+          }
+        }
+        cnt &gt;&gt;= 1;
+      } else {
+        if ((x &gt;&gt; i &amp; 1) != (mask &gt;&gt; i &amp; 1)) {
+          if (x &gt;&gt; i &amp; 1) {
+            return ans + cnt;
+          } else {
+            return ans; 
+          }
+        }
+      }
+    }
+    return ans;
+  }
+};
+
+void solve() {
+  int q; cin &gt;&gt; q;
+  Basis B;
+  while (q--) {
+    int ty, k; cin &gt;&gt; ty &gt;&gt; k;
+    if (ty == 1) B.insert(k);
+    else cout &lt;&lt; B.kth(k) &lt;&lt; '\n';
+  }
+}
+
+int32_t main() {
+  ios_base::sync_with_stdio(0);
+  cin.tie(0);
+  int t = 1;
+  // cin &gt;&gt; t;
+  while (t--) {
+    solve();
+  }
+  return 0;
+}
+// https://codeforces.com/group/qcIqFPYhVr/contest/203881/problem/S</code></pre><h3>Line-by-line explanation</h3><pre><code>template&lt;typename T = int, int B = 31&gt;</code></pre><p><span class="inlineCode">T</span> is the integer type. <span class="inlineCode">B</span> is the number of bits. For <span class="inlineCode">long long</span>, use <span class="inlineCode">Basis&lt;long long, 63&gt;</span>.</p><pre><code>T basis[B];</code></pre><p><span class="inlineCode">basis[i]</span> stores a vector whose highest pivot bit is <span class="inlineCode">i</span>.</p><pre><code>for (int i = B - 1; i &gt;= 0; i--)</code></pre><p>We process highest bits first because they dominate numeric value.</p><pre><code>if (basis[i]) x ^= basis[i];</code></pre><p>If a pivot already exists for this bit, use it to erase that bit from <span class="inlineCode">x</span>.</p><pre><code>else { basis[i] = x; sz++; break; }</code></pre><p>If nobody owns this bit, <span class="inlineCode">x</span> is independent and becomes a new basis vector.</p><pre><code>bool can(T x)</code></pre><p>Try reducing <span class="inlineCode">x</span> to zero. If it becomes zero, it is representable.</p><pre><code>T max_xor(T x = 0)</code></pre><p>Greedily use basis vectors to make <span class="inlineCode">x</span> as large as possible.</p><div class="ix"><h4>Try it: build an XOR basis</h4><div class="row">numbers (comma separated): <input id="xbIn" type="text" value="6, 10, 12" style="width:220px"> <button onclick="xbGo()">insert</button></div><div class="out" id="xbOut"></div><div class="hint">rank = number of independent directions &middot; distinct subset-XORs = 2^rank.</div></div></section>
+<section class="card" id="full-width-64-bit-basis-and-a-safe-distinct-co"><h2>Full-width 64-bit basis and a safe distinct-count</h2><p>The template above is parameterised, but two things must be right at full width.</p><pre><code>#include &lt;bits/stdc++.h&gt;
+using namespace std;
+// Full-width 64-bit XOR basis. Use an UNSIGNED type so every shift is defined
+// (including bit 63); a signed shift into the sign bit is undefined behaviour.
+struct Basis64 {
+    unsigned long long b[64] = {};
+    int rank = 0;
+    void insert(unsigned long long x) {
+        for (int i = 63; i &gt;= 0; i--) {
+            if (!((x &gt;&gt; i) &amp; 1ULL)) continue;             // unsigned shift: always defined
+            if (!b[i]) { b[i] = x; rank++; return; }
+            x ^= b[i];
+        }
+    }
+    unsigned long long max_xor(unsigned long long x = 0) const {
+        for (int i = 63; i &gt;= 0; i--) x = max(x, x ^ b[i]);
+        return x;
+    }
+    bool can(unsigned long long x) const {
+        for (int i = 63; i &gt;= 0; i--) x = min(x, x ^ b[i]);
+        return x == 0;
+    }
+    // Exact number of distinct subset XORs = 2^rank.
+    // A 64-bit return OVERFLOWS at rank == 64, so present the exact count in 128 bits.
+    unsigned __int128 count_distinct() const { return (unsigned __int128)1 &lt;&lt; rank; }
+};</code></pre><ul><li>Store values in <span class="inlineCode">unsigned long long</span> (not <span class="inlineCode">long long</span>): then <span class="inlineCode">x &gt;&gt; i</span> and <span class="inlineCode">1ULL &lt;&lt; i</span> are well-defined for <b>every</b> bit, including bit 63. A signed shift into the sign bit is undefined behaviour.</li><li>The number of distinct subset XOR values is <span class="inlineCode">2^rank</span>. That does <b>not</b> fit in 64 bits once <span class="inlineCode">rank == 64</span>, so <span class="inlineCode">count_distinct</span> returns <span class="inlineCode">unsigned __int128</span>; the <span class="inlineCode">kth</span> / <span class="inlineCode">count_lt</span> queries that use <span class="inlineCode">1 &lt;&lt; rank</span> as the total are valid only while <span class="inlineCode">rank &lt;= 62</span> (otherwise read the count through 128 bits).</li><li>This handles big keys correctly, e.g. inserting <span class="inlineCode">1ULL &lt;&lt; 62</span> (and <span class="inlineCode">1ULL &lt;&lt; 63</span>) without any signed-shift trap.</li></ul></section>
+<section class="card" id="gf-2-gaussian-elimination-template"><h2>GF(2) Gaussian elimination template</h2><p>Use this when the problem gives explicit XOR equations.</p><pre><code>#include&lt;bits/stdc++.h&gt;
+using namespace std;
+
+const int N = 2010;
+
+//n = number of equations, m = number of variables
+int Gauss(int n, int m, vector&lt;bitset&lt;N&gt;&gt; a, bitset&lt;N&gt; &amp;ans) {
+  //reversing for lexocgraphically largest solution
+  for (int i = 0; i &lt; n; i++) {
+      bitset&lt;N&gt; tmp;
+      for (int j = 0; j &lt; m; j++) tmp[j] = a[i][m - j - 1];
+      tmp[m] = a[i][m];
+      a[i] = tmp;
+  }
+  int rank = 0, det = 1;
+  vector&lt;int&gt; pos(N, -1);
+  for(int col = 0, row = 0; col &lt; m &amp;&amp; row &lt; n; ++col) {
+    int mx = row;
+    for(int i = row; i &lt; n; ++i) if(a[i][col]) { mx = i; break; }
+    if(!a[mx][col]) { det = 0; continue; }
+    swap(a[mx], a[row]);
+    if(row != mx) det = det == 0 ? 0 : 1;
+    det &amp;= a[row][col];
+    pos[col] = row;
+    //forward elimination
+    for(int i = row + 1; i &lt; n; ++i) if (i != row &amp;&amp; a[i][col]) a[i] ^= a[row];
+    ++row, ++rank;
+  }
+  ans.reset();
+  //backward substituition
+  for (int i = m - 1; i &gt;= 0; i--) {
+      if (pos[i] == -1) ans[i] = true;
+      else {
+        int k = pos[i];
+        for (int j = i + 1; j &lt; m; j++) if (a[k][j]) ans[i] = ans[i] ^ ans[j];
+        ans[i] = ans[i] ^ a[k][m];
+      }
+  }
+  for(int i = rank; i &lt; n; ++i) if(a[i][m]) return -1; //no solution
+  //reversing again beacuse we reversed earlier
+  bitset&lt;N&gt; tmp;
+  for (int j = 0; j &lt; m; j++) tmp[j] = ans[m - j - 1];
+  ans = tmp;
+  int free_var = 0;
+  for(int i = 0; i &lt; m; ++i) if(pos[i] == -1) free_var++;
+  return free_var; //has solution
+} 
+string read() {
+   string t;
+   if(!(cin &gt;&gt; t)) return "";
+   if(t.empty() || t == "and") return "";
+   while(t[0] == '(') t.erase(t.begin());
+   while(t.back() == ')') t.pop_back();
+   return t;
+}
+bool is_var(string t) { return t.size() &gt; 0 &amp;&amp; t[0] == 'x'; }
+int get_var(string t) { return atoi(t.substr(1).c_str()) - 1; }
+int32_t main() {
+  ios_base::sync_with_stdio(0);
+  cin.tie(0);
+  int n, m; cin &gt;&gt; n &gt;&gt; m;
+  vector&lt;bitset&lt;N&gt;&gt; bs(n, bitset&lt;N&gt;(0));
+  for(int i = 0; i &lt; n; i++) {
+     string s;
+     bool eq = 1;
+     while((s = read()).size() &gt; 0) {
+        if(is_var(s)) {
+          int x = get_var(s);
+          bs[i][x] = bs[i][x] ^ 1;
+        }
+        else if(s == "not") eq ^= 1;
+     }
+     bs[i][m] = eq;
+  }
+  bitset&lt;N&gt; ans; 
+  int ok = Gauss(n, m, bs, ans);
+  if (ok == -1) cout &lt;&lt; "impossible\n";
+  else {
+    for (int i = 0; i &lt; m; i++) cout &lt;&lt; "FT"[ans[i]]; cout &lt;&lt; '\n';
+  }
+   return 0;
+}
+//https://vjudge.net/problem/Gym-101908M</code></pre><h3>Why bitset is fast</h3><p>A row of <span class="inlineCode">m</span> Boolean coefficients can be stored in <span class="inlineCode">m</span> bits. XORing two rows then costs about <span class="inlineCode">m / word_size</span> machine operations instead of <span class="inlineCode">m</span> integer operations.</p></section>
+<section class="card" id="proof-of-xor-basis-correctness"><h2>Proof of XOR basis correctness</h2><h3>Lemma 1 — insertion preserves span</h3><p>If <span class="inlineCode">x</span> is reduced by <span class="inlineCode">x ^= basis[i]</span>, then we replaced <span class="inlineCode">x</span> by <span class="inlineCode">x xor old_vector</span>. This does not change whether the original <span class="inlineCode">x</span> is representable using the old basis plus the final vector.</p><p>If the final <span class="inlineCode">x</span> becomes zero, it was already in the span. If not, adding it increases the span exactly by one independent dimension.</p><h3>Lemma 2 — basis vectors are independent</h3><p>Each nonzero basis vector owns a highest bit that no later reduced combination can recreate without using that vector. Therefore no basis vector can be XORed from the others.</p><h3>Lemma 3 — greedy maximum is optimal</h3><p>At bit <span class="inlineCode">i</span>, if <span class="inlineCode">x xor basis[i] &gt; x</span>, then the highest differing bit becomes better. No combination of lower bits can compensate for losing a higher bit. Therefore greedily improving from high to low is optimal.</p><h3>Theorem</h3><p>After all insertions, the structure represents exactly the XOR span of inserted numbers, supports representability queries, and computes maximum XOR correctly.</p></section>
+<section class="card" id="complexity"><h2>Complexity</h2><p>For <span class="inlineCode">B</span> bits and <span class="inlineCode">n</span> insertions:</p><pre class="mathfig">insert: O(B)
+can: O(B)
+max_xor: O(B)
+space: O(B)</pre><p>For 64-bit integers, <span class="inlineCode">B &lt;= 63</span>, so this is effectively constant per operation.</p><p>GF(2) Gaussian with bitset:</p><pre class="mathfig">O(n * m * (m / word_size))</pre><p>roughly, depending on pivot structure.</p></section>
+<section class="card" id="variants"><h2>Variants</h2><h3>Variant 1 — maximum subset XOR</h3><p>Insert all numbers, then call:</p><pre><code>basis.max_xor()</code></pre><h3>Variant 2 — can we form x?</h3><p>Insert all numbers, then:</p><pre><code>basis.can(x)</code></pre><h3>Variant 3 — number of distinct subset XORs</h3><p>If rank is <span class="inlineCode">r</span>, then:</p><pre class="mathfig">number of distinct XOR values = 2^r</pre><p>because every independent basis vector is either chosen or not chosen.</p><h3>Variant 4 — kth smallest subset XOR</h3><p>Use <span class="inlineCode">kth(k)</span> from the template. Be careful: it assumes basis is organized enough for ordering. For fully reliable kth queries, reduce the basis to row-echelon / reduced form.</p><h3>Variant 5 — XOR basis with deletions</h3><p>Deletion is hard because a removed number may have helped create many basis vectors. Common solutions:</p><ol><li><b>Offline segment tree over time</b>: add each number to time intervals where it is alive, DFS over segment tree with rollback basis.</li><li><b>Online deletion basis</b>: store extra metadata / rebuild basis after deletion depending on constraints.</li><li><b>Sqrt decomposition</b>: rebuild block bases.</li></ol><p>Invariant changes: the basis at each query time must represent exactly the alive numbers, not all numbers ever inserted.</p><h3>Variant 6 — path XOR on trees</h3><p>Use prefix XOR from root:</p><pre class="mathfig">xor_path(u, v) = pref[u] xor pref[v] xor value[lca]</pre><p>If queries involve choosing cycles or alternate paths, combine with cycle XOR basis.</p></section>
+<section class="card" id="when-not-to-use-xor-basis"><h2>When NOT to use XOR basis</h2><p>Do not use it when:</p><table><thead><tr><th>Situation</th><th>Better tool</th></tr></thead><tbody><tr><td>Operation is sum, not XOR</td><td>normal linear algebra / DP</td></tr><tr><td>Need min/max subarray XOR with order constraints</td><td>trie / prefix XOR</td></tr><tr><td>Need dynamic online deletions with huge q</td><td>rollback / segment tree over time / advanced deletion basis</td></tr><tr><td>Need bitwise OR/AND closure</td><td>different lattice/transform method</td></tr><tr><td>Need all subset sums by addition</td><td>knapsack / generating functions</td></tr></tbody></table></section>
+<section class="card" id="edge-case-audit"><h2>Edge-case audit</h2><ul><li>Insert zero: should not increase rank.</li><li>Use <span class="inlineCode">long long</span> for values up to <span class="inlineCode">1e18</span>.</li><li>If answer may involve 64-bit sign bit, use unsigned or careful <span class="inlineCode">B = 63</span>.</li><li>Kth query needs <span class="inlineCode">k &lt;= 2^rank</span>; avoid overflow when rank is large.</li><li>Duplicates do not change rank if dependent.</li><li>For modulo-2 equations, remember RHS column at index <span class="inlineCode">m</span>.</li></ul></section>
+<section class="card" id="recognition-rules"><h2>Recognition rules</h2><p>Use XOR basis when you see:</p><ul><li>“maximum subset xor”;</li><li>“xor of any subset”;</li><li>“linearly independent xor values”;</li><li>“rank over GF(2)”;</li><li>“number of distinct xor values”;</li><li>graph paths with xor edge weights and cycles;</li><li>xor equations.</li></ul></section>
+<section class="card" id="worked-problem-spoj-xmax-style"><h2>Worked problem — SPOJ XMAX style</h2><p>Problem story: given <span class="inlineCode">n</span> integers, find the maximum XOR of any subset.</p><p>VJudge link: SPOJ XMAX (linked in the practice pack)</p><h3>Full code</h3><pre><code>#include &lt;bits/stdc++.h&gt;
+using namespace std;
+
+struct XorBasis {
+    static const int B = 63;
+    long long basis[B]{};
+
+    void insert_vector(long long x) {
+        for (int i = B - 1; i &gt;= 0; i--) {
+            if (((x &gt;&gt; i) &amp; 1LL) == 0) continue;
+            if (!basis[i]) {
+                basis[i] = x;
+                return;
+            }
+            x ^= basis[i];
+        }
+    }
+
+    long long max_xor(long long x = 0) const {
+        for (int i = B - 1; i &gt;= 0; i--) {
+            if ((x ^ basis[i]) &gt; x) x ^= basis[i];
+        }
+        return x;
+    }
+};
+
+int main() {
+    ios::sync_with_stdio(false);
+    cin.tie(nullptr);
+
+    int n;
+    cin &gt;&gt; n;
+    XorBasis xb;
+    for (int i = 0; i &lt; n; i++) {
+        long long x;
+        cin &gt;&gt; x;
+        xb.insert_vector(x);
+    }
+    cout &lt;&lt; xb.max_xor() &lt;&lt; '\n';
+    return 0;
+}</code></pre><h3>Complexity</h3><p><span class="inlineCode">O(n * 63)</span> time, <span class="inlineCode">O(63)</span> memory.</p></section>
+<section class="card" id="worked-problem-xor-equations"><h2>Worked problem — XOR equations</h2><p>Problem story: each equation says the XOR of some variables is 0 or 1. Decide whether a solution exists.</p><h3>Model</h3><p>For equation:</p><pre class="mathfig">x1 xor x3 xor x7 = 1</pre><p>Create one bitset row with bits 1, 3, 7 set and RHS bit set to 1.</p><p>Then run GF(2) Gaussian elimination.</p></section>
+<section class="card" id="additional-practice"><h2>Additional practice</h2><p>Each links to its exact Virtual Judge page.</p><ul><li><a href="https://vjudge.net/problem/SPOJ-XMAX" target="_blank" rel="noopener">SPOJ — XMAX</a></li><li><a href="https://vjudge.net/problem/CodeForces-1100F" target="_blank" rel="noopener">Codeforces 1100F — Ivan and Burgers</a></li><li><a href="https://vjudge.net/problem/CodeForces-959F" target="_blank" rel="noopener">Codeforces 959F — Mahmoud and Ehab and yet another xor task</a></li><li><a href="https://vjudge.net/problem/Yosupo-matrix_rank_mod_2" target="_blank" rel="noopener">Library Checker — Matrix Rank over F2</a></li><li><a href="https://vjudge.net/problem/Yosupo-system_of_linear_equations_mod_2" target="_blank" rel="noopener">Library Checker — System of Linear Equations over F2</a></li></ul></section>
+<section class="card" id="final-summary"><h2>Final summary</h2><p>XOR basis is Gaussian elimination compressed into integers. Highest set bits are pivots. Insertions maintain an independent spanning set. Maximum XOR is a greedy high-bit improvement. GF(2) Gaussian is the explicit matrix form for XOR equations. Dynamic deletion is the advanced part because deleting one original vector may invalidate many derived pivots.</p></section>
+<section class="card" id="derivation-checklist-why-the-xor-basis-formula"><h2>Derivation checklist — why the XOR basis formulas come from linear algebra</h2><p>A normal vector space uses numbers and addition. Here each bit is a coordinate and addition is XOR. For one bit, the table is:</p><pre class="mathfig">0 xor 0 = 0
+0 xor 1 = 1
+1 xor 0 = 1
+1 xor 1 = 0</pre><p>This is the same as addition modulo 2. Therefore every integer can be viewed as a vector over GF(2). The highest set bit of a basis vector plays the same role as a pivot column in Gaussian elimination. When we insert a new value <span class="inlineCode">x</span>, we repeatedly XOR it with an existing pivot vector to remove its current highest bit. If <span class="inlineCode">x</span> becomes zero, it was already representable by the previous basis. If not, its remaining highest bit was not owned by any previous basis vector, so it becomes a new independent pivot.</p><p>This derives the standard insertion rule directly from Gaussian elimination: “subtract a pivot row to remove a pivot column” becomes “xor a pivot vector to remove the highest set bit.”</p><p>Correctness and complexity are therefore inherited from elimination: each inserted number is reduced by at most one pivot per bit, so insertion is <span class="inlineCode">O(LOG)</span>, and the basis has at most <span class="inlineCode">LOG</span> vectors.</p></section>
+<section class="card" id="decision-recognition-guide"><h2>Decision &amp; Recognition Guide</h2><table><thead><tr><th>If you see&hellip;</th><th>Reach for</th><th>Why</th></tr></thead><tbody><tr><td>&ldquo;max XOR of a subset&rdquo;</td><td>XOR basis + greedy <span class="inlineCode">max_xor</span></td><td>high bits dominate, take them first</td></tr><tr><td>&ldquo;can we make value x?&rdquo;</td><td><span class="inlineCode">can_make</span></td><td>reduce x by the basis; left with 0 &rArr; yes</td></tr><tr><td>&ldquo;how many distinct subset XORs?&rdquo;</td><td><span class="inlineCode">2^rank</span></td><td>each independent bit doubles the reachable set</td></tr><tr><td>XOR <i>equations</i>, not just numbers</td><td>Gaussian elimination mod 2 (bitset rows)</td><td>row XOR = adding equations</td></tr></tbody></table><div class="callout"><b>Reflex rules.</b><ul><li>Use <span class="inlineCode">long long</span> and shift with <span class="inlineCode">1LL</span> for bit 63.</li><li>Duplicates and dependent numbers do <b>not</b> raise the rank.</li><li>If <span class="inlineCode">n</span> numbers have rank <span class="inlineCode">r</span>, every reachable value appears <span class="inlineCode">2^(n-r)</span> times.</li></ul></div><div class="callout warn"><b>Common confusion.</b> &ldquo;rank&rdquo; is the number of <i>independent</i> numbers, not how many you inserted.</div></section>
+<section class="card" id="final-summary-2"><h2>Final Summary</h2><ul class="checklist"><li>&#10003; A number = a bit-vector; XOR = mod-2 vector addition.</li><li>&#10003; Each basis entry owns one highest bit (its pivot).</li><li>&#10003; Insert reduces by higher pivots; survives &rArr; new independent direction.</li><li>&#10003; Greedy high-to-low gives the maximum XOR.</li><li>&#10003; Deletions need offline segment-tree-over-time with a rollback basis.</li></ul></section>
+<section class="card" id="contact"><h2>Footer / Contact</h2><h3>You finished this lesson</h3><p>You have worked through this topic end to end &mdash; the intuition, the proofs, the templates, the pitfalls, and the practice links. Re-derive the small example by hand before you trust a template in a contest.</p><h3 id="checklist">Runtime / submission checklist</h3><ul class="checklist"><li>&#10003; Did I define the object/state clearly?</li><li>&#10003; Did I prove the update keeps the invariant?</li><li>&#10003; Did I handle impossible / degenerate cases?</li><li>&#10003; Did I derive the complexity from the loops, not guess it?</li><li>&#10003; Did I test the tiny example by hand?</li></ul><div class="callout"><b>Coach Academy</b> &middot; Prepared by The Coach (Dr. Wahab) &amp; Ashraf &middot; <a href="mailto:coach@coach-academy.net">coach@coach-academy.net</a> &middot; <a href="mailto:a.ashraf@coach-academy.net">a.ashraf@coach-academy.net</a></div></section>
+</main>
+</div>
+<script>
+"use strict";
+const $  = (s, r=document) => r.querySelector(s);
+const $$ = (s, r=document) => [...r.querySelectorAll(s)];
+
+// -------------- THEME ---------------------------------------------
+(function themeModule(){
+  const themeKey = 'coach_math_theme';
+  const sw = $('#themeSwitch');
+
+  function applyTheme(theme){
+    document.body.setAttribute('data-theme', theme);
+    if (sw) sw.setAttribute('aria-checked', theme === 'dark' ? 'true' : 'false');
+  }
+
+  const saved = localStorage.getItem(themeKey);
+  if (saved === 'dark' || saved === 'light') {
+    applyTheme(saved);
+  } else if (window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches) {
+    applyTheme('dark');
+  } else {
+    applyTheme('light');
+  }
+
+  function toggleTheme(){
+    const next = document.body.getAttribute('data-theme') === 'dark' ? 'light' : 'dark';
+    applyTheme(next);
+    localStorage.setItem(themeKey, next);
+  }
+
+  if (sw) {
+    sw.addEventListener('click', toggleTheme);
+    sw.addEventListener('keydown', (e) => {
+      if (e.key === ' ' || e.key === 'Enter') {
+        e.preventDefault();
+        toggleTheme();
+      }
+    });
+  }
+})();
+
+// -------------- SIDEBAR + HAMBURGER -------------------------------
+(function sidebarModule(){
+  const sb  = $('#sidebar');
+  const tog = $('#sidebarToggle');
+  const ovl = $('#sidebarOverlay');
+  const app = $('#app');
+  if (!sb || !tog || !app) return;
+
+  let open = window.innerWidth > 1400;
+
+  function isNarrow(){
+    return window.innerWidth <= 1400;
+  }
+
+  function setSidebar(nextOpen){
+    open = nextOpen;
+
+    tog.setAttribute('aria-expanded', open ? 'true' : 'false');
+    tog.classList.toggle('open', open);
+
+    if (open) {
+      sb.classList.remove('collapsed');
+
+      if (isNarrow()) {
+        app.classList.add('sidebar-hidden');
+        if (ovl) ovl.classList.add('show');
+      } else {
+        app.classList.remove('sidebar-hidden');
+        if (ovl) ovl.classList.remove('show');
+      }
+    } else {
+      sb.classList.add('collapsed');
+      app.classList.add('sidebar-hidden');
+      if (ovl) ovl.classList.remove('show');
+    }
+  }
+
+  tog.addEventListener('click', () => {
+    setSidebar(!open);
+  });
+
+  if (ovl) {
+    ovl.addEventListener('click', () => {
+      setSidebar(false);
+    });
+  }
+
+  document.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape' && open && isNarrow()) {
+      setSidebar(false);
+    }
+  });
+
+  document.querySelectorAll('.nav a[href^="#"]').forEach(a => {
+    a.addEventListener('click', () => {
+      if (isNarrow()) setSidebar(false);
+    });
+  });
+
+  let resizeTimer = null;
+  window.addEventListener('resize', () => {
+    clearTimeout(resizeTimer);
+    resizeTimer = setTimeout(() => {
+      if (isNarrow()) setSidebar(false);
+      else setSidebar(true);
+    }, 120);
+  });
+
+  setSidebar(open);
+})();
+
+// -------------- SCROLL-SPY ----------------------------------------
+(function scrollSpyModule(){
+  const sections = $$('section[id]');
+  const navLinks = $$('.nav a[href^="#"]');
+  const contentEl = $('.content');
+  if (!contentEl) return;
+
+  function updateNav() {
+    let cur = '';
+    for (const s of sections) {
+      if (s.getBoundingClientRect().top < 180) cur = s.id;
+    }
+    for (const a of navLinks) {
+      a.classList.toggle('active', a.getAttribute('href') === '#' + cur);
+    }
+  }
+  contentEl.addEventListener('scroll', updateNav);
+  window.addEventListener('load', updateNav);
+  updateNav();
+})();
+</script>
+<script>
+function xbGo(){var raw=document.getElementById('xbIn').value.split(',').map(function(s){return parseInt(s.trim(),10);}).filter(function(x){return !isNaN(x);});var basis=[],steps=[];function ins(x){var x0=x;for(var i=basis.length-1;i>=0;i--){if((x^basis[i])<x)x^=basis[i];}if(x>0){basis.push(x);basis.sort(function(a,b){return b-a;});return x0+' added (new pivot '+x+')';}return x0+' is dependent (reduces to 0)';}for(var k=0;k<raw.length;k++)steps.push(ins(raw[k]));var mx=0;for(var i=0;i<basis.length;i++)if((mx^basis[i])>mx)mx^=basis[i];document.getElementById('xbOut').textContent=steps.join('\n')+'\nrank = '+basis.length+'   max subset XOR = '+mx+'   distinct values = '+Math.pow(2,basis.length);}if(document.getElementById('xbIn'))xbGo();
+</script>
+</body>
+</html>

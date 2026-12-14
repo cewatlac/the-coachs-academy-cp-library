@@ -1,0 +1,1072 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1"/>
+<title>Coach Academy — Math 05 · Polynomial Algorithms</title>
+<style>
+  :root{
+    --bg:#f7f8fb; --panel:#ffffff; --panel2:#f1f4ff;
+    --text:#0b1220; --muted:#334155; --border:#d6d9e6;
+    --accent:#1e40af; --accent2:#2563eb;
+    --good:#0f766e; --warn:#b45309; --bad:#b91c1c;
+    --codebg:#0b1220; --codetext:#e5e7eb;
+    --shadow:0 12px 30px rgba(2,6,23,.12);
+    --chip:#e8edff; --link:#1d4ed8;
+    --focus:0 0 0 6px rgba(37,99,235,.22);
+    --fs-base:26px; --fs-sm:22px;
+    --fs-h1:54px; --fs-h2:38px; --fs-h3:30px;
+    --radius:18px;
+    --hl-node: rgba(37,99,235,.30);
+    --hl-edge: rgba(180,83,9,.30);
+    --hl-cell: rgba(15,118,110,.30);
+  }
+  [data-theme="dark"]{
+    --bg:#070a12; --panel:#0c1220; --panel2:#0b162f;
+    --text:#f1f5ff; --muted:#cbd5ff; --border:#24304c;
+    --accent:#7aa2ff; --accent2:#4f8cff;
+    --good:#34d399; --warn:#fbbf24; --bad:#fb7185;
+    --codebg:#050812; --codetext:#e5e7eb;
+    --shadow:0 18px 40px rgba(0,0,0,.5);
+    --chip:#0f2347; --link:#93c5fd;
+    --focus:0 0 0 6px rgba(99,102,241,.28);
+    --hl-node: rgba(79,140,255,.25);
+    --hl-edge: rgba(251,191,36,.25);
+    --hl-cell: rgba(52,211,153,.20);
+  }
+  *{box-sizing:border-box} html,body{height:100%}
+  body{margin:0;font-family:system-ui,-apple-system,Segoe UI,Roboto,Arial,sans-serif;font-size:var(--fs-base);line-height:1.35;background:var(--bg);color:var(--text);}
+  a{color:var(--link);text-decoration:none} a:hover{text-decoration:underline}
+  .app{display:grid;grid-template-columns:420px 1fr;height:100vh;}
+  .sidebar{background:linear-gradient(180deg,var(--panel2),var(--panel));border-right:3px solid var(--border);padding:22px 18px;overflow:auto;transition:transform .45s cubic-bezier(.4,0,.2,1), opacity .35s ease;z-index:150;}
+  .content{overflow:auto;padding:26px 30px 90px;}
+  .brand{display:flex;align-items:center;gap:14px;padding:10px 10px 18px;border-bottom:3px solid var(--border);position:sticky;top:0;background:linear-gradient(180deg,var(--panel2),var(--panel));z-index:5;}
+  .logoBox{width:72px;height:72px;border-radius:18px;background:#0B2D72;box-shadow:var(--shadow);border:2px solid rgba(255,255,255,.18);display:flex;align-items:center;justify-content:center;color:white;font-weight:900;font-size:28px;flex:0 0 auto;user-select:none;overflow:hidden;padding:0;}
+  .brandTitle{display:flex;flex-direction:column;gap:4px;min-width:0;}
+  .brandTitle .t1{font-weight:900;font-size:30px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+  .brandTitle .t2{font-size:var(--fs-sm);color:var(--muted);font-weight:700;}
+  .by-line{font-size:15px; font-weight:800; color:var(--muted);margin-top:2px; letter-spacing:.03em;}
+  .nav{padding:14px 6px 0;}
+  .nav .groupTitle{font-weight:900;color:var(--muted);margin:16px 8px 10px;text-transform:uppercase;letter-spacing:.06em;font-size:18px;}
+  .nav a{display:block;padding:12px 14px;border-radius:14px;border:2px solid transparent;font-weight:800;color:var(--text);margin:6px 6px;background:rgba(0,0,0,0);}
+  .nav a small{display:block;font-weight:700;color:var(--muted);font-size:18px;margin-top:2px;}
+  .nav a.active{border-color:rgba(37,99,235,.35);background:rgba(37,99,235,.10);box-shadow:0 8px 18px rgba(37,99,235,.12);}
+  .sub{margin-left:18px;border-left:3px dashed rgba(37,99,235,.35);padding-left:8px;}
+  .sub a{font-weight:800;font-size:22px;padding:10px 12px;}
+  .topbar{display:flex;align-items:center;justify-content:space-between;gap:18px;flex-wrap:wrap;margin-bottom:18px;}
+  h1{margin:4px 0 0;font-size:var(--fs-h1);letter-spacing:-.02em;line-height:1.05;}
+  .subtitle{color:var(--muted);font-weight:750;font-size:24px;margin-top:8px;max-width:1200px;}
+  .btnRow{display:flex;align-items:center;gap:12px;flex-wrap:wrap;}
+  .btn{border:3px solid var(--border);background:var(--panel);color:var(--text);padding:14px 18px;border-radius:16px;font-weight:900;cursor:pointer;font-size:22px;box-shadow:0 10px 22px rgba(2,6,23,.08);user-select:none;}
+  .pill{display:inline-flex;align-items:center;gap:10px;border:3px solid var(--border);background:var(--panel);padding:10px 14px;border-radius:999px;font-weight:900;font-size:20px;}
+  .switch{width:72px;height:40px;border-radius:999px;border:3px solid var(--border);background:var(--panel2);position:relative;cursor:pointer;flex:0 0 auto;outline:none;}
+  .switch:focus-visible{box-shadow:var(--focus);}
+  .switch::after{content:"";position:absolute;top:4px;left:4px;width:28px;height:28px;border-radius:50%;background:linear-gradient(180deg,var(--accent2),var(--accent));transition:all .2s ease;box-shadow:0 10px 22px rgba(37,99,235,.22);}
+  [data-theme="dark"] .switch::after{left:36px;}
+  .card{background:var(--panel);border:3px solid var(--border);border-radius:var(--radius);padding:18px 18px 16px;box-shadow:var(--shadow);margin:18px 0;}
+  .card h2{margin:0 0 10px;font-size:var(--fs-h2);letter-spacing:-.02em;}
+  .card h3{margin:18px 0 10px;font-size:var(--fs-h3);letter-spacing:-.01em;}
+  .grid2{display:grid;grid-template-columns:1fr 1fr;gap:18px;}
+  .grid3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:18px;}
+  @media(max-width:1400px){.app{grid-template-columns:1fr}.grid2,.grid3{grid-template-columns:1fr}}
+  .note{color:var(--muted);font-weight:750;font-size:22px;}
+  .chips{display:flex;flex-wrap:wrap;gap:10px;margin:10px 0 0;}
+  .chip{background:var(--chip);border:2px solid rgba(37,99,235,.18);padding:8px 12px;border-radius:999px;font-weight:900;font-size:18px;}
+  .chip.good{background:rgba(15,118,110,.12);border-color:rgba(15,118,110,.30);color:var(--good);}
+  .chip.warn{background:rgba(180,83,9,.12);border-color:rgba(180,83,9,.30);color:var(--warn);}
+  .chip.bad{background:rgba(185,28,28,.12);border-color:rgba(185,28,28,.30);color:var(--bad);}
+  details{border-radius:var(--radius);border:3px solid var(--border);background:var(--panel);box-shadow:var(--shadow);margin:18px 0;overflow:hidden;}
+  summary{list-style:none;cursor:pointer;padding:16px 18px;font-weight:950;font-size:28px;display:flex;align-items:center;justify-content:space-between;gap:16px;background:linear-gradient(180deg,rgba(37,99,235,.10),rgba(37,99,235,.02));}
+  summary::-webkit-details-marker{display:none}
+  summary .rightHint{font-size:20px;color:var(--muted);font-weight:850;}
+  .detailsBody{padding:16px 18px 18px;}
+  pre{margin:12px 0 0;background:var(--codebg);color:var(--codetext);border-radius:18px;padding:16px;overflow:auto;border:2px solid rgba(255,255,255,.10);font-size:19px;line-height:1.5;}
+  code{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace}
+  .inlineCode{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;background:var(--panel2);border:2px solid var(--border);border-radius:8px;padding:2px 8px;font-size:22px;font-weight:900;}
+  .diagramWrap{border-radius:18px;border:3px solid var(--border);background:linear-gradient(180deg,rgba(37,99,235,.06),rgba(0,0,0,0));padding:14px;}
+  .diagramHeader{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-bottom:10px;}
+  .diagramTitle{font-weight:950;font-size:24px;}
+  svg.graphsvg{width:100%;height:440px;border-radius:16px;background:rgba(0,0,0,0);color:var(--accent2);}
+  table{width:100%;border-collapse:separate;border-spacing:0;overflow:hidden;border-radius:18px;border:3px solid var(--border);margin-top:10px;font-weight:850;font-size:20px;}
+  th,td{padding:11px 12px;border-bottom:2px solid var(--border);vertical-align:top;}
+  th{background:rgba(37,99,235,.10);font-weight:950;}
+  tr:last-child td{border-bottom:none}
+  section{scroll-margin-top:16px}
+  .sidebar-toggle{position:fixed; top:18px; left:18px; z-index:200; width:48px; height:48px; border-radius:12px; border:2.5px solid var(--border); background:var(--panel); color:var(--text); display:flex; align-items:center; justify-content:center; cursor:pointer; box-shadow:0 4px 16px rgba(0,0,0,.12); transition:all .35s cubic-bezier(.4,0,.2,1); user-select:none; padding:0;}
+  .sidebar-toggle:hover{background:linear-gradient(135deg,var(--accent2),var(--accent));color:white;border-color:rgba(255,255,255,.2);box-shadow:0 6px 24px rgba(37,99,235,.3);transform:scale(1.06);}
+  .burger-icon{width:22px; height:16px; position:relative;display:flex; flex-direction:column; justify-content:space-between;}
+  .burger-icon span{display:block; height:2.5px; width:100%; background:currentColor; border-radius:2px; transition:all .35s cubic-bezier(.4,0,.2,1); transform-origin:center;}
+  .sidebar-toggle.open .burger-icon span:nth-child(1){transform:translateY(6.75px) rotate(45deg);}
+  .sidebar-toggle.open .burger-icon span:nth-child(2){opacity:0; transform:scaleX(0);}
+  .sidebar-toggle.open .burger-icon span:nth-child(3){transform:translateY(-6.75px) rotate(-45deg);}
+  .sidebar.collapsed{transform:translateX(-100%);opacity:0;pointer-events:none;}
+  .sidebar-overlay{position:fixed; inset:0; z-index:140;background:rgba(0,0,0,.35);backdrop-filter:blur(3px);opacity:0; pointer-events:none;transition:opacity .35s ease;}
+  .sidebar-overlay.show{opacity:1; pointer-events:auto;}
+  .app.sidebar-hidden{grid-template-columns:1fr !important;}
+  .app.sidebar-hidden .sidebar{position:fixed; top:0; left:0; bottom:0; width:420px;border-right:3px solid var(--border);}
+  .app.sidebar-hidden .sidebar:not(.collapsed){transform:translateX(0); opacity:1; pointer-events:auto;box-shadow:20px 0 60px rgba(0,0,0,.35);}
+  .app.sidebar-hidden .content{padding-top:80px;}
+  .sidebar-footer{margin-top:20px;padding-top:16px;border-top:3px solid var(--border);text-align:center;}
+  .sidebar-footer .sf-text{font-size:14px;font-weight:800;color:var(--muted);line-height:1.4;}
+  .statusPanel{border:3px solid var(--border);border-radius:16px;padding:14px 16px;background:linear-gradient(180deg,rgba(37,99,235,.06),rgba(0,0,0,0));font-weight:850;}
+  .callout{border-left:6px solid var(--accent2);background:rgba(37,99,235,.06);padding:12px 16px;border-radius:0 12px 12px 0;margin:14px 0;font-weight:800;}
+  .callout.good{border-left-color:var(--good);background:rgba(15,118,110,.07);}
+  .callout.warn{border-left-color:var(--warn);background:rgba(180,83,9,.07);}
+  .callout.bad{border-left-color:var(--bad);background:rgba(185,28,28,.07);}
+  .twoCol{display:grid;grid-template-columns:1.1fr 1fr;gap:18px;}
+  @media(max-width:1400px){.twoCol{grid-template-columns:1fr;}}
+  ul.checklist{list-style:none;padding:0;margin:0;}
+  ul.checklist li{padding:10px 12px;border-radius:12px;margin:6px 0;background:var(--panel2);border:2px solid var(--border);font-weight:800;}
+  ul.checklist li::before{content:"✓ ";color:var(--good);font-weight:950;margin-right:4px;}
+  .lineExp{display:grid;grid-template-columns:60px 1.4fr 2fr;gap:0;border:3px solid var(--border);border-radius:16px;overflow:hidden;margin-top:12px;font-size:18px;}
+  .lineExp > div{padding:10px 12px;border-bottom:2px solid var(--border);}
+  .lineExp .lh{background:rgba(37,99,235,.10);font-weight:950;}
+  .lineExp .lineNo{background:var(--codebg);color:var(--codetext);font-family:ui-monospace,monospace;font-weight:900;text-align:center;}
+  .lineExp .lineCode{background:var(--panel2);font-family:ui-monospace,monospace;font-weight:850;}
+  .lineExp .lineExpl{background:var(--panel);font-weight:750;}
+  .lineExp > div:last-child, .lineExp > div:nth-last-child(2), .lineExp > div:nth-last-child(3){border-bottom:none;}
+  .miniBtn{border:3px solid var(--border);background:var(--panel);color:var(--text);padding:8px 14px;border-radius:12px;font-weight:950;cursor:pointer;font-size:18px;user-select:none;}
+  .miniBtn.active{background:linear-gradient(180deg,var(--accent2),var(--accent));color:white;border-color:rgba(255,255,255,.18);}
+  .contactBlock{margin-top:24px;padding:22px 20px;border-top:3px solid var(--border);text-align:center;}
+  .contactBlock .cb-brand{font-weight:950;font-size:24px;color:var(--accent2);margin-bottom:6px;}
+  .contactBlock .cb-by{font-weight:850;font-size:19px;color:var(--muted);margin-bottom:10px;}
+  .contactBlock .cb-mail{font-size:18px;font-weight:850;margin:4px 0;}
+  .contactBlock .cb-note{font-size:16px;font-weight:750;color:var(--muted);margin-top:8px;}
+</style>
+<style>
+.mathfig{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;white-space:pre;overflow-x:auto;
+  background:var(--panel2);border:2px solid var(--border);border-left:6px solid var(--accent2);
+  border-radius:0 12px 12px 0;padding:12px 16px;margin:14px 0;font-size:18px;line-height:1.5;color:var(--text);}
+.figcap{font-size:15px;font-weight:800;color:var(--muted);margin:-6px 0 14px 2px;}
+.ix{border:3px solid var(--border);border-radius:16px;background:linear-gradient(180deg,rgba(37,99,235,.06),rgba(0,0,0,0));padding:16px;margin:16px 0;}
+.ix h4{margin:0 0 10px;font-size:22px;font-weight:950;color:var(--accent);}
+.ix .row{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin:8px 0;}
+.ix button{font:inherit;font-weight:800;cursor:pointer;border:2px solid var(--border);border-radius:10px;
+  background:var(--panel);color:var(--text);padding:8px 14px;transition:all .15s;}
+.ix button:hover{background:linear-gradient(135deg,var(--accent2),var(--accent));color:#fff;border-color:transparent;}
+.ix input[type=number],.ix input[type=text]{font:inherit;width:88px;padding:6px 8px;border:2px solid var(--border);
+  border-radius:8px;background:var(--panel);color:var(--text);}
+.ix .out{font-family:ui-monospace,Consolas,monospace;font-size:18px;font-weight:800;background:var(--panel2);
+  border:2px solid var(--border);border-radius:10px;padding:10px 14px;margin-top:8px;white-space:pre-wrap;}
+.ix .hint{font-size:15px;color:var(--muted);font-weight:700;}
+</style>
+</head>
+<body data-theme="light">
+
+<svg width="0" height="0" style="position:absolute;left:-9999px;top:-9999px;overflow:hidden" aria-hidden="true" focusable="false">
+  <defs><marker id="arrow1" markerWidth="14" markerHeight="14" refX="10" refY="5" orient="auto" markerUnits="strokeWidth">
+    <path d="M0,0 L10,5 L0,10 z" fill="currentColor"></path></marker></defs>
+</svg>
+
+<button aria-label="Toggle sidebar" aria-controls="sidebar" aria-expanded="true" class="sidebar-toggle" id="sidebarToggle" title="Toggle Menu">
+  <div class="burger-icon"><span></span><span></span><span></span></div>
+</button>
+<div class="sidebar-overlay" id="sidebarOverlay"></div>
+<div class="app" id="app">
+<aside class="sidebar" id="sidebar">
+  <div class="brand">
+    <div class="logoBox">📈</div>
+    <div class="brandTitle">
+      <div class="t1">Coach Academy</div>
+      <div class="t2">Math 05 · Polynomial Algorithms</div>
+      <div class="by-line">Prepared by The Coach (Dr. Wahab) &amp; Ashraf</div>
+    </div>
+  </div>
+<nav class="nav">
+<div class="groupTitle">Foundations</div>
+<a href="#overview" id="nav-overview">Overview</a>
+<a href="#problem-definition" id="nav-problem-definition">Problem definition</a>
+<a href="#intuition-from-zero" id="nav-intuition-from-zero">Intuition from zero</a>
+<a href="#visual-mental-model" id="nav-visual-mental-model">Visual mental model</a>
+<a href="#abstraction" id="nav-abstraction">Abstraction</a>
+<div class="groupTitle">Method &amp; Proof</div>
+<a href="#invariants" id="nav-invariants">Invariants</a>
+<a href="#unified-polynomial-template" id="nav-unified-polynomial-template">Unified polynomial template</a>
+<a href="#compact-lagrange-interpolation-template" id="nav-compact-lagrange-interpolation-template">Compact Lagrange interpolation template</a>
+<a href="#key-operations-explained" id="nav-key-operations-explained">Key operations explained</a>
+<a href="#proof-sketches" id="nav-proof-sketches">Proof sketches</a>
+<div class="groupTitle">Implementation</div>
+<a href="#complexity-guide" id="nav-complexity-guide">Complexity guide</a>
+<a href="#when-not-to-use-heavy-polynomial-templates" id="nav-when-not-to-use-heavy-polynomial-templates">When NOT to use heavy polynomial templates</a>
+<a href="#edge-case-audit" id="nav-edge-case-audit">Edge-case audit</a>
+<a href="#recognition-rules" id="nav-recognition-rules">Recognition rules</a>
+<a href="#worked-problem-lagrange-sum-of-powers" id="nav-worked-problem-lagrange-sum-of-powers">Worked problem — Lagrange sum of powers</a>
+<div class="groupTitle">Practice &amp; Reference</div>
+<a href="#practice-pack" id="nav-practice-pack">Practice pack</a>
+<a href="#final-summary" id="nav-final-summary">Final summary</a>
+<a href="#derivation-notes-for-the-formal-operations" id="nav-derivation-notes-for-the-formal-operations">Derivation notes for the formal operations</a>
+<a href="#decision-recognition-guide" id="nav-decision-recognition-guide">Decision &amp; Recognition Guide</a>
+<a href="#final-summary-2" id="nav-final-summary-2">Final Summary</a>
+<a href="#contact" id="nav-contact">Footer / Contact</a>
+</nav>
+  <div class="sidebar-footer">
+    <div style="width:44px;height:44px;border-radius:12px;margin:0 auto 8px;background:#0B2D72;border:2px solid rgba(255,255,255,.18);display:flex;align-items:center;justify-content:center;font-size:24px;">📈</div>
+    <div class="sf-text">Coach Academy · Math 05 · Polynomial Algorithms<br/>Prepared by The Coach (Dr. Wahab) &amp; Ashraf</div>
+    <div style="margin-top:8px;display:flex;flex-direction:column;gap:4px;">
+      <a href="mailto:coach@coach-academy.net" style="color:var(--accent2);font-weight:800;font-size:13px;text-decoration:none;display:block;">coach@coach-academy.net</a>
+      <a href="mailto:a.ashraf@coach-academy.net" style="color:var(--accent2);font-weight:800;font-size:13px;text-decoration:none;display:block;">a.ashraf@coach-academy.net</a>
+    </div>
+  </div>
+</aside>
+
+<main class="content">
+  <div class="topbar">
+    <div style="display:flex;align-items:center;gap:18px;">
+      <div style="width:64px;height:64px;border-radius:16px;background:#0B2D72;box-shadow:var(--shadow);border:2px solid rgba(255,255,255,.18);display:flex;align-items:center;justify-content:center;flex:0 0 auto;">
+        <span style="font-size:34px;line-height:1;">📈</span>
+      </div>
+      <div>
+        <div style="font-size:15px;font-weight:900;color:var(--muted);text-transform:uppercase;letter-spacing:.07em;margin-bottom:2px;">Coach Academy · Math Miscellaneous · Polynomials</div>
+        <h1>Math 05 — Polynomial Algorithms &amp; Interpolation</h1>
+        <div class="subtitle">Once you can multiply polynomials fast, you can also invert, log, exp, divide, take roots, and recover a polynomial from its samples — all in near-linear time.</div>
+      </div>
+    </div>
+    <div class="btnRow">
+      <label class="pill"><span style="font-size:20px">🌙</span>
+        <div class="switch" id="themeSwitch" role="switch" aria-checked="false" aria-label="Toggle dark mode" tabindex="0" title="Toggle dark mode"></div>
+      </label>
+    </div>
+  </div>
+
+<section class="card" id="overview"><h2>Overview</h2><div class="callout"><b>No math background needed.</b> A polynomial is just a list of coefficients, e.g. <span class="inlineCode">[2,0,3]</span> means <span class="inlineCode">2 + 3x^2</span>. This lesson stacks small tricks on top of fast multiplication so that operations you know from numbers (divide, inverse, square root) work on these lists too.</div><p>Topics covered:</p><ul><li><b>Polynomial Interpolation</b> — S tier</li><li><b>Lagrange Interpolation</b> — S tier</li><li><b>Polynomial Division and Remainder</b> — A tier</li><li><b>Polynomial Inverse</b> — A tier</li><li><b>Polynomial Log / Exp / Pow / Sqrt</b> — A tier</li><li><b>Polynomial Shift</b> — A tier</li><li><b>Polynomial with Binomial Coefficients</b> — A tier</li><li><b>Multipoint Evaluation</b> — A tier</li></ul><p>Spelling note: the correct name is <b>Polynomial Division and Remainder</b>.</p></section>
+<section class="card" id="problem-definition"><h2>Problem definition</h2><p>A polynomial is:</p><pre class="mathfig">P(x) = a0 + a1 x + a2 x^2 + ... + an x^n</pre><p>In CP, we store it as a coefficient array:</p><pre><code>vector&lt;mint&gt; p = {a0, a1, a2, ...};</code></pre><p>Common tasks:</p><ul><li>multiply polynomials;</li><li>divide one polynomial by another;</li><li>compute inverse modulo <span class="inlineCode">x^n</span>;</li><li>compute formal logarithm / exponential / power / square root;</li><li>evaluate at many points;</li><li>reconstruct polynomial from points;</li><li>shift <span class="inlineCode">P(x)</span> to <span class="inlineCode">P(x + c)</span>;</li><li>use Lagrange interpolation for sums and hidden formulas.</li></ul></section>
+<section class="card" id="intuition-from-zero"><h2>Intuition from zero</h2><p>Multiplication is convolution:</p><pre class="mathfig">(1 + 2x + 3x^2)(4 + 5x)</pre><p>Coefficient of <span class="inlineCode">x^2</span> is:</p><pre class="mathfig">1*0 + 2*5 + 3*4 = 22</pre><p>More generally:</p><pre class="mathfig">C[k] = sum A[i] * B[k-i]</pre><p>This is the same convolution that appears in counting, DP, strings, and generating functions.</p><div class="ix"><h4>Try it: evaluate a polynomial (Horner's rule)</h4><div class="row">coefficients a0,a1,&hellip; : <input id="hCo" type="text" value="2, 0, 3" style="width:200px"> at x = <input id="hX" type="number" value="2"> <button onclick="hGo()">evaluate</button></div><div class="out" id="hOut"></div><div class="hint">Horner nests the polynomial so it needs only n multiplications, no powers.</div></div></section>
+<section class="card" id="visual-mental-model"><h2>Visual mental model</h2><p>A polynomial is a machine that turns a value <span class="inlineCode">x</span> into a value <span class="inlineCode">P(x)</span>. But in CP, we often do not evaluate it at one point. We transform the coefficient list.</p><pre class="mathfig">coefficients -&gt; multiply -&gt; coefficients
+coefficients -&gt; inverse -&gt; coefficients
+coefficients -&gt; evaluate at points -&gt; values
+values at points -&gt; interpolate -&gt; coefficients</pre><p>Formal power series operations work only up to some degree <span class="inlineCode">n</span>:</p><pre class="mathfig">A(x) mod x^n</pre><p>This means “ignore all terms of degree &gt;= n”.</p></section>
+<section class="card" id="abstraction"><h2>Abstraction</h2><h3>Polynomial inverse</h3><p>Find <span class="inlineCode">B(x)</span> such that:</p><pre class="mathfig">A(x) * B(x) = 1 mod x^n</pre><p>This requires <span class="inlineCode">A(0) != 0</span>.</p><h3>Polynomial logarithm</h3><p>For formal power series:</p><pre class="mathfig">log A = integral(A' / A)</pre><p>Requires <span class="inlineCode">A(0) = 1</span> in most CP templates.</p><h3>Polynomial exponential</h3><p>Find <span class="inlineCode">B</span> such that:</p><pre class="mathfig">log B = A</pre><p>Usually requires <span class="inlineCode">A(0) = 0</span>.</p><h3>Polynomial square root</h3><p>Find <span class="inlineCode">B</span> such that:</p><pre class="mathfig">B^2 = A mod x^n</pre><p>Requires a square root of <span class="inlineCode">A(0)</span> modulo the modulus.</p></section>
+<section class="card" id="invariants"><h2>Invariants</h2><p>For Newton-style FPS algorithms:</p><ol><li>At each stage, the answer is correct modulo <span class="inlineCode">x^k</span>.</li><li>One refinement step doubles precision to roughly <span class="inlineCode">x^(2k)</span>.</li><li>Truncation with <span class="inlineCode">mod_xk(n)</span> keeps only needed terms.</li></ol><p>For multipoint evaluation:</p><ol><li>Build a product tree where each node stores product <span class="inlineCode">(x - point_i)</span> for its range.</li><li>Remainder of <span class="inlineCode">P</span> modulo that product contains all values needed in the range.</li><li>At a leaf, the remainder is constant and equals <span class="inlineCode">P(point_i)</span>.</li></ol><p>For interpolation:</p><ol><li>Each leaf contributes <span class="inlineCode">y_i</span> at point <span class="inlineCode">x_i</span>.</li><li>Product-tree merging builds a polynomial that matches all points in a range.</li></ol></section>
+<section class="card" id="unified-polynomial-template"><h2>Unified polynomial template</h2><p>The unified <span class="inlineCode">poly</span> family below includes multiplication, inverse, division/remainder, log, exp, pow, sqrt, shift, evaluation, interpolation, gcd, and resultant.</p><pre><code>#include&lt;bits/stdc++.h&gt;
+using namespace std;
+
+const int N = 3e5 + 9, mod = 998244353;
+
+struct base {
+  double x, y;
+  base() { x = y = 0; }
+  base(double x, double y): x(x), y(y) { }
+};
+inline base operator + (base a, base b) { return base(a.x + b.x, a.y + b.y); }
+inline base operator - (base a, base b) { return base(a.x - b.x, a.y - b.y); }
+inline base operator * (base a, base b) { return base(a.x * b.x - a.y * b.y, a.x * b.y + a.y * b.x); }
+inline base conj(base a) { return base(a.x, -a.y); }
+int lim = 1;
+vector&lt;base&gt; roots = {{0, 0}, {1, 0}};
+vector&lt;int&gt; rev = {0, 1};
+const double PI = acosl(- 1.0);
+void ensure_base(int p) {
+  if(p &lt;= lim) return;
+  rev.resize(1 &lt;&lt; p);
+  for(int i = 0; i &lt; (1 &lt;&lt; p); i++) rev[i] = (rev[i &gt;&gt; 1] &gt;&gt; 1) + ((i &amp; 1)  &lt;&lt;  (p - 1));
+  roots.resize(1 &lt;&lt; p);
+  while(lim &lt; p) {
+    double angle = 2 * PI / (1 &lt;&lt; (lim + 1));
+    for(int i = 1 &lt;&lt; (lim - 1); i &lt; (1 &lt;&lt; lim); i++) {
+      roots[i &lt;&lt; 1] = roots[i];
+      double angle_i = angle * (2 * i + 1 - (1 &lt;&lt; lim));
+      roots[(i &lt;&lt; 1) + 1] = base(cos(angle_i), sin(angle_i));
+    }
+    lim++;
+  }
+}
+void fft(vector&lt;base&gt; &amp;a, int n = -1) {
+  if(n == -1) n = a.size();
+  assert((n &amp; (n - 1)) == 0);
+  int zeros = __builtin_ctz(n);
+  ensure_base(zeros);
+  int shift = lim - zeros;
+  for(int i = 0; i &lt; n; i++) if(i &lt; (rev[i] &gt;&gt; shift)) swap(a[i], a[rev[i] &gt;&gt; shift]);
+  for(int k = 1; k &lt; n; k &lt;&lt;= 1) {
+    for(int i = 0; i &lt; n; i += 2 * k) {
+      for(int j = 0; j &lt; k; j++) {
+        base z = a[i + j + k] * roots[j + k];
+        a[i + j + k] = a[i + j] - z;
+        a[i + j] = a[i + j] + z;
+      }
+    }
+  }
+}
+//eq = 0: 4 FFTs in total
+//eq = 1: 3 FFTs in total
+vector&lt;int&gt; multiply(vector&lt;int&gt; &amp;a, vector&lt;int&gt; &amp;b, int eq = 0) {
+  int need = a.size() + b.size() - 1;
+  int p = 0;
+  while((1 &lt;&lt; p) &lt; need) p++;
+  ensure_base(p);
+  int sz = 1 &lt;&lt; p;
+  vector&lt;base&gt; A, B;
+  if(sz &gt; (int)A.size()) A.resize(sz);
+  for(int i = 0; i &lt; (int)a.size(); i++) {
+    int x = (a[i] % mod + mod) % mod;
+    A[i] = base(x &amp; ((1 &lt;&lt; 15) - 1), x &gt;&gt; 15);
+  }
+  fill(A.begin() + a.size(), A.begin() + sz, base{0, 0});
+  fft(A, sz);
+  if(sz &gt; (int)B.size()) B.resize(sz);
+  if(eq) copy(A.begin(), A.begin() + sz, B.begin());
+  else {
+    for(int i = 0; i &lt; (int)b.size(); i++) {
+      int x = (b[i] % mod + mod) % mod;
+      B[i] = base(x &amp; ((1 &lt;&lt; 15) - 1), x &gt;&gt; 15);
+    }
+    fill(B.begin() + b.size(), B.begin() + sz, base{0, 0});
+    fft(B, sz);
+  }
+  double ratio = 0.25 / sz;
+  base r2(0,  - 1), r3(ratio, 0), r4(0,  - ratio), r5(0, 1);
+  for(int i = 0; i &lt;= (sz &gt;&gt; 1); i++) {
+    int j = (sz - i) &amp; (sz - 1);
+    base a1 = (A[i] + conj(A[j])), a2 = (A[i] - conj(A[j])) * r2;
+    base b1 = (B[i] + conj(B[j])) * r3, b2 = (B[i] - conj(B[j])) * r4;
+    if(i != j) {
+      base c1 = (A[j] + conj(A[i])), c2 = (A[j] - conj(A[i])) * r2;
+      base d1 = (B[j] + conj(B[i])) * r3, d2 = (B[j] - conj(B[i])) * r4;
+      A[i] = c1 * d1 + c2 * d2 * r5;
+      B[i] = c1 * d2 + c2 * d1;
+    }
+    A[j] = a1 * b1 + a2 * b2 * r5;
+    B[j] = a1 * b2 + a2 * b1;
+  }
+  fft(A, sz); fft(B, sz);
+  vector&lt;int&gt; res(need);
+  for(int i = 0; i &lt; need; i++) {
+    long long aa = A[i].x + 0.5;
+    long long bb = B[i].x + 0.5;
+    long long cc = A[i].y + 0.5;
+    res[i] = (aa + ((bb % mod) &lt;&lt; 15) + ((cc % mod) &lt;&lt; 30))%mod;
+  }
+  return res;
+}
+template &lt;int32_t MOD&gt;
+struct modint {
+  int32_t value;
+  modint() = default;
+  modint(int32_t value_) : value(value_) {}
+  inline modint&lt;MOD&gt; operator + (modint&lt;MOD&gt; other) const { int32_t c = this-&gt;value + other.value; return modint&lt;MOD&gt;(c &gt;= MOD ? c - MOD : c); }
+  inline modint&lt;MOD&gt; operator - (modint&lt;MOD&gt; other) const { int32_t c = this-&gt;value - other.value; return modint&lt;MOD&gt;(c &lt;    0 ? c + MOD : c); }
+  inline modint&lt;MOD&gt; operator * (modint&lt;MOD&gt; other) const { int32_t c = (int64_t)this-&gt;value * other.value % MOD; return modint&lt;MOD&gt;(c &lt; 0 ? c + MOD : c); }
+  inline modint&lt;MOD&gt; &amp; operator += (modint&lt;MOD&gt; other) { this-&gt;value += other.value; if (this-&gt;value &gt;= MOD) this-&gt;value -= MOD; return *this; }
+  inline modint&lt;MOD&gt; &amp; operator -= (modint&lt;MOD&gt; other) { this-&gt;value -= other.value; if (this-&gt;value &lt;    0) this-&gt;value += MOD; return *this; }
+  inline modint&lt;MOD&gt; &amp; operator *= (modint&lt;MOD&gt; other) { this-&gt;value = (int64_t)this-&gt;value * other.value % MOD; if (this-&gt;value &lt; 0) this-&gt;value += MOD; return *this; }
+  inline modint&lt;MOD&gt; operator - () const { return modint&lt;MOD&gt;(this-&gt;value ? MOD - this-&gt;value : 0); }
+  modint&lt;MOD&gt; pow(uint64_t k) const {
+    modint&lt;MOD&gt; x = *this, y = 1;
+    for (; k; k &gt;&gt;= 1) {
+      if (k &amp; 1) y *= x;
+      x *= x;
+    }
+    return y;
+  }
+  modint sqrt() const {
+    if (value == 0) return 0;
+    if (MOD == 2) return 1;
+    if (pow((MOD - 1) &gt;&gt; 1) == MOD - 1)  return 0; // does not exist, it should be -1, but kept as 0 for this program
+    unsigned int Q = MOD - 1, M = 0, i;
+    modint zQ; while (!(Q &amp; 1)) Q &gt;&gt;= 1, M++;
+    for (int z = 1;; z++) {
+      if (modint(z).pow((MOD - 1) &gt;&gt; 1) == MOD - 1) {
+        zQ = modint(z).pow(Q); break;
+      }
+    }
+    modint t = pow(Q), R = pow((Q + 1) &gt;&gt; 1), r;
+    while (true) {
+      if (t == 1) { r = R; break; }
+      for (i = 1; modint(t).pow(1 &lt;&lt; i) != 1; i++);
+      modint b = modint(zQ).pow(1 &lt;&lt; (M - 1 - i));
+      M = i, zQ = b * b, t = t * zQ, R = R * b;
+    }
+    return min(r, - r + MOD);
+  }
+  modint&lt;MOD&gt; inv() const { return pow(MOD - 2); }  // MOD must be a prime
+  inline modint&lt;MOD&gt; operator /  (modint&lt;MOD&gt; other) const { return *this *  other.inv(); }
+  inline modint&lt;MOD&gt; operator /= (modint&lt;MOD&gt; other)       { return *this *= other.inv(); }
+  inline bool operator == (modint&lt;MOD&gt; other) const { return value == other.value; }
+  inline bool operator != (modint&lt;MOD&gt; other) const { return value != other.value; }
+  inline bool operator &lt; (modint&lt;MOD&gt; other) const { return value &lt; other.value; }
+  inline bool operator &gt; (modint&lt;MOD&gt; other) const { return value &gt; other.value; }
+};
+template &lt;int32_t MOD&gt; modint&lt;MOD&gt; operator * (int64_t value, modint&lt;MOD&gt; n) { return modint&lt;MOD&gt;(value) * n; }
+template &lt;int32_t MOD&gt; modint&lt;MOD&gt; operator * (int32_t value, modint&lt;MOD&gt; n) { return modint&lt;MOD&gt;(value % MOD) * n; }
+template &lt;int32_t MOD&gt; ostream &amp; operator &lt;&lt; (ostream &amp; out, modint&lt;MOD&gt; n) { return out &lt;&lt; n.value; }
+
+using mint = modint&lt;mod&gt;;
+struct poly {
+  vector&lt;mint&gt; a;
+  inline void normalize() {
+    while((int)a.size() &amp;&amp; a.back() == 0) a.pop_back();
+  }
+  template&lt;class...Args&gt; poly(Args...args): a(args...) { }
+  poly(const initializer_list&lt;mint&gt; &amp;x): a(x.begin(), x.end()) { }
+  int size() const { return (int)a.size(); }
+  inline mint coef(const int i) const { return (i &lt; a.size() &amp;&amp; i &gt;= 0) ? a[i]: mint(0); }
+  mint operator[](const int i) const { return (i &lt; a.size() &amp;&amp; i &gt;= 0) ? a[i]: mint(0); } //Beware!! p[i] = k won't change the value of p.a[i]
+  bool is_zero() const {
+    for (int i = 0; i &lt; size(); i++) if (a[i] != 0) return 0;
+    return 1;
+  }   
+  poly operator + (const poly &amp;x) const {
+    int n = max(size(), x.size());
+    vector&lt;mint&gt; ans(n);
+    for(int i = 0; i &lt; n; i++) ans[i] = coef(i) + x.coef(i);
+    while ((int)ans.size() &amp;&amp; ans.back() == 0) ans.pop_back();
+    return ans;
+  }
+  poly operator - (const poly &amp;x) const {
+    int n = max(size(), x.size());
+    vector&lt;mint&gt; ans(n);
+    for(int i = 0; i &lt; n; i++) ans[i] = coef(i) - x.coef(i);
+    while ((int)ans.size() &amp;&amp; ans.back() == 0) ans.pop_back();
+    return ans;
+  }
+  poly operator * (const poly&amp; b) const {
+    if(is_zero() || b.is_zero()) return {};
+    vector&lt;int&gt; A, B;
+    for(auto x: a) A.push_back(x.value);
+    for(auto x: b.a) B.push_back(x.value);
+    auto res = multiply(A, B, (A == B));
+    vector&lt;mint&gt; ans;
+    for(auto x: res) ans.push_back(mint(x));
+    while ((int)ans.size() &amp;&amp; ans.back() == 0) ans.pop_back();
+    return ans;
+  }
+  poly operator * (const mint&amp; x) const {
+    int n = size();
+    vector&lt;mint&gt; ans(n);
+    for(int i = 0; i &lt; n; i++) ans[i] = a[i] * x;
+    return ans;
+  }
+  poly operator / (const mint &amp;x) const{ return (*this) * x.inv(); }
+  poly&amp; operator += (const poly &amp;x) { return *this = (*this) + x; }
+  poly&amp; operator -= (const poly &amp;x) { return *this = (*this) - x; }
+  poly&amp; operator *= (const poly &amp;x) { return *this = (*this) * x; }
+  poly&amp; operator *= (const mint &amp;x) { return *this = (*this) * x; }
+  poly&amp; operator /= (const mint &amp;x) { return *this = (*this) / x; }
+  poly mod_xk(int k) const { return {a.begin(), a.begin() + min(k, size())}; } //modulo by x^k
+  poly mul_xk(int k) const { // multiply by x^k
+    poly ans(*this);
+    ans.a.insert(ans.a.begin(), k, 0);
+    return ans;
+  }
+  poly div_xk(int k) const { // divide by x^k
+    return vector&lt;mint&gt;(a.begin() + min(k, (int)a.size()), a.end());
+  }
+  poly substr(int l, int r) const { // return mod_xk(r).div_xk(l)
+    l = min(l, size());
+    r = min(r, size());
+    return vector&lt;mint&gt;(a.begin() + l, a.begin() + r);
+  }
+  poly reverse_it(int n, bool rev = 0) const { // reverses and leaves only n terms
+    poly ans(*this);
+    if(rev) { // if rev = 1 then tail goes to head
+      ans.a.resize(max(n, (int)ans.a.size()));
+    }
+    reverse(ans.a.begin(), ans.a.end());
+    return ans.mod_xk(n);
+  }
+  poly differentiate() const {
+    int n = size(); vector&lt;mint&gt; ans(n);
+    for(int i = 1; i &lt; size(); i++) ans[i - 1] = coef(i) * i;
+    return ans;
+  }
+  poly integrate() const {
+    int n = size(); vector&lt;mint&gt; ans(n + 1);
+    for(int i = 0; i &lt; size(); i++) ans[i + 1] = coef(i) / (i + 1);
+    return ans;
+  }
+  poly inverse(int n) const {  // 1 / p(x) % x^n, O(nlogn)
+    assert(!is_zero()); assert(a[0] != 0);
+    poly ans{mint(1) / a[0]};
+    for(int i = 1; i &lt; n; i *= 2) {
+      ans = (ans * mint(2) - ans * ans * mod_xk(2 * i)).mod_xk(2 * i);
+    }
+    return ans.mod_xk(n);
+  }
+  pair&lt;poly, poly&gt; divmod_slow(const poly &amp;b) const { // when divisor or quotient is small
+    vector&lt;mint&gt; A(a);
+    vector&lt;mint&gt; ans;
+    while(A.size() &gt;= b.a.size()) {
+      ans.push_back(A.back() / b.a.back());
+      if(ans.back() != mint(0)) {
+        for(size_t i = 0; i &lt; b.a.size(); i++) {
+          A[A.size() - i - 1] -= ans.back() * b.a[b.a.size() - i - 1];
+        }
+      }
+      A.pop_back();
+    }
+    reverse(ans.begin(), ans.end());
+    return {ans, A};
+  }
+  pair&lt;poly, poly&gt; divmod(const poly &amp;b) const { // returns quotient and remainder of a mod b
+    if(size() &lt; b.size()) return {poly{0}, *this};
+    int d = size() - b.size();
+    if(min(d, b.size()) &lt; 250) return divmod_slow(b);
+    poly D = (reverse_it(d + 1) * b.reverse_it(d + 1).inverse(d + 1)).mod_xk(d + 1).reverse_it(d + 1, 1);
+    return {D, *this - (D * b)};
+  }
+  poly operator / (const poly &amp;t) const {return divmod(t).first;}
+  poly operator % (const poly &amp;t) const {return divmod(t).second;}
+  poly&amp; operator /= (const poly &amp;t) {return *this = divmod(t).first;}
+  poly&amp; operator %= (const poly &amp;t) {return *this = divmod(t).second;}
+  poly log(int n) const { //ln p(x) mod x^n
+    assert(a[0] == 1);
+    return (differentiate().mod_xk(n) * inverse(n)).integrate().mod_xk(n);
+  }
+  poly exp(int n) const { //e ^ p(x) mod x^n
+    if(is_zero()) return {1};
+    assert(a[0] == 0);
+    poly ans({1});
+    int i = 1;
+    while(i &lt; n) {
+      poly C = ans.log(2 * i).div_xk(i) - substr(i, 2 * i);
+      ans -= (ans * C).mod_xk(i).mul_xk(i);
+      i *= 2;
+    }
+    return ans.mod_xk(n);
+  }
+  //better for small k, k &lt; 100000
+  poly pow(int k, int n) const { // p(x)^k mod x^n
+    if(is_zero()) return *this;
+    poly ans({1}), b = mod_xk(n);
+    while(k) {
+      if(k &amp; 1) ans = (ans * b).mod_xk(n);
+      b = (b * b).mod_xk(n);
+      k &gt;&gt;= 1;
+    }
+    return ans;
+  }
+  int leading_xk() const { //minimum i such that C[i] &gt; 0
+    if(is_zero()) return 1000000000;
+    int res = 0; while(a[res] == 0) res++;
+    return res;
+  }
+  //better for k &gt; 100000
+  poly pow2(int k, int n) const { // p(x)^k mod x^n
+    if(is_zero()) return *this;
+    int i = leading_xk();
+    mint j = a[i];
+    poly t = div_xk(i) / j;
+    poly ans = (t.log(n) * mint(k)).exp(n);
+    if (1LL * i * k &gt; n) ans = {0};
+    else ans = ans.mul_xk(i * k).mod_xk(n);
+    ans *= (j.pow(k));
+    return ans;
+  }
+  // if the poly is not zero but the result is zero, then no solution
+  poly sqrt(int n) const {
+    if ((*this)[0] == mint(0)) {
+      for (int i = 1; i &lt; size(); i++) {
+        if ((*this)[i] != mint(0)) {
+          if (i &amp; 1) return {};
+          if (n - i / 2 &lt;= 0) break;
+          return div_xk(i).sqrt(n - i / 2).mul_xk(i / 2);
+        }
+      }
+      return {};
+    }
+    mint s = (*this)[0].sqrt();
+    if (s == 0)  return {};
+    poly y = *this / (*this)[0];
+    poly ret({1});
+    mint inv2 = mint(1) / 2;
+    for (int i = 1; i &lt; n; i &lt;&lt;= 1) {
+      ret = (ret + y.mod_xk(i &lt;&lt; 1) * ret.inverse(i &lt;&lt; 1)) * inv2;
+    }
+    return ret.mod_xk(n) * s;
+  }
+  poly root(int n, int k = 2) const { //kth root of p(x) mod x^n
+    if(is_zero()) return *this;
+    if (k == 1) return mod_xk(n);
+    assert(a[0] == 1);
+    poly q({1});
+    for(int i = 1; i &lt; n; i &lt;&lt;= 1){
+      if(k == 2) q += mod_xk(2 * i) * q.inverse(2 * i);
+      else q = q * mint(k - 1) + mod_xk(2 * i) * q.inverse(2 * i).pow(k - 1, 2 * i);
+      q = q.mod_xk(2 * i) / mint(k);
+    }
+    return q.mod_xk(n);
+  }
+  poly mulx(mint x) { //component-wise multiplication with x^k
+    mint cur = 1; poly ans(*this);
+    for(int i = 0; i &lt; size(); i++) ans.a[i] *= cur, cur *= x;
+    return ans;
+  }
+  poly mulx_sq(mint x) { //component-wise multiplication with x^{k^2}
+    mint cur = x, total = 1, xx = x * x; poly ans(*this);
+    for(int i = 0; i &lt; size(); i++) ans.a[i] *= total, total *= cur, cur *= xx;
+    return ans;
+  }
+  vector&lt;mint&gt; chirpz_even(mint z, int n) { //P(1), P(z^2), P(z^4), ..., P(z^2(n-1))
+    int m = size() - 1;
+    if(is_zero()) return vector&lt;mint&gt;(n, 0);
+    vector&lt;mint&gt; vv(m + n);
+    mint iz = z.inv(), zz = iz * iz, cur = iz, total = 1;
+    for(int i = 0; i &lt;= max(n - 1, m); i++) {
+      if(i &lt;= m) vv[m - i] = total;
+      if(i &lt; n) vv[m + i] = total;
+      total *= cur; cur *= zz;
+    }
+    poly w = (mulx_sq(z) * vv).substr(m, m + n).mulx_sq(z);
+    vector&lt;mint&gt; ans(n);
+    for(int i = 0; i &lt; n; i++) ans[i] = w[i];
+    return ans;
+  }
+  //O(nlogn)
+  vector&lt;mint&gt; chirpz(mint z, int n) { //P(1), P(z), P(z^2), ..., P(z^(n-1))
+    auto even = chirpz_even(z, (n + 1) / 2);
+    auto odd = mulx(z).chirpz_even(z, n / 2);
+    vector&lt;mint&gt; ans(n);
+    for(int i = 0; i &lt; n / 2; i++) {
+      ans[2 * i] = even[i];
+      ans[2 * i + 1] = odd[i];
+    }
+    if(n % 2 == 1) ans[n - 1] = even.back();
+    return ans;
+  }
+  poly shift_it(int m, vector&lt;poly&gt; &amp;pw) {
+    if (size() &lt;= 1) return *this;
+    while (m &gt;= size()) m /= 2;
+    poly q(a.begin() + m, a.end());
+    return q.shift_it(m, pw) * pw[m] + mod_xk(m).shift_it(m, pw);
+  };
+  //n log(n)
+  poly shift(mint a) { //p(x + a)
+    int n = size();
+    if (n == 1) return *this;
+    vector&lt;poly&gt; pw(n);
+    pw[0] = poly({1});
+    pw[1] = poly({a, 1});
+    int i = 2;
+    for (; i &lt; n; i *= 2) pw[i] = pw[i / 2] * pw[i / 2];
+    return shift_it(i, pw);
+  }
+  mint eval(mint x) { // evaluates in single point x
+    mint ans(0);
+    for(int i = size() - 1; i &gt;= 0; i--) {
+      ans *= x;
+      ans += a[i];
+    }
+    return ans;
+  }
+  // p(g(x))
+  // O(n^2 logn)
+  poly composition_brute(poly g, int deg){
+    int n = size();
+    poly c(deg, 0), pw({1});
+    for (int i = 0; i &lt; min(deg, n); i++){
+      int d = min(deg, (int)pw.size());
+      for (int j = 0; j &lt; d; j++){
+        c.a[j] += coef(i) * pw[j];
+      }
+      pw *= g;
+      if (pw.size() &gt; deg) pw.a.resize(deg);
+    }
+    return c;
+  }
+  // p(g(x))
+  // O(nlogn * sqrt(nlogn))
+  poly composition(poly g, int deg) {
+    int n = size();
+    int k = 1;
+    while (k * k &lt;= n) k++;
+    k--;
+    int d = n / k;
+    if (k * d &lt; n) d++;
+    vector&lt;poly&gt; pw(k + 3, poly({1}));
+    for(int i = 1; i &lt;= k + 2; i++) {
+      pw[i] = pw[i - 1] * g;
+      if (pw[i].size() &gt; deg) pw[i].a.resize(deg);
+    }
+    vector&lt;poly&gt; fi(k, poly(deg, 0));
+    for (int i = 0; i &lt; k; i++) {
+      for (int j = 0; j &lt; d; j++) {
+        int idx = i * d + j;
+        if (idx &gt;= n) break;
+        int sz = min(fi[i].size(), pw[j].size());
+        for (int t = 0; t &lt; sz; t++) {
+          fi[i].a[t] += pw[j][t] * coef(idx);
+        }
+      }
+    }
+    poly ret(deg, 0), gd({1});
+    for (int i = 0; i &lt; k; i++){
+      fi[i] = fi[i] * gd;
+      int sz = min((int)ret.size(), (int)fi[i].size());
+      for (int j = 0; j &lt; sz; j++) ret.a[j] += fi[i][j];
+      gd = gd * pw[d];
+      if (gd.size() &gt; deg) gd.a.resize(deg);
+    }
+    return ret;
+  }
+  poly build(vector&lt;poly&gt; &amp;ans, int v, int l, int r, vector&lt;mint&gt; &amp;vec) { //builds evaluation tree for (x-a1)(x-a2)...(x-an)
+    if(l == r) return ans[v] = poly({-vec[l], 1});
+    int mid = l + r &gt;&gt; 1;
+    return ans[v] = build(ans, 2 * v, l, mid, vec) * build(ans, 2 * v + 1, mid + 1, r, vec);
+  }
+  vector&lt;mint&gt; eval(vector&lt;poly&gt; &amp;tree, int v, int l, int r, vector&lt;mint&gt; &amp;vec) { // auxiliary evaluation function
+    if(l == r) return {eval(vec[l])};
+    if (size() &lt; 400) {
+      vector&lt;mint&gt; ans(r - l + 1, 0);
+      for (int i = l; i &lt;= r; i++) ans[i - l] = eval(vec[i]);
+      return ans; 
+    }
+    int mid = l + r &gt;&gt; 1;
+    auto A = (*this % tree[2 * v]).eval(tree, 2 * v, l, mid, vec);
+    auto B = (*this % tree[2 * v + 1]).eval(tree, 2 * v + 1, mid + 1, r, vec);
+    A.insert(A.end(), B.begin(), B.end());
+    return A;
+  }
+  //O(nlog^2n)
+  vector&lt;mint&gt; eval(vector&lt;mint&gt; x) {// evaluate polynomial in (x_0, ..., x_n-1)
+    int n = x.size();
+    if(is_zero()) return vector&lt;mint&gt;(n, mint(0));
+    vector&lt;poly&gt; tree(4 * n);
+    build(tree, 1, 0, n - 1, x);
+    return eval(tree, 1, 0, n - 1, x);
+  }
+  poly interpolate(vector&lt;poly&gt; &amp;tree, int v, int l, int r, int ly, int ry, vector&lt;mint&gt; &amp;y) { //auxiliary interpolation function
+    if(l == r) return {y[ly] / a[0]};
+    int mid = l + r &gt;&gt; 1;
+    int midy = ly + ry &gt;&gt; 1;
+    auto A = (*this % tree[2 * v]).interpolate(tree, 2 * v, l, mid, ly, midy, y);
+    auto B = (*this % tree[2 * v + 1]).interpolate(tree, 2 * v + 1, mid + 1, r, midy + 1, ry, y);
+    return A * tree[2 * v + 1] + B * tree[2 * v];
+  }
+};
+//O(nlog^2n)
+poly interpolate(vector&lt;mint&gt; x, vector&lt;mint&gt; y) { //interpolates minimum polynomial from (xi, yi) pairs
+  int n = x.size(); assert(n == (int)y.size());//assert(all x are distinct)
+  vector&lt;poly&gt; tree(4 * n);
+  poly tmp({1});
+  return tmp.build(tree, 1, 0, n - 1, x).differentiate().interpolate(tree, 1, 0, n - 1, 0, n - 1, y);
+}
+//O(a.size() * b.size())
+//if gcd.size() - 1 = number of common roots between a and b
+poly gcd(poly a, poly b) {
+  return b.is_zero()? a : gcd(b, a % b);
+}
+//Let ra_0, ..., ra_n be the roots of A and rb_0, ..., rb_m be the roots of B
+//resultant = A(rb_0) * ... A(rb_m). It is 0 iif there is a common root between A and B
+//O(a.size() * b.size())
+mint resultant(poly a, poly b) { //computes resultant of a and b, assert(!a.is_zero())
+  if(b.is_zero() || a.is_zero()) return 0;
+  else if(b.size() == 1) return b.a.back().pow((int)a.size() - 1);
+  else {
+    int pw = (int)a.size() - 1;
+    a %= b;
+    pw -= (int)a.size() - 1;
+    mint mul = b.a.back().pow(pw) * mint(((b.size() - 1) &amp; (a.size() - 1) &amp; 1) ? -1 : 1);
+    mint ans = resultant(b, a);
+    return ans * mul;
+  }
+}
+int32_t main() {
+  ios_base::sync_with_stdio(0);
+  cin.tie(0);
+  int n, m; cin &gt;&gt; n &gt;&gt; m;
+  vector&lt;mint&gt; a, b;
+  a.resize(m + 1);
+  a[0] = 1;
+  for(int i = 1; i &lt;= n; i++) {
+    int x; cin &gt;&gt; x;
+    if (x &lt;= m) a[x] = -4;
+  }
+  b = poly(a).root(m + 1).a;
+  if (b.size() == 1) {
+    for(int i = 1; i &lt;= m; i++) cout &lt;&lt; 0 &lt;&lt; '\n';
+    return 0;
+  }
+  b[0] += 1;
+  a = poly(b).inverse(m + 1).a;
+  a.resize(m + 1);
+  for(int i = 1; i &lt;= m; i++) cout &lt;&lt; a[i] * 2 &lt;&lt; '\n';
+  return 0;
+}
+// https://vjudge.net/problem/CodeForces-438E</code></pre><h3>How to read the template</h3><p>Important components:</p><ul><li><span class="inlineCode">modint</span>: modular integer wrapper.</li><li><span class="inlineCode">multiply</span>: convolution engine.</li><li><span class="inlineCode">poly</span>: coefficient vector wrapper.</li><li><span class="inlineCode">normalize</span>: removes trailing zeros.</li><li><span class="inlineCode">mod_xk(k)</span>: keeps first <span class="inlineCode">k</span> coefficients.</li><li><span class="inlineCode">mul_xk(k)</span> / <span class="inlineCode">div_xk(k)</span>: multiply/divide by <span class="inlineCode">x^k</span>.</li><li><span class="inlineCode">inverse(n)</span>: formal inverse modulo <span class="inlineCode">x^n</span>.</li><li><span class="inlineCode">log(n)</span>: formal logarithm.</li><li><span class="inlineCode">exp(n)</span>: formal exponential.</li><li><span class="inlineCode">pow(k,n)</span>: formal power.</li><li><span class="inlineCode">sqrt(n)</span>: formal square root.</li><li><span class="inlineCode">divmod</span>: polynomial division and remainder.</li><li><span class="inlineCode">eval</span>: single or multipoint evaluation.</li><li><span class="inlineCode">interpolate</span>: reconstruct polynomial from points.</li><li><span class="inlineCode">shift</span>: compute <span class="inlineCode">P(x + a)</span>.</li></ul></section>
+<section class="card" id="compact-lagrange-interpolation-template"><h2>Compact Lagrange interpolation template</h2><p>Use this when you know values at consecutive points:</p><pre class="mathfig">P(a), P(a+d), P(a+2d), ..., P(a+nd)</pre><p>and want <span class="inlineCode">P(x)</span> quickly without reconstructing all coefficients.</p><pre><code>#include&lt;bits/stdc++.h&gt;
+using namespace std;
+
+const int N = 3e5 + 9, mod = 1e9 + 7;
+
+template &lt;int32_t MOD&gt;
+struct modint {
+  int32_t value;
+  modint() = default;
+  modint(int32_t value_) : value(value_) {}
+  inline modint&lt;MOD&gt; operator + (modint&lt;MOD&gt; other) const { int32_t c = this-&gt;value + other.value; return modint&lt;MOD&gt;(c &gt;= MOD ? c - MOD : c); }
+  inline modint&lt;MOD&gt; operator - (modint&lt;MOD&gt; other) const { int32_t c = this-&gt;value - other.value; return modint&lt;MOD&gt;(c &lt;    0 ? c + MOD : c); }
+  inline modint&lt;MOD&gt; operator * (modint&lt;MOD&gt; other) const { int32_t c = (int64_t)this-&gt;value * other.value % MOD; return modint&lt;MOD&gt;(c &lt; 0 ? c + MOD : c); }
+  inline modint&lt;MOD&gt; &amp; operator += (modint&lt;MOD&gt; other) { this-&gt;value += other.value; if (this-&gt;value &gt;= MOD) this-&gt;value -= MOD; return *this; }
+  inline modint&lt;MOD&gt; &amp; operator -= (modint&lt;MOD&gt; other) { this-&gt;value -= other.value; if (this-&gt;value &lt;    0) this-&gt;value += MOD; return *this; }
+  inline modint&lt;MOD&gt; &amp; operator *= (modint&lt;MOD&gt; other) { this-&gt;value = (int64_t)this-&gt;value * other.value % MOD; if (this-&gt;value &lt; 0) this-&gt;value += MOD; return *this; }
+  inline modint&lt;MOD&gt; operator - () const { return modint&lt;MOD&gt;(this-&gt;value ? MOD - this-&gt;value : 0); }
+  modint&lt;MOD&gt; pow(uint64_t k) const {
+    modint&lt;MOD&gt; x = *this, y = 1;
+    for (; k; k &gt;&gt;= 1) {
+      if (k &amp; 1) y *= x;
+      x *= x;
+    }
+    return y;
+  }
+  modint&lt;MOD&gt; inv() const { return pow(MOD - 2); }  // MOD must be a prime
+  inline modint&lt;MOD&gt; operator /  (modint&lt;MOD&gt; other) const { return *this *  other.inv(); }
+  inline modint&lt;MOD&gt; operator /= (modint&lt;MOD&gt; other)       { return *this *= other.inv(); }
+  inline bool operator == (modint&lt;MOD&gt; other) const { return value == other.value; }
+  inline bool operator != (modint&lt;MOD&gt; other) const { return value != other.value; }
+  inline bool operator &lt; (modint&lt;MOD&gt; other) const { return value &lt; other.value; }
+  inline bool operator &gt; (modint&lt;MOD&gt; other) const { return value &gt; other.value; }
+};
+template &lt;int32_t MOD&gt; modint&lt;MOD&gt; operator * (int64_t value, modint&lt;MOD&gt; n) { return modint&lt;MOD&gt;(value) * n; }
+template &lt;int32_t MOD&gt; modint&lt;MOD&gt; operator * (int32_t value, modint&lt;MOD&gt; n) { return modint&lt;MOD&gt;(value % MOD) * n; }
+template &lt;int32_t MOD&gt; ostream &amp; operator &lt;&lt; (ostream &amp; out, modint&lt;MOD&gt; n) { return out &lt;&lt; n.value; }
+
+using mint = modint&lt;mod&gt;;
+
+//p = first at least n + 1 points: a, a+d, ..., a+n*d of the n degree polynomial, returns f(x)
+mint Lagrange(const vector&lt;mint&gt; &amp;p, mint x, mint a = 0, mint d = 1) {
+  int n = p.size() - 1;
+  if (a == 0 and d == 1 and x.value &lt;= n) return p[x.value];
+ 
+  vector&lt;mint&gt; pref(n + 1, 1), suf(n + 1, 1);
+  for (int i = 0; i &lt; n; i++) pref[i + 1] = pref[i] * (x - (a + d * i));
+  for (int i = n; i &gt; 0; i--) suf[i - 1] = suf[i] * (x - (a + d * i));
+ 
+  vector&lt;mint&gt; fact(n + 1, 1),finv(n + 1, 1);
+  for (int i = 1; i &lt;= n; i++) fact[i] = fact[i - 1] * d * i;
+  finv[n] /= fact[n];
+  for (int i = n; i &gt;= 1; i--) finv[i - 1] = finv[i] * d * i;
+ 
+  mint ans = 0;
+  for (int i = 0; i &lt;= n; i++) {
+    mint tmp = p[i] * pref[i] * suf[i] * finv[i] * finv[n-i];
+    if ((n - i) &amp; 1) ans -= tmp;
+    else ans += tmp;
+  }
+ 
+  return ans;
+}
+int32_t main() {
+  int n, k; cin &gt;&gt; n &gt;&gt; k;
+  vector&lt;mint&gt; p;
+  mint sum = 0; p.push_back(0);
+  for (int i = 1; i &lt;= k + 1; i++) {
+    sum += mint(i).pow(k);
+    p.push_back(sum);
+  }
+  cout &lt;&lt; Lagrange(p, n) &lt;&lt; '\n';
+  return 0;
+}</code></pre><div class="diagramWrap"><div class="diagramHeader"><div class="diagramTitle">Diagram &middot; Interpolation: recover the curve from samples</div></div>
+<svg class="graphsvg" viewBox="0 0 760 420" preserveAspectRatio="xMidYMid meet">
+<line x1="100" y1="360" x2="680" y2="360" stroke="var(--border)" stroke-width="2"/>
+<line x1="120" y1="60" x2="120" y2="380" stroke="var(--border)" stroke-width="2"/>
+<path d="M140,330 Q330,60 660,300" fill="none" stroke="var(--accent2)" stroke-width="3"/>
+<circle cx="180" cy="300" r="8" fill="var(--bad)"/><circle cx="360" cy="150" r="8" fill="var(--bad)"/><circle cx="560" cy="250" r="8" fill="var(--bad)"/>
+<text x="120" y="40" font-size="17" font-weight="900" fill="var(--muted)">3 points determine exactly one degree-&le;2 polynomial through them.</text>
+<text x="180" y="395" font-size="15" font-weight="800" fill="var(--good)">interpolation = recover the curve from its samples</text>
+</svg></div></section>
+<section class="card" id="key-operations-explained"><h2>Key operations explained</h2><h3>8.1 Multiplication</h3><p>Naive multiplication is <span class="inlineCode">O(nm)</span>. NTT/FFT reduces it to:</p><pre class="mathfig">O(n log n)</pre><p>when degrees are large.</p><h3>8.2 Inverse</h3><p>Suppose we already know <span class="inlineCode">B</span> such that:</p><pre class="mathfig">A B = 1 mod x^k</pre><p>Newton refinement:</p><pre class="mathfig">B_new = B * (2 - A B) mod x^(2k)</pre><p>Why? Let error be:</p><pre class="mathfig">A B = 1 - E</pre><p>Then:</p><pre class="mathfig">A * B(2 - AB) = (AB)(2 - AB)
+= (1 - E)(1 + E)
+= 1 - E^2</pre><p>The error squares, so the number of correct coefficients doubles.</p><h3>8.3 Logarithm</h3><p>Derivative rule:</p><pre class="mathfig">(log A)' = A' / A</pre><p>So:</p><pre class="mathfig">log A = integral(A' * inverse(A))</pre><h3>8.4 Exponential</h3><p><span class="inlineCode">exp</span> is inverse of <span class="inlineCode">log</span>. Newton update solves:</p><pre class="mathfig">log B = A</pre><p>One common refinement:</p><pre class="mathfig">B_new = B * (1 - log(B) + A)</pre><h3>8.5 Division and remainder</h3><p>For <span class="inlineCode">A / B</span>, reverse both polynomials, use inverse of reversed divisor, then reverse back. This converts division by highest terms into FPS inverse by constant term.</p><h3>8.6 Multipoint evaluation</h3><p>Naively evaluating at <span class="inlineCode">q</span> points costs <span class="inlineCode">O(nq)</span>. Product tree reduces it to near:</p><pre class="mathfig">O(n log^2 n)</pre><p>depending on multiplication implementation.</p></section>
+<section class="card" id="proof-sketches"><h2>Proof sketches</h2><h3>Multipoint evaluation correctness</h3><p>At node range <span class="inlineCode">[l,r]</span>, tree polynomial is:</p><pre class="mathfig">M(x) = product(x - x_i)</pre><p>For every point in that range, <span class="inlineCode">M(x_i) = 0</span>. Therefore:</p><pre class="mathfig">P(x_i) = (P mod M)(x_i)</pre><p>Passing remainders down the tree preserves the value at all relevant points. At a leaf, the remainder has degree 0, so it is the answer.</p><h3>Interpolation uniqueness</h3><p>A nonzero polynomial of degree at most <span class="inlineCode">n-1</span> has at most <span class="inlineCode">n-1</span> roots. If two degree <span class="inlineCode">&lt; n</span> polynomials agree at <span class="inlineCode">n</span> distinct points, their difference has <span class="inlineCode">n</span> roots, impossible unless the difference is zero. Therefore interpolation is unique.</p><h3>Lagrange formula correctness</h3><p>For each point <span class="inlineCode">i</span>, construct basis polynomial <span class="inlineCode">L_i(x)</span> that equals 1 at <span class="inlineCode">x_i</span> and 0 at all other known points. Then:</p><pre class="mathfig">P(x) = sum y_i L_i(x)</pre><p>At every known point, all terms vanish except the correct one.</p></section>
+<section class="card" id="complexity-guide"><h2>Complexity guide</h2><table><thead><tr><th>Operation</th><th>Typical complexity</th></tr></thead><tbody><tr><td>addition/subtraction</td><td><span class="inlineCode">O(n)</span></td></tr><tr><td>naive multiplication</td><td><span class="inlineCode">O(nm)</span></td></tr><tr><td>NTT multiplication</td><td><span class="inlineCode">O(n log n)</span></td></tr><tr><td>inverse/log/exp/sqrt</td><td><span class="inlineCode">O(n log n)</span> or <span class="inlineCode">O(n log^2 n)</span> depending implementation</td></tr><tr><td>division</td><td><span class="inlineCode">O(n log n)</span></td></tr><tr><td>multipoint evaluation</td><td><span class="inlineCode">O(n log^2 n)</span></td></tr><tr><td>interpolation</td><td><span class="inlineCode">O(n log^2 n)</span></td></tr><tr><td>Lagrange at one point for consecutive x</td><td><span class="inlineCode">O(n)</span></td></tr></tbody></table></section>
+<section class="card" id="when-not-to-use-heavy-polynomial-templates"><h2>When NOT to use heavy polynomial templates</h2><table><thead><tr><th>Situation</th><th>Better approach</th></tr></thead><tbody><tr><td>degree &lt;= 300</td><td>simple <span class="inlineCode">O(n^2)</span> is often easier</td></tr><tr><td>one evaluation only</td><td>Horner <span class="inlineCode">O(n)</span></td></tr><tr><td>few points</td><td>direct evaluation/interpolation</td></tr><tr><td>modulus has no suitable root for NTT</td><td>FFT, CRT, or naive</td></tr><tr><td>coefficients are huge exact integers</td><td>arbitrary precision / CRT</td></tr><tr><td>only subset sums with small sum</td><td>bitset DP</td></tr></tbody></table></section>
+<section class="card" id="edge-case-audit"><h2>Edge-case audit</h2><ul><li><span class="inlineCode">inverse</span> requires nonzero constant term.</li><li><span class="inlineCode">log</span> usually requires <span class="inlineCode">P[0] = 1</span>.</li><li><span class="inlineCode">exp</span> usually requires <span class="inlineCode">P[0] = 0</span>.</li><li><span class="inlineCode">sqrt</span> requires square root of constant term.</li><li>Division by zero polynomial is invalid.</li><li>Interpolation points must be distinct.</li><li>Lagrange consecutive-point version assumes equal spacing.</li><li>Truncate after FPS operations.</li><li>Normalize trailing zeros.</li></ul></section>
+<section class="card" id="recognition-rules"><h2>Recognition rules</h2><p>Use polynomial algorithms when:</p><ul><li>statement asks for many convolutions;</li><li>asks for coefficient of product;</li><li>many evaluations/interpolations;</li><li>recurrence/generating function appears;</li><li>operation is on formal power series;</li><li>combinatorial choices combine additively.</li></ul></section>
+<section class="card" id="worked-problem-lagrange-sum-of-powers"><h2>Worked problem — Lagrange sum of powers</h2><p>Problem story: compute:</p><pre class="mathfig">1^k + 2^k + ... + n^k mod MOD</pre><p>For fixed <span class="inlineCode">k</span>, this is a polynomial in <span class="inlineCode">n</span> of degree <span class="inlineCode">k+1</span>. Evaluate it at <span class="inlineCode">0..k+1</span>, then interpolate at <span class="inlineCode">n</span>.</p><p>VJudge idea: Library Checker / common interpolation tasks</p><h3>Full compact code</h3><pre><code>#include &lt;bits/stdc++.h&gt;
+using namespace std;
+const long long MOD = 1000000007;
+
+long long mod_pow(long long a, long long e) {
+    long long r = 1;
+    while (e) {
+        if (e &amp; 1) r = r * a % MOD;
+        a = a * a % MOD;
+        e &gt;&gt;= 1;
+    }
+    return r;
+}
+
+long long lagrange_consecutive(const vector&lt;long long&gt;&amp; y, long long x) {
+    int n = (int)y.size() - 1;
+    if (0 &lt;= x &amp;&amp; x &lt;= n) return y[x];
+
+    vector&lt;long long&gt; pref(n + 2, 1), suf(n + 2, 1);
+    for (int i = 0; i &lt;= n; i++) pref[i + 1] = pref[i] * ((x - i) % MOD + MOD) % MOD;
+    for (int i = n; i &gt;= 0; i--) suf[i] = suf[i + 1] * ((x - i) % MOD + MOD) % MOD;
+
+    vector&lt;long long&gt; fact(n + 1, 1), invfact(n + 1, 1);
+    for (int i = 1; i &lt;= n; i++) fact[i] = fact[i - 1] * i % MOD;
+    invfact[n] = mod_pow(fact[n], MOD - 2);
+    for (int i = n; i &gt;= 1; i--) invfact[i - 1] = invfact[i] * i % MOD;
+
+    long long ans = 0;
+    for (int i = 0; i &lt;= n; i++) {
+        long long num = pref[i] * suf[i + 1] % MOD;
+        long long den_inv = invfact[i] * invfact[n - i] % MOD;
+        if ((n - i) &amp; 1) den_inv = (MOD - den_inv) % MOD;
+        ans = (ans + y[i] * num % MOD * den_inv) % MOD;
+    }
+    return ans;
+}
+
+int main() {
+    ios::sync_with_stdio(false);
+    cin.tie(nullptr);
+
+    long long n;
+    int k;
+    cin &gt;&gt; n &gt;&gt; k;
+
+    vector&lt;long long&gt; y(k + 2 + 1, 0);
+    for (int i = 1; i &lt;= k + 2; i++) {
+        y[i] = (y[i - 1] + mod_pow(i, k)) % MOD;
+    }
+    cout &lt;&lt; lagrange_consecutive(y, n) &lt;&lt; '\n';
+    return 0;
+}</code></pre></section>
+<section class="card" id="practice-pack"><h2>Practice pack</h2><p>Each links to its exact Virtual Judge page.</p><ul><li><a href="https://vjudge.net/problem/Yosupo-convolution_mod" target="_blank" rel="noopener">Library Checker — Polynomial Multiplication / Convolution</a></li><li><a href="https://vjudge.net/problem/Yosupo-inv_of_formal_power_series" target="_blank" rel="noopener">Library Checker — Inverse of Formal Power Series</a></li><li><a href="https://vjudge.net/problem/Yosupo-log_of_formal_power_series" target="_blank" rel="noopener">Library Checker — Logarithm of Formal Power Series</a></li><li><a href="https://vjudge.net/problem/Yosupo-exp_of_formal_power_series" target="_blank" rel="noopener">Library Checker — Exponential of Formal Power Series</a></li><li><a href="https://vjudge.net/problem/Yosupo-pow_of_formal_power_series" target="_blank" rel="noopener">Library Checker — Power of Formal Power Series</a></li><li><a href="https://vjudge.net/problem/Yosupo-sqrt_of_formal_power_series" target="_blank" rel="noopener">Library Checker — Square Root of Formal Power Series</a></li><li><a href="https://vjudge.net/problem/Yosupo-multipoint_evaluation" target="_blank" rel="noopener">Library Checker — Multipoint Evaluation</a></li><li><a href="https://vjudge.net/problem/Yosupo-polynomial_interpolation" target="_blank" rel="noopener">Library Checker — Polynomial Interpolation</a></li><li><a href="https://vjudge.net/problem/AtCoder-agc005_f" target="_blank" rel="noopener">AtCoder AGC005 F — Many Easy Problems</a></li></ul></section>
+<section class="card" id="final-summary"><h2>Final summary</h2><p>Polynomial algorithms are about transforming coefficient arrays efficiently. FPS operations are valid because we work modulo <span class="inlineCode">x^n</span> and maintain precision invariants. Interpolation and multipoint evaluation convert between coefficient view and value view. Lagrange interpolation is the fastest simple tool when points are consecutive or when only one evaluation is needed.</p></section>
+<section class="card" id="derivation-notes-for-the-formal-operations"><h2>Derivation notes for the formal operations</h2><h3>Why polynomial inverse works</h3><p>To find <span class="inlineCode">B(x)</span> such that:</p><pre class="mathfig">A(x)B(x) = 1 mod x^n</pre><p>we start with the inverse of the constant term. Then we double the number of correct coefficients using Newton iteration. If <span class="inlineCode">B</span> is approximately <span class="inlineCode">1/A</span>, then:</p><pre class="mathfig">B_new = B * (2 - A*B)</pre><p>Derivation: write the error as <span class="inlineCode">E = 1 - A*B</span>. If <span class="inlineCode">E</span> is small, then:</p><pre class="mathfig">A * B * (1 + E) = (1 - E)(1 + E) = 1 - E^2</pre><p>The error gets squared, so the number of correct coefficients roughly doubles.</p><h3>Why polynomial log is <span class="inlineCode">integral(A'/A)</span></h3><p>From calculus:</p><pre class="mathfig">d/dx log(A) = A'/A</pre><p>Formal power series uses the same coefficient rules for derivative and integral, so:</p><pre class="mathfig">log(A) = integral(A' * inverse(A))</pre><p>This requires <span class="inlineCode">A[0] = 1</span>; otherwise the formal logarithm is not defined in the usual CP setting.</p><h3>Why polynomial exp is the inverse operation of log</h3><p><span class="inlineCode">B = exp(A)</span> means:</p><pre class="mathfig">log(B) = A</pre><p>Newton iteration corrects <span class="inlineCode">B</span> by measuring the current log error:</p><pre class="mathfig">B_new = B * (1 - log(B) + A)</pre><p>When the log error is zero, this becomes <span class="inlineCode">B_new = B</span>, so the fixed point is the desired exponential.</p><h3>Complexity reason</h3><p>All these operations repeatedly double the precision and use polynomial multiplication at each level. With NTT multiplication <span class="inlineCode">M(n)=O(n log n)</span>, the total cost over sizes <span class="inlineCode">1,2,4,...,n</span> is:</p><pre class="mathfig">M(1)+M(2)+M(4)+...+M(n) = O(M(n)) = O(n log n)</pre><p>up to small logarithmic factors depending on the exact implementation.</p></section>
+<section class="card" id="decision-recognition-guide"><h2>Decision &amp; Recognition Guide</h2><table><thead><tr><th>If you see&hellip;</th><th>Reach for</th><th>Why</th></tr></thead><tbody><tr><td>evaluate a polynomial at one point</td><td>Horner's rule</td><td><span class="inlineCode">O(n)</span>, no powers needed</td></tr><tr><td>need <span class="inlineCode">1/P</span> as a power series</td><td>polynomial inverse (Newton)</td><td><span class="inlineCode">O(n log n)</span></td></tr><tr><td>recover a polynomial through n points</td><td>Lagrange / fast interpolation</td><td>n points fix a degree-&lt;n polynomial</td></tr><tr><td>evaluate one polynomial at many points</td><td>multipoint evaluation</td><td>product-tree + remainders</td></tr></tbody></table><div class="callout"><b>Reflex rules.</b><ul><li>Most routines double the precision each Newton step &mdash; <span class="inlineCode">O(n log n)</span> overall.</li><li>Work modulo an NTT-friendly prime so inverses exist.</li><li><span class="inlineCode">exp</span> needs constant term 0; <span class="inlineCode">log</span> needs constant term 1.</li></ul></div><div class="callout warn"><b>Common confusion.</b> Interpolation is the <i>inverse</i> of evaluation: evaluation goes coefficients&rarr;values, interpolation goes values&rarr;coefficients.</div></section>
+<section class="card" id="final-summary-2"><h2>Final Summary</h2><ul class="checklist"><li>&#10003; A polynomial is a coefficient list; Horner evaluates it cheaply.</li><li>&#10003; Newton iteration doubles known terms each step (inverse, sqrt, exp, log).</li><li>&#10003; Division/remainder reduce to inverse via reversed coefficients.</li><li>&#10003; n points determine a unique degree-&lt;n polynomial (interpolation).</li><li>&#10003; Multipoint evaluation uses a product tree of remainders.</li></ul></section>
+<section class="card" id="contact"><h2>Footer / Contact</h2><h3>You finished this lesson</h3><p>You have worked through this topic end to end &mdash; the intuition, the proofs, the templates, the pitfalls, and the practice links. Re-derive the small example by hand before you trust a template in a contest.</p><h3 id="checklist">Runtime / submission checklist</h3><ul class="checklist"><li>&#10003; Did I define the object/state clearly?</li><li>&#10003; Did I prove the update keeps the invariant?</li><li>&#10003; Did I handle impossible / degenerate cases?</li><li>&#10003; Did I derive the complexity from the loops, not guess it?</li><li>&#10003; Did I test the tiny example by hand?</li></ul><div class="callout"><b>Coach Academy</b> &middot; Prepared by The Coach (Dr. Wahab) &amp; Ashraf &middot; <a href="mailto:coach@coach-academy.net">coach@coach-academy.net</a> &middot; <a href="mailto:a.ashraf@coach-academy.net">a.ashraf@coach-academy.net</a></div></section>
+</main>
+</div>
+<script>
+"use strict";
+const $  = (s, r=document) => r.querySelector(s);
+const $$ = (s, r=document) => [...r.querySelectorAll(s)];
+
+// -------------- THEME ---------------------------------------------
+(function themeModule(){
+  const themeKey = 'coach_math_theme';
+  const sw = $('#themeSwitch');
+
+  function applyTheme(theme){
+    document.body.setAttribute('data-theme', theme);
+    if (sw) sw.setAttribute('aria-checked', theme === 'dark' ? 'true' : 'false');
+  }
+
+  const saved = localStorage.getItem(themeKey);
+  if (saved === 'dark' || saved === 'light') {
+    applyTheme(saved);
+  } else if (window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches) {
+    applyTheme('dark');
+  } else {
+    applyTheme('light');
+  }
+
+  function toggleTheme(){
+    const next = document.body.getAttribute('data-theme') === 'dark' ? 'light' : 'dark';
+    applyTheme(next);
+    localStorage.setItem(themeKey, next);
+  }
+
+  if (sw) {
+    sw.addEventListener('click', toggleTheme);
+    sw.addEventListener('keydown', (e) => {
+      if (e.key === ' ' || e.key === 'Enter') {
+        e.preventDefault();
+        toggleTheme();
+      }
+    });
+  }
+})();
+
+// -------------- SIDEBAR + HAMBURGER -------------------------------
+(function sidebarModule(){
+  const sb  = $('#sidebar');
+  const tog = $('#sidebarToggle');
+  const ovl = $('#sidebarOverlay');
+  const app = $('#app');
+  if (!sb || !tog || !app) return;
+
+  let open = window.innerWidth > 1400;
+
+  function isNarrow(){
+    return window.innerWidth <= 1400;
+  }
+
+  function setSidebar(nextOpen){
+    open = nextOpen;
+
+    tog.setAttribute('aria-expanded', open ? 'true' : 'false');
+    tog.classList.toggle('open', open);
+
+    if (open) {
+      sb.classList.remove('collapsed');
+
+      if (isNarrow()) {
+        app.classList.add('sidebar-hidden');
+        if (ovl) ovl.classList.add('show');
+      } else {
+        app.classList.remove('sidebar-hidden');
+        if (ovl) ovl.classList.remove('show');
+      }
+    } else {
+      sb.classList.add('collapsed');
+      app.classList.add('sidebar-hidden');
+      if (ovl) ovl.classList.remove('show');
+    }
+  }
+
+  tog.addEventListener('click', () => {
+    setSidebar(!open);
+  });
+
+  if (ovl) {
+    ovl.addEventListener('click', () => {
+      setSidebar(false);
+    });
+  }
+
+  document.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape' && open && isNarrow()) {
+      setSidebar(false);
+    }
+  });
+
+  document.querySelectorAll('.nav a[href^="#"]').forEach(a => {
+    a.addEventListener('click', () => {
+      if (isNarrow()) setSidebar(false);
+    });
+  });
+
+  let resizeTimer = null;
+  window.addEventListener('resize', () => {
+    clearTimeout(resizeTimer);
+    resizeTimer = setTimeout(() => {
+      if (isNarrow()) setSidebar(false);
+      else setSidebar(true);
+    }, 120);
+  });
+
+  setSidebar(open);
+})();
+
+// -------------- SCROLL-SPY ----------------------------------------
+(function scrollSpyModule(){
+  const sections = $$('section[id]');
+  const navLinks = $$('.nav a[href^="#"]');
+  const contentEl = $('.content');
+  if (!contentEl) return;
+
+  function updateNav() {
+    let cur = '';
+    for (const s of sections) {
+      if (s.getBoundingClientRect().top < 180) cur = s.id;
+    }
+    for (const a of navLinks) {
+      a.classList.toggle('active', a.getAttribute('href') === '#' + cur);
+    }
+  }
+  contentEl.addEventListener('scroll', updateNav);
+  window.addEventListener('load', updateNav);
+  updateNav();
+})();
+</script>
+<script>
+function hGo(){var c=document.getElementById('hCo').value.split(',').map(function(s){return parseFloat(s.trim());}).filter(function(x){return !isNaN(x);});var x=+document.getElementById('hX').value;var acc=0,steps=[];for(var i=c.length-1;i>=0;i--){acc=acc*x+c[i];steps.push('acc = acc*'+x+' + '+c[i]+' = '+acc);}document.getElementById('hOut').textContent=steps.join('\n')+'\np('+x+') = '+acc;}if(document.getElementById('hCo'))hGo();
+</script>
+</body>
+</html>

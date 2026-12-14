@@ -1,0 +1,808 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1"/>
+<title>Coach Academy — Math 03 · Linear Recurrences & Matrix Power</title>
+<style>
+  :root{
+    --bg:#f7f8fb; --panel:#ffffff; --panel2:#f1f4ff;
+    --text:#0b1220; --muted:#334155; --border:#d6d9e6;
+    --accent:#1e40af; --accent2:#2563eb;
+    --good:#0f766e; --warn:#b45309; --bad:#b91c1c;
+    --codebg:#0b1220; --codetext:#e5e7eb;
+    --shadow:0 12px 30px rgba(2,6,23,.12);
+    --chip:#e8edff; --link:#1d4ed8;
+    --focus:0 0 0 6px rgba(37,99,235,.22);
+    --fs-base:26px; --fs-sm:22px;
+    --fs-h1:54px; --fs-h2:38px; --fs-h3:30px;
+    --radius:18px;
+    --hl-node: rgba(37,99,235,.30);
+    --hl-edge: rgba(180,83,9,.30);
+    --hl-cell: rgba(15,118,110,.30);
+  }
+  [data-theme="dark"]{
+    --bg:#070a12; --panel:#0c1220; --panel2:#0b162f;
+    --text:#f1f5ff; --muted:#cbd5ff; --border:#24304c;
+    --accent:#7aa2ff; --accent2:#4f8cff;
+    --good:#34d399; --warn:#fbbf24; --bad:#fb7185;
+    --codebg:#050812; --codetext:#e5e7eb;
+    --shadow:0 18px 40px rgba(0,0,0,.5);
+    --chip:#0f2347; --link:#93c5fd;
+    --focus:0 0 0 6px rgba(99,102,241,.28);
+    --hl-node: rgba(79,140,255,.25);
+    --hl-edge: rgba(251,191,36,.25);
+    --hl-cell: rgba(52,211,153,.20);
+  }
+  *{box-sizing:border-box} html,body{height:100%}
+  body{margin:0;font-family:system-ui,-apple-system,Segoe UI,Roboto,Arial,sans-serif;font-size:var(--fs-base);line-height:1.35;background:var(--bg);color:var(--text);}
+  a{color:var(--link);text-decoration:none} a:hover{text-decoration:underline}
+  .app{display:grid;grid-template-columns:420px 1fr;height:100vh;}
+  .sidebar{background:linear-gradient(180deg,var(--panel2),var(--panel));border-right:3px solid var(--border);padding:22px 18px;overflow:auto;transition:transform .45s cubic-bezier(.4,0,.2,1), opacity .35s ease;z-index:150;}
+  .content{overflow:auto;padding:26px 30px 90px;}
+  .brand{display:flex;align-items:center;gap:14px;padding:10px 10px 18px;border-bottom:3px solid var(--border);position:sticky;top:0;background:linear-gradient(180deg,var(--panel2),var(--panel));z-index:5;}
+  .logoBox{width:72px;height:72px;border-radius:18px;background:#0B2D72;box-shadow:var(--shadow);border:2px solid rgba(255,255,255,.18);display:flex;align-items:center;justify-content:center;color:white;font-weight:900;font-size:28px;flex:0 0 auto;user-select:none;overflow:hidden;padding:0;}
+  .brandTitle{display:flex;flex-direction:column;gap:4px;min-width:0;}
+  .brandTitle .t1{font-weight:900;font-size:30px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+  .brandTitle .t2{font-size:var(--fs-sm);color:var(--muted);font-weight:700;}
+  .by-line{font-size:15px; font-weight:800; color:var(--muted);margin-top:2px; letter-spacing:.03em;}
+  .nav{padding:14px 6px 0;}
+  .nav .groupTitle{font-weight:900;color:var(--muted);margin:16px 8px 10px;text-transform:uppercase;letter-spacing:.06em;font-size:18px;}
+  .nav a{display:block;padding:12px 14px;border-radius:14px;border:2px solid transparent;font-weight:800;color:var(--text);margin:6px 6px;background:rgba(0,0,0,0);}
+  .nav a small{display:block;font-weight:700;color:var(--muted);font-size:18px;margin-top:2px;}
+  .nav a.active{border-color:rgba(37,99,235,.35);background:rgba(37,99,235,.10);box-shadow:0 8px 18px rgba(37,99,235,.12);}
+  .sub{margin-left:18px;border-left:3px dashed rgba(37,99,235,.35);padding-left:8px;}
+  .sub a{font-weight:800;font-size:22px;padding:10px 12px;}
+  .topbar{display:flex;align-items:center;justify-content:space-between;gap:18px;flex-wrap:wrap;margin-bottom:18px;}
+  h1{margin:4px 0 0;font-size:var(--fs-h1);letter-spacing:-.02em;line-height:1.05;}
+  .subtitle{color:var(--muted);font-weight:750;font-size:24px;margin-top:8px;max-width:1200px;}
+  .btnRow{display:flex;align-items:center;gap:12px;flex-wrap:wrap;}
+  .btn{border:3px solid var(--border);background:var(--panel);color:var(--text);padding:14px 18px;border-radius:16px;font-weight:900;cursor:pointer;font-size:22px;box-shadow:0 10px 22px rgba(2,6,23,.08);user-select:none;}
+  .pill{display:inline-flex;align-items:center;gap:10px;border:3px solid var(--border);background:var(--panel);padding:10px 14px;border-radius:999px;font-weight:900;font-size:20px;}
+  .switch{width:72px;height:40px;border-radius:999px;border:3px solid var(--border);background:var(--panel2);position:relative;cursor:pointer;flex:0 0 auto;outline:none;}
+  .switch:focus-visible{box-shadow:var(--focus);}
+  .switch::after{content:"";position:absolute;top:4px;left:4px;width:28px;height:28px;border-radius:50%;background:linear-gradient(180deg,var(--accent2),var(--accent));transition:all .2s ease;box-shadow:0 10px 22px rgba(37,99,235,.22);}
+  [data-theme="dark"] .switch::after{left:36px;}
+  .card{background:var(--panel);border:3px solid var(--border);border-radius:var(--radius);padding:18px 18px 16px;box-shadow:var(--shadow);margin:18px 0;}
+  .card h2{margin:0 0 10px;font-size:var(--fs-h2);letter-spacing:-.02em;}
+  .card h3{margin:18px 0 10px;font-size:var(--fs-h3);letter-spacing:-.01em;}
+  .grid2{display:grid;grid-template-columns:1fr 1fr;gap:18px;}
+  .grid3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:18px;}
+  @media(max-width:1400px){.app{grid-template-columns:1fr}.grid2,.grid3{grid-template-columns:1fr}}
+  .note{color:var(--muted);font-weight:750;font-size:22px;}
+  .chips{display:flex;flex-wrap:wrap;gap:10px;margin:10px 0 0;}
+  .chip{background:var(--chip);border:2px solid rgba(37,99,235,.18);padding:8px 12px;border-radius:999px;font-weight:900;font-size:18px;}
+  .chip.good{background:rgba(15,118,110,.12);border-color:rgba(15,118,110,.30);color:var(--good);}
+  .chip.warn{background:rgba(180,83,9,.12);border-color:rgba(180,83,9,.30);color:var(--warn);}
+  .chip.bad{background:rgba(185,28,28,.12);border-color:rgba(185,28,28,.30);color:var(--bad);}
+  details{border-radius:var(--radius);border:3px solid var(--border);background:var(--panel);box-shadow:var(--shadow);margin:18px 0;overflow:hidden;}
+  summary{list-style:none;cursor:pointer;padding:16px 18px;font-weight:950;font-size:28px;display:flex;align-items:center;justify-content:space-between;gap:16px;background:linear-gradient(180deg,rgba(37,99,235,.10),rgba(37,99,235,.02));}
+  summary::-webkit-details-marker{display:none}
+  summary .rightHint{font-size:20px;color:var(--muted);font-weight:850;}
+  .detailsBody{padding:16px 18px 18px;}
+  pre{margin:12px 0 0;background:var(--codebg);color:var(--codetext);border-radius:18px;padding:16px;overflow:auto;border:2px solid rgba(255,255,255,.10);font-size:19px;line-height:1.5;}
+  code{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace}
+  .inlineCode{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;background:var(--panel2);border:2px solid var(--border);border-radius:8px;padding:2px 8px;font-size:22px;font-weight:900;}
+  .diagramWrap{border-radius:18px;border:3px solid var(--border);background:linear-gradient(180deg,rgba(37,99,235,.06),rgba(0,0,0,0));padding:14px;}
+  .diagramHeader{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-bottom:10px;}
+  .diagramTitle{font-weight:950;font-size:24px;}
+  svg.graphsvg{width:100%;height:440px;border-radius:16px;background:rgba(0,0,0,0);color:var(--accent2);}
+  table{width:100%;border-collapse:separate;border-spacing:0;overflow:hidden;border-radius:18px;border:3px solid var(--border);margin-top:10px;font-weight:850;font-size:20px;}
+  th,td{padding:11px 12px;border-bottom:2px solid var(--border);vertical-align:top;}
+  th{background:rgba(37,99,235,.10);font-weight:950;}
+  tr:last-child td{border-bottom:none}
+  section{scroll-margin-top:16px}
+  .sidebar-toggle{position:fixed; top:18px; left:18px; z-index:200; width:48px; height:48px; border-radius:12px; border:2.5px solid var(--border); background:var(--panel); color:var(--text); display:flex; align-items:center; justify-content:center; cursor:pointer; box-shadow:0 4px 16px rgba(0,0,0,.12); transition:all .35s cubic-bezier(.4,0,.2,1); user-select:none; padding:0;}
+  .sidebar-toggle:hover{background:linear-gradient(135deg,var(--accent2),var(--accent));color:white;border-color:rgba(255,255,255,.2);box-shadow:0 6px 24px rgba(37,99,235,.3);transform:scale(1.06);}
+  .burger-icon{width:22px; height:16px; position:relative;display:flex; flex-direction:column; justify-content:space-between;}
+  .burger-icon span{display:block; height:2.5px; width:100%; background:currentColor; border-radius:2px; transition:all .35s cubic-bezier(.4,0,.2,1); transform-origin:center;}
+  .sidebar-toggle.open .burger-icon span:nth-child(1){transform:translateY(6.75px) rotate(45deg);}
+  .sidebar-toggle.open .burger-icon span:nth-child(2){opacity:0; transform:scaleX(0);}
+  .sidebar-toggle.open .burger-icon span:nth-child(3){transform:translateY(-6.75px) rotate(-45deg);}
+  .sidebar.collapsed{transform:translateX(-100%);opacity:0;pointer-events:none;}
+  .sidebar-overlay{position:fixed; inset:0; z-index:140;background:rgba(0,0,0,.35);backdrop-filter:blur(3px);opacity:0; pointer-events:none;transition:opacity .35s ease;}
+  .sidebar-overlay.show{opacity:1; pointer-events:auto;}
+  .app.sidebar-hidden{grid-template-columns:1fr !important;}
+  .app.sidebar-hidden .sidebar{position:fixed; top:0; left:0; bottom:0; width:420px;border-right:3px solid var(--border);}
+  .app.sidebar-hidden .sidebar:not(.collapsed){transform:translateX(0); opacity:1; pointer-events:auto;box-shadow:20px 0 60px rgba(0,0,0,.35);}
+  .app.sidebar-hidden .content{padding-top:80px;}
+  .sidebar-footer{margin-top:20px;padding-top:16px;border-top:3px solid var(--border);text-align:center;}
+  .sidebar-footer .sf-text{font-size:14px;font-weight:800;color:var(--muted);line-height:1.4;}
+  .statusPanel{border:3px solid var(--border);border-radius:16px;padding:14px 16px;background:linear-gradient(180deg,rgba(37,99,235,.06),rgba(0,0,0,0));font-weight:850;}
+  .callout{border-left:6px solid var(--accent2);background:rgba(37,99,235,.06);padding:12px 16px;border-radius:0 12px 12px 0;margin:14px 0;font-weight:800;}
+  .callout.good{border-left-color:var(--good);background:rgba(15,118,110,.07);}
+  .callout.warn{border-left-color:var(--warn);background:rgba(180,83,9,.07);}
+  .callout.bad{border-left-color:var(--bad);background:rgba(185,28,28,.07);}
+  .twoCol{display:grid;grid-template-columns:1.1fr 1fr;gap:18px;}
+  @media(max-width:1400px){.twoCol{grid-template-columns:1fr;}}
+  ul.checklist{list-style:none;padding:0;margin:0;}
+  ul.checklist li{padding:10px 12px;border-radius:12px;margin:6px 0;background:var(--panel2);border:2px solid var(--border);font-weight:800;}
+  ul.checklist li::before{content:"✓ ";color:var(--good);font-weight:950;margin-right:4px;}
+  .lineExp{display:grid;grid-template-columns:60px 1.4fr 2fr;gap:0;border:3px solid var(--border);border-radius:16px;overflow:hidden;margin-top:12px;font-size:18px;}
+  .lineExp > div{padding:10px 12px;border-bottom:2px solid var(--border);}
+  .lineExp .lh{background:rgba(37,99,235,.10);font-weight:950;}
+  .lineExp .lineNo{background:var(--codebg);color:var(--codetext);font-family:ui-monospace,monospace;font-weight:900;text-align:center;}
+  .lineExp .lineCode{background:var(--panel2);font-family:ui-monospace,monospace;font-weight:850;}
+  .lineExp .lineExpl{background:var(--panel);font-weight:750;}
+  .lineExp > div:last-child, .lineExp > div:nth-last-child(2), .lineExp > div:nth-last-child(3){border-bottom:none;}
+  .miniBtn{border:3px solid var(--border);background:var(--panel);color:var(--text);padding:8px 14px;border-radius:12px;font-weight:950;cursor:pointer;font-size:18px;user-select:none;}
+  .miniBtn.active{background:linear-gradient(180deg,var(--accent2),var(--accent));color:white;border-color:rgba(255,255,255,.18);}
+  .contactBlock{margin-top:24px;padding:22px 20px;border-top:3px solid var(--border);text-align:center;}
+  .contactBlock .cb-brand{font-weight:950;font-size:24px;color:var(--accent2);margin-bottom:6px;}
+  .contactBlock .cb-by{font-weight:850;font-size:19px;color:var(--muted);margin-bottom:10px;}
+  .contactBlock .cb-mail{font-size:18px;font-weight:850;margin:4px 0;}
+  .contactBlock .cb-note{font-size:16px;font-weight:750;color:var(--muted);margin-top:8px;}
+</style>
+<style>
+.mathfig{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;white-space:pre;overflow-x:auto;
+  background:var(--panel2);border:2px solid var(--border);border-left:6px solid var(--accent2);
+  border-radius:0 12px 12px 0;padding:12px 16px;margin:14px 0;font-size:18px;line-height:1.5;color:var(--text);}
+.figcap{font-size:15px;font-weight:800;color:var(--muted);margin:-6px 0 14px 2px;}
+.ix{border:3px solid var(--border);border-radius:16px;background:linear-gradient(180deg,rgba(37,99,235,.06),rgba(0,0,0,0));padding:16px;margin:16px 0;}
+.ix h4{margin:0 0 10px;font-size:22px;font-weight:950;color:var(--accent);}
+.ix .row{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin:8px 0;}
+.ix button{font:inherit;font-weight:800;cursor:pointer;border:2px solid var(--border);border-radius:10px;
+  background:var(--panel);color:var(--text);padding:8px 14px;transition:all .15s;}
+.ix button:hover{background:linear-gradient(135deg,var(--accent2),var(--accent));color:#fff;border-color:transparent;}
+.ix input[type=number],.ix input[type=text]{font:inherit;width:88px;padding:6px 8px;border:2px solid var(--border);
+  border-radius:8px;background:var(--panel);color:var(--text);}
+.ix .out{font-family:ui-monospace,Consolas,monospace;font-size:18px;font-weight:800;background:var(--panel2);
+  border:2px solid var(--border);border-radius:10px;padding:10px 14px;margin-top:8px;white-space:pre-wrap;}
+.ix .hint{font-size:15px;color:var(--muted);font-weight:700;}
+</style>
+</head>
+<body data-theme="light">
+
+<svg width="0" height="0" style="position:absolute;left:-9999px;top:-9999px;overflow:hidden" aria-hidden="true" focusable="false">
+  <defs><marker id="arrow1" markerWidth="14" markerHeight="14" refX="10" refY="5" orient="auto" markerUnits="strokeWidth">
+    <path d="M0,0 L10,5 L0,10 z" fill="currentColor"></path></marker></defs>
+</svg>
+
+<button aria-label="Toggle sidebar" aria-controls="sidebar" aria-expanded="true" class="sidebar-toggle" id="sidebarToggle" title="Toggle Menu">
+  <div class="burger-icon"><span></span><span></span><span></span></div>
+</button>
+<div class="sidebar-overlay" id="sidebarOverlay"></div>
+<div class="app" id="app">
+<aside class="sidebar" id="sidebar">
+  <div class="brand">
+    <div class="logoBox">🔁</div>
+    <div class="brandTitle">
+      <div class="t1">Coach Academy</div>
+      <div class="t2">Math 03 · Linear Recurrences &amp; Matrix Power</div>
+      <div class="by-line">Prepared by The Coach (Dr. Wahab) &amp; Ashraf</div>
+    </div>
+  </div>
+<nav class="nav">
+<div class="groupTitle">Foundations</div>
+<a href="#overview" id="nav-overview">Overview</a>
+<a href="#problem-definition" id="nav-problem-definition">Problem definition</a>
+<a href="#intuition-from-zero" id="nav-intuition-from-zero">Intuition from zero</a>
+<a href="#visual-mental-model" id="nav-visual-mental-model">Visual mental model</a>
+<a href="#abstraction" id="nav-abstraction">Abstraction</a>
+<div class="groupTitle">Method &amp; Proof</div>
+<a href="#invariants" id="nav-invariants">Invariants</a>
+<a href="#master-template-matrix-exponentiation" id="nav-master-template-matrix-exponentiation">Master template — matrix exponentiation</a>
+<a href="#worked-problem-cses-fibonacci-numbers" id="nav-worked-problem-cses-fibonacci-numbers">Worked problem — CSES Fibonacci Numbers</a>
+<a href="#general-k-order-recurrence-template-idea" id="nav-general-k-order-recurrence-template-idea">General k-order recurrence template idea</a>
+<a href="#linear-recurrence-on-matrices" id="nav-linear-recurrence-on-matrices">Linear recurrence on matrices</a>
+<a href="#berlekamp-massey" id="nav-berlekamp-massey">Berlekamp–Massey</a>
+<div class="groupTitle">Implementation</div>
+<a href="#cayley-hamilton-kitamasa-style-recurrence-eval" id="nav-cayley-hamilton-kitamasa-style-recurrence-eval">Cayley–Hamilton / Kitamasa style recurrence evaluation</a>
+<a href="#generating-function-recurrence-solver" id="nav-generating-function-recurrence-solver">Generating-function recurrence solver</a>
+<a href="#proof-of-matrix-exponentiation-recurrence" id="nav-proof-of-matrix-exponentiation-recurrence">Proof of matrix exponentiation recurrence</a>
+<a href="#when-not-to-use-matrix-exponentiation" id="nav-when-not-to-use-matrix-exponentiation">When NOT to use matrix exponentiation</a>
+<a href="#pitfalls" id="nav-pitfalls">Pitfalls</a>
+<a href="#recognition-rules" id="nav-recognition-rules">Recognition rules</a>
+<div class="groupTitle">Practice &amp; Reference</div>
+<a href="#problem-pack" id="nav-problem-pack">Problem pack</a>
+<a href="#final-summary" id="nav-final-summary">Final summary</a>
+<a href="#derivation-correctness-and-edge-case-audit" id="nav-derivation-correctness-and-edge-case-audit">Derivation, correctness, and edge-case audit</a>
+<a href="#decision-recognition-guide" id="nav-decision-recognition-guide">Decision &amp; Recognition Guide</a>
+<a href="#final-summary-2" id="nav-final-summary-2">Final Summary</a>
+<a href="#contact" id="nav-contact">Footer / Contact</a>
+</nav>
+  <div class="sidebar-footer">
+    <div style="width:44px;height:44px;border-radius:12px;margin:0 auto 8px;background:#0B2D72;border:2px solid rgba(255,255,255,.18);display:flex;align-items:center;justify-content:center;font-size:24px;">🔁</div>
+    <div class="sf-text">Coach Academy · Math 03 · Linear Recurrences &amp; Matrix Power<br/>Prepared by The Coach (Dr. Wahab) &amp; Ashraf</div>
+    <div style="margin-top:8px;display:flex;flex-direction:column;gap:4px;">
+      <a href="mailto:coach@coach-academy.net" style="color:var(--accent2);font-weight:800;font-size:13px;text-decoration:none;display:block;">coach@coach-academy.net</a>
+      <a href="mailto:a.ashraf@coach-academy.net" style="color:var(--accent2);font-weight:800;font-size:13px;text-decoration:none;display:block;">a.ashraf@coach-academy.net</a>
+    </div>
+  </div>
+</aside>
+
+<main class="content">
+  <div class="topbar">
+    <div style="display:flex;align-items:center;gap:18px;">
+      <div style="width:64px;height:64px;border-radius:16px;background:#0B2D72;box-shadow:var(--shadow);border:2px solid rgba(255,255,255,.18);display:flex;align-items:center;justify-content:center;flex:0 0 auto;">
+        <span style="font-size:34px;line-height:1;">🔁</span>
+      </div>
+      <div>
+        <div style="font-size:15px;font-weight:900;color:var(--muted);text-transform:uppercase;letter-spacing:.07em;margin-bottom:2px;">Coach Academy · Math Miscellaneous · Linear Recurrences</div>
+        <h1>Math 03 — Linear Recurrences &amp; Matrix Power</h1>
+        <div class="subtitle">Turn a &ldquo;each term depends on the previous few&rdquo; rule into one matrix multiply, then jump a billion steps with fast exponentiation.</div>
+      </div>
+    </div>
+    <div class="btnRow">
+      <label class="pill"><span style="font-size:20px">🌙</span>
+        <div class="switch" id="themeSwitch" role="switch" aria-checked="false" aria-label="Toggle dark mode" tabindex="0" title="Toggle dark mode"></div>
+      </label>
+    </div>
+  </div>
+
+<section class="card" id="overview"><h2>Overview</h2><div class="callout"><b>No math background needed.</b> If a sequence is built by a fixed rule from the last few terms (like Fibonacci: add the two before), then advancing one step is multiplying a short list of numbers by a fixed table. Doing that table-multiply many times &mdash; fast &mdash; is the whole trick.</div><p>Topics covered:</p><ul><li><b>Linear Recurrence Relations</b> — S tier</li><li><b>Matrix Exponentiation</b> — S tier</li><li><b>Berlekamp–Massey</b> — S tier</li><li><b>Linear Recurrence on Matrices</b> — A tier</li><li><b>Cayley–Hamilton recurrence evaluation in `O(N^2 log K)`</b> — A tier</li><li><b>Generating-function recurrence evaluation in `O(N log N log K)`</b> — A tier</li></ul></section>
+<section class="card" id="problem-definition"><h2>Problem definition</h2><p>A linear recurrence defines a future term as a linear combination of previous terms:</p><pre class="mathfig">F(n) = c1 F(n-1) + c2 F(n-2) + ... + ck F(n-k)</pre><p>Examples:</p><pre class="mathfig">Fibonacci: F(n) = F(n-1) + F(n-2)
+Tribonacci: T(n) = T(n-1) + T(n-2) + T(n-3)</pre><p>CP asks:</p><ul><li>compute <span class="inlineCode">F(n)</span> for huge <span class="inlineCode">n</span>, maybe <span class="inlineCode">10^18</span>;</li><li>count walks of length <span class="inlineCode">k</span> in a graph;</li><li>accelerate DP transitions repeated many times;</li><li>discover the recurrence from first terms;</li><li>compute kth term faster than <span class="inlineCode">O(k^3 log n)</span>.</li></ul></section>
+<section class="card" id="intuition-from-zero"><h2>Intuition from zero</h2><p>If <span class="inlineCode">n</span> is small, direct DP works:</p><pre><code>for i = k..n:
+    F[i] = c1*F[i-1] + ... + ck*F[i-k]</code></pre><p>This is <span class="inlineCode">O(nk)</span>. If <span class="inlineCode">n = 10^18</span>, impossible.</p><p>The trick is to stop thinking about one number and start thinking about the whole <b>state</b>.</p><p>For Fibonacci:</p><pre class="mathfig">state(n) = [F(n), F(n-1)]</pre><p>Then one fixed matrix transforms one state to the next:</p><pre class="mathfig">[ F(n+1) ]   [1 1] [ F(n)   ]
+[ F(n)   ] = [1 0] [ F(n-1) ]</pre><p>So:</p><pre class="mathfig">state(n) = T^(n-1) * state(1)</pre><p>Now we use fast exponentiation.</p></section>
+<section class="card" id="visual-mental-model"><h2>Visual mental model</h2><p>A recurrence is a machine:</p><pre class="mathfig">current state -&gt; transition matrix -&gt; next state</pre><p>Applying the same machine many times:</p><pre class="mathfig">state0 --T--&gt; state1 --T--&gt; state2 --T--&gt; ... --T--&gt; staten</pre><p>This is exactly:</p><pre class="mathfig">T^n * state0</pre><p>Fast exponentiation groups transitions:</p><pre class="mathfig">T, T^2, T^4, T^8, T^16, ...</pre><p>When a bit of <span class="inlineCode">n</span> is set, multiply the answer by that power.</p><div class="diagramWrap"><div class="diagramHeader"><div class="diagramTitle">Diagram &middot; Carry a window of state; one matrix advances it</div></div>
+<svg class="graphsvg" viewBox="0 0 760 420" preserveAspectRatio="xMidYMid meet">
+<text x="100" y="70" font-size="18" font-weight="900" fill="var(--muted)">One number is not enough &mdash; carry a small window of state</text>
+<rect x="110" y="150" width="220" height="80" rx="12" fill="rgba(37,99,235,.10)" stroke="var(--accent2)" stroke-width="2.5"/>
+<text x="130" y="200" font-size="22" font-weight="900" fill="var(--accent2)">[ F(n), F(n-1) ]</text>
+<line x1="340" y1="190" x2="470" y2="190" stroke="var(--bad)" stroke-width="3" marker-end="url(#arrow1)"/>
+<text x="350" y="175" font-size="18" font-weight="900" fill="var(--bad)">&times; M</text>
+<rect x="480" y="150" width="220" height="80" rx="12" fill="rgba(15,118,110,.14)" stroke="var(--good)" stroke-width="2.5"/>
+<text x="500" y="200" font-size="22" font-weight="900" fill="var(--good)">[ F(n+1), F(n) ]</text>
+<text x="110" y="300" font-size="17" font-weight="800" fill="var(--muted)">M = [[1,1],[1,0]] &mdash; one matrix multiply advances one step;</text>
+<text x="110" y="330" font-size="17" font-weight="800" fill="var(--muted)">fast power M^n jumps n steps in O(k&sup3; log n).</text>
+</svg></div></section>
+<section class="card" id="abstraction"><h2>Abstraction</h2><p>For a <span class="inlineCode">k</span>-order recurrence:</p><pre class="mathfig">F(n) = c0 F(n-1) + c1 F(n-2) + ... + c(k-1) F(n-k)</pre><p>Use state:</p><pre class="mathfig">[F(n), F(n-1), ..., F(n-k+1)]^T</pre><p>Transition matrix:</p><pre class="mathfig">c0 c1 c2 ... c(k-1)
+1  0  0  ... 0
+0  1  0  ... 0
+0  0  1  ... 0
+...</pre><p>The first row computes the new value. The lower rows shift old values down.</p></section>
+<section class="card" id="invariants"><h2>Invariants</h2><p>Matrix exponentiation invariant:</p><ol><li><span class="inlineCode">base = T^(2^i)</span> at bit <span class="inlineCode">i</span>.</li><li><span class="inlineCode">ans</span> equals the product of selected powers already processed.</li><li>Multiplying by <span class="inlineCode">base</span> when bit is set appends exactly that many transitions.</li></ol><p>State invariant:</p><p>After applying <span class="inlineCode">T^p</span>, the state equals the original state advanced by <span class="inlineCode">p</span> steps.</p></section>
+<section class="card" id="master-template-matrix-exponentiation"><h2>Master template — matrix exponentiation</h2><pre><code>#include&lt;bits/stdc++.h&gt;
+using namespace std;
+
+const int mod = 998244353;
+
+struct Mat {
+  int n, m;
+  vector&lt;vector&lt;int&gt;&gt; a;
+  Mat() { }
+  Mat(int _n, int _m) {n = _n; m = _m; a.assign(n, vector&lt;int&gt;(m, 0)); }
+  Mat(vector&lt; vector&lt;int&gt; &gt; v) { n = v.size(); m = n ? v[0].size() : 0; a = v; }
+  inline void make_unit() {
+    assert(n == m);
+    for (int i = 0; i &lt; n; i++)  {
+      for (int j = 0; j &lt; n; j++) a[i][j] = i == j;
+    }
+  }
+  inline Mat operator + (const Mat &amp;b) {
+    assert(n == b.n &amp;&amp; m == b.m);
+    Mat ans = Mat(n, m);
+    for(int i = 0; i &lt; n; i++) {
+      for(int j = 0; j &lt; m; j++) {
+        ans.a[i][j] = (a[i][j] + b.a[i][j]) % mod;
+      }
+    }
+    return ans;
+  } 
+  inline Mat operator - (const Mat &amp;b) {
+    assert(n == b.n &amp;&amp; m == b.m);
+    Mat ans = Mat(n, m);
+    for(int i = 0; i &lt; n; i++) {
+      for(int j = 0; j &lt; m; j++) {
+        ans.a[i][j] = (a[i][j] - b.a[i][j] + mod) % mod;
+      }
+    }
+    return ans;
+  }
+  inline Mat operator * (const Mat &amp;b) {
+    assert(m == b.n);
+    Mat ans = Mat(n, b.m);
+    for(int i = 0; i &lt; n; i++) {
+      for(int j = 0; j &lt; b.m; j++) {
+        for(int k = 0; k &lt; m; k++) {
+          ans.a[i][j] = (ans.a[i][j] + 1LL * a[i][k] * b.a[k][j] % mod) % mod;
+        }
+      }
+    }
+    return ans;
+  }
+  inline Mat pow(long long k) {
+    assert(n == m);
+    Mat ans(n, n), t = a; ans.make_unit();
+    while (k) {
+      if (k &amp; 1) ans = ans * t;
+      t = t * t;
+      k &gt;&gt;= 1;
+    }
+    return ans;
+  }
+  inline Mat&amp; operator += (const Mat&amp; b) { return *this = (*this) + b; }
+  inline Mat&amp; operator -= (const Mat&amp; b) { return *this = (*this) - b; }
+  inline Mat&amp; operator *= (const Mat&amp; b) { return *this = (*this) * b; }
+  inline bool operator == (const Mat&amp; b) { return a == b.a; }
+  inline bool operator != (const Mat&amp; b) { return a != b.a; }
+};
+
+int32_t main() {
+  ios_base::sync_with_stdio(0);
+  cin.tie(0);
+  int n; long long k; cin &gt;&gt; n &gt;&gt; k;
+  Mat a(n, n);
+  for (int i = 0; i &lt; n; i++) {
+    for (int j = 0; j &lt; n; j++) {
+      cin &gt;&gt; a.a[i][j];
+    }
+  } 
+  Mat ans = a.pow(k);
+  for (int i = 0; i &lt; n; i++) {
+    for (int j = 0; j &lt; n; j++) {
+      cout &lt;&lt; ans.a[i][j] &lt;&lt; ' ';
+    }
+    cout &lt;&lt; '\n';
+  }
+  return 0;
+}
+// https://vjudge.net/problem/Yosupo-pow_of_matrix</code></pre><h3>Explanation of important lines</h3><pre><code>Mat(int _n, int _m)</code></pre><p>A matrix has dimensions <span class="inlineCode">n x m</span>.</p><pre><code>make_unit()</code></pre><p>Builds the identity matrix. Identity means “do nothing”. It is the neutral element for multiplication.</p><pre><code>operator *</code></pre><p>Matrix multiplication composes transitions.</p><pre><code>pow(long long k)</code></pre><p>Binary exponentiation. If <span class="inlineCode">k</span> has a bit set, multiply the answer by current base.</p></section>
+<section class="card" id="worked-problem-cses-fibonacci-numbers"><h2>Worked problem — CSES Fibonacci Numbers</h2><p>VJudge link: CSES 1722 — Fibonacci Numbers (linked in the practice pack)</p><h3>Model construction</h3><pre class="mathfig">state(n) = [F(n), F(n-1)]
+T = [1 1]
+    [1 0]</pre><p>For <span class="inlineCode">n = 0</span>, answer is 0. For <span class="inlineCode">n &gt;= 1</span>:</p><pre class="mathfig">state(n) = T^(n-1) * [F(1), F(0)]</pre><h3>Full code</h3><pre><code>#include &lt;bits/stdc++.h&gt;
+using namespace std;
+
+const long long MOD = 1000000007;
+
+struct Mat {
+    int n, m;
+    vector&lt;vector&lt;long long&gt;&gt; a;
+
+    Mat(int n = 0, int m = 0, bool ident = false) : n(n), m(m) {
+        a.assign(n, vector&lt;long long&gt;(m, 0));
+        if (ident) {
+            for (int i = 0; i &lt; min(n, m); i++) a[i][i] = 1;
+        }
+    }
+
+    Mat operator*(const Mat&amp; other) const {
+        Mat res(n, other.m);
+        for (int i = 0; i &lt; n; i++) {
+            for (int k = 0; k &lt; m; k++) if (a[i][k]) {
+                for (int j = 0; j &lt; other.m; j++) {
+                    res.a[i][j] = (res.a[i][j] + a[i][k] * other.a[k][j]) % MOD;
+                }
+            }
+        }
+        return res;
+    }
+};
+
+Mat mpow(Mat base, long long e) {
+    Mat res(base.n, base.n, true);
+    while (e) {
+        if (e &amp; 1) res = res * base;
+        base = base * base;
+        e &gt;&gt;= 1;
+    }
+    return res;
+}
+
+int main() {
+    ios::sync_with_stdio(false);
+    cin.tie(nullptr);
+
+    long long n;
+    cin &gt;&gt; n;
+    if (n == 0) {
+        cout &lt;&lt; 0 &lt;&lt; '\n';
+        return 0;
+    }
+
+    Mat T(2, 2);
+    T.a = {{1, 1}, {1, 0}};
+    Mat P = mpow(T, n - 1);
+    // [F(1), F(0)] = [1, 0], so answer is first row dot [1,0]
+    cout &lt;&lt; P.a[0][0] &lt;&lt; '\n';
+    return 0;
+}</code></pre><h3>Complexity</h3><p>For matrix size <span class="inlineCode">k</span>:</p><pre class="mathfig">O(k^3 log n)</pre><p>For Fibonacci, <span class="inlineCode">k = 2</span>, so it is very fast.</p><div class="ix"><h4>Try it: Fibonacci by fast matrix power</h4><div class="row">n = <input id="fbN" type="number" value="10"> <button onclick="fbGo()">compute F(n) mod 1e9+7</button></div><div class="out" id="fbOut"></div><div class="hint">Repeated squaring does ~log&#8322;(n) matrix multiplies instead of n additions.</div></div></section>
+<section class="card" id="general-k-order-recurrence-template-idea"><h2>General k-order recurrence template idea</h2><p>For:</p><pre class="mathfig">F(n) = c[0]F(n-1) + c[1]F(n-2) + ... + c[k-1]F(n-k)</pre><p>Build:</p><pre><code>T[0][i] = c[i]
+T[i][i-1] = 1 for i = 1..k-1</code></pre><p>Initial vector:</p><pre class="mathfig">[F(k-1), F(k-2), ..., F(0)]</pre><p>If <span class="inlineCode">n &lt; k</span>, answer is already known.</p><p>Otherwise:</p><pre class="mathfig">answer = first row of T^(n-k+1) * initial_vector</pre></section>
+<section class="card" id="linear-recurrence-on-matrices"><h2>Linear recurrence on matrices</h2><p>Sometimes each term is a matrix:</p><pre class="mathfig">A(n) = c1 A(n-1) + c2 A(n-2)</pre><p>The same companion-matrix idea works, but entries are matrices instead of numbers. Conceptually, the transition matrix is a block matrix.</p><p>Use this when a DP transition itself is matrix-valued or when graph adjacency matrices appear inside a recurrence.</p></section>
+<section class="card" id="berlekamp-massey"><h2>Berlekamp–Massey</h2><p>Matrix exponentiation requires knowing the recurrence. Berlekamp–Massey discovers the shortest linear recurrence from enough initial terms over a field.</p><p>Typical use:</p><ol><li>Generate first <span class="inlineCode">2K</span> or more terms by slow DP.</li><li>Run Berlekamp–Massey to find recurrence coefficients.</li><li>Use linear recurrence exponentiation to compute the huge term.</li></ol><h3>Berlekamp–Massey template</h3><pre><code>#include&lt;bits/stdc++.h&gt;
+using namespace std;
+
+const int N = 3e5 + 9, mod = 1e9 + 7;
+template &lt;int32_t MOD&gt;
+struct modint {
+  int32_t value;
+  modint() = default;
+  modint(int32_t value_) : value(value_) {}
+  inline modint&lt;MOD&gt; operator + (modint&lt;MOD&gt; other) const { int32_t c = this-&gt;value + other.value; return modint&lt;MOD&gt;(c &gt;= MOD ? c - MOD : c); }
+  inline modint&lt;MOD&gt; operator - (modint&lt;MOD&gt; other) const { int32_t c = this-&gt;value - other.value; return modint&lt;MOD&gt;(c &lt;    0 ? c + MOD : c); }
+  inline modint&lt;MOD&gt; operator * (modint&lt;MOD&gt; other) const { int32_t c = (int64_t)this-&gt;value * other.value % MOD; return modint&lt;MOD&gt;(c &lt; 0 ? c + MOD : c); }
+  inline modint&lt;MOD&gt; &amp; operator += (modint&lt;MOD&gt; other) { this-&gt;value += other.value; if (this-&gt;value &gt;= MOD) this-&gt;value -= MOD; return *this; }
+  inline modint&lt;MOD&gt; &amp; operator -= (modint&lt;MOD&gt; other) { this-&gt;value -= other.value; if (this-&gt;value &lt;    0) this-&gt;value += MOD; return *this; }
+  inline modint&lt;MOD&gt; &amp; operator *= (modint&lt;MOD&gt; other) { this-&gt;value = (int64_t)this-&gt;value * other.value % MOD; if (this-&gt;value &lt; 0) this-&gt;value += MOD; return *this; }
+  inline modint&lt;MOD&gt; operator - () const { return modint&lt;MOD&gt;(this-&gt;value ? MOD - this-&gt;value : 0); }
+  modint&lt;MOD&gt; pow(uint64_t k) const {
+    modint&lt;MOD&gt; x = *this, y = 1;
+    for (; k; k &gt;&gt;= 1) {
+      if (k &amp; 1) y *= x;
+      x *= x;
+    }
+    return y;
+  }
+  modint&lt;MOD&gt; inv() const { return pow(MOD - 2); }  // MOD must be a prime
+  inline modint&lt;MOD&gt; operator /  (modint&lt;MOD&gt; other) const { return *this *  other.inv(); }
+  inline modint&lt;MOD&gt; operator /= (modint&lt;MOD&gt; other)       { return *this *= other.inv(); }
+  inline bool operator == (modint&lt;MOD&gt; other) const { return value == other.value; }
+  inline bool operator != (modint&lt;MOD&gt; other) const { return value != other.value; }
+  inline bool operator &lt; (modint&lt;MOD&gt; other) const { return value &lt; other.value; }
+  inline bool operator &gt; (modint&lt;MOD&gt; other) const { return value &gt; other.value; }
+};
+template &lt;int32_t MOD&gt; modint&lt;MOD&gt; operator * (int64_t value, modint&lt;MOD&gt; n) { return modint&lt;MOD&gt;(value) * n; }
+template &lt;int32_t MOD&gt; modint&lt;MOD&gt; operator * (int32_t value, modint&lt;MOD&gt; n) { return modint&lt;MOD&gt;(value % MOD) * n; }
+template &lt;int32_t MOD&gt; istream &amp; operator &gt;&gt; (istream &amp; in, modint&lt;MOD&gt; &amp;n) { return in &gt;&gt; n.value; }
+template &lt;int32_t MOD&gt; ostream &amp; operator &lt;&lt; (ostream &amp; out, modint&lt;MOD&gt; n) { return out &lt;&lt; n.value; }
+
+using mint = modint&lt;mod&gt;;
+
+vector&lt;mint&gt; BerlekampMassey(vector&lt;mint&gt; S) {
+  int n = (int)S.size(), L = 0, m = 0;
+  vector&lt;mint&gt; C(n), B(n), T;
+  C[0] = B[0] = 1;
+  mint b = 1;
+  for(int i = 0; i &lt; n; i++) {
+    ++m; mint d = S[i];
+    for(int j = 1; j &lt;= L; j++) d += C[j] * S[i - j];
+    if (d == 0) continue;
+    T = C; mint coef = d * b.inv();
+    for(int j = m; j &lt; n; j++) C[j] -= coef * B[j - m];
+    if (2 * L &gt; i) continue;
+    L = i + 1 - L; B = T; b = d; m = 0;
+  }
+  C.resize(L + 1); C.erase(C.begin());
+  for(auto &amp;x: C)  x *= -1;
+  return C;
+}
+vector&lt;mint&gt; combine (int n, vector&lt;mint&gt; &amp;a, vector&lt;mint&gt; &amp;b, vector&lt;mint&gt; &amp;tr) {
+  vector&lt;mint&gt; res(n * 2 + 1, 0);
+  for (int i = 0; i &lt; n + 1; i++) {
+    for (int j = 0; j &lt; n + 1; j++) res[i + j] += a[i] * b[j];
+  }
+  for (int i = 2 * n; i &gt; n; --i) {
+    for (int j = 0; j &lt; n; j++) res[i - 1 - j] += res[i] * tr[j];
+  }
+  res.resize(n + 1);
+  return res;
+};
+// transition -&gt; for(i = 0; i &lt; x; i++) f[n] += tr[i] * f[n-i-1]
+// S contains initial values, k is 0 indexed
+mint LinearRecurrence(vector&lt;mint&gt; &amp;S, vector&lt;mint&gt; &amp;tr, long long k) {
+  int n = (int)S.size(); // Assumes S holds exactly the first |tr| terms (the recurrence order).
+  if (n == 0) return 0;
+  if (k &lt; n) return S[k];
+  vector&lt;mint&gt; pol(n + 1), e(pol);
+  pol[0] = e[1] = 1;
+  for (++k; k; k /= 2) {
+    if (k % 2) pol = combine(n, pol, e, tr);
+    e = combine(n, e, e, tr);
+  }
+  mint res = 0;
+  for (int i = 0; i &lt; n; i++) res += pol[i + 1] * S[i];
+  return res;
+}
+int prime[] = {2, 3, 5, 7, 11, 13, 17, 19}, ok[20];
+int dp[2000][20];
+int yo(int i, int last) {
+  if (i == 0) return 1;
+  int &amp;ret = dp[i][last];
+  if (ret != -1) return ret;
+  ret = 0;
+  for (int k = 1; k &lt;= 9; k++) {
+    if (!last || ok[last + k]) ret = (ret + yo(i - 1, k)) % mod;
+  }
+  return ret;
+}
+int32_t main() {
+  ios_base::sync_with_stdio(0);
+  cin.tie(0);
+  memset(dp, -1, sizeof dp);
+  for (int i = 0; i &lt; 8; i++) ok[prime[i]] = 1;
+  vector&lt;mint&gt; S; S.push_back(4); mint sum = 4;
+  for (int i = 2; i &lt; 100; i++) sum += yo(i, 0), S.push_back(sum);
+  auto tr = BerlekampMassey(S);
+  S.resize((int)tr.size());
+  int q; cin &gt;&gt; q;
+  while (q--) {
+    int n; cin &gt;&gt; n; --n;
+    cout &lt;&lt; LinearRecurrence(S, tr, n) &lt;&lt; '\n';
+  }
+  return 0;
+}
+// https://vjudge.net/problem/SPOJ-ITRIX12E</code></pre><h3>Mental model</h3><p>Berlekamp–Massey keeps a candidate recurrence. Each new term tests whether the recurrence predicts it.</p><p>If prediction is correct, continue.</p><p>If not, the recurrence is missing information. The algorithm adjusts it using the last recurrence that failed in a useful way.</p><p>The variable often called <span class="inlineCode">L</span> is the current recurrence length.</p></section>
+<section class="card" id="cayley-hamilton-kitamasa-style-recurrence-eval"><h2>Cayley–Hamilton / Kitamasa style recurrence evaluation</h2><p>If recurrence order is <span class="inlineCode">k</span>, matrix exponentiation costs <span class="inlineCode">O(k^3 log n)</span>. That is too slow when <span class="inlineCode">k</span> is hundreds or thousands.</p><p>Cayley–Hamilton says a matrix satisfies its own characteristic polynomial. For recurrences, this means every high power can be reduced modulo the characteristic polynomial:</p><pre class="mathfig">x^k = c0 x^(k-1) + c1 x^(k-2) + ...</pre><p>So instead of exponentiating a <span class="inlineCode">k x k</span> matrix, we exponentiate polynomials modulo the recurrence polynomial.</p><p>Complexity can become:</p><pre class="mathfig">O(k^2 log n)</pre><p>with simple convolution, or faster with NTT.</p></section>
+<section class="card" id="generating-function-recurrence-solver"><h2>Generating-function recurrence solver</h2><p>The fastest recurrence template uses convolution to reduce recurrence evaluation.</p><pre><code>#include&lt;bits/stdc++.h&gt;
+using namespace std;
+
+const int N = 3e5 + 9, mod = 104857601;
+
+struct base {
+  double x, y;
+  base() { x = y = 0; }
+  base(double x, double y): x(x), y(y) { }
+};
+inline base operator + (base a, base b) { return base(a.x + b.x, a.y + b.y); }
+inline base operator - (base a, base b) { return base(a.x - b.x, a.y - b.y); }
+inline base operator * (base a, base b) { return base(a.x * b.x - a.y * b.y, a.x * b.y + a.y * b.x); }
+inline base conj(base a) { return base(a.x, -a.y); }
+int lim = 1;
+vector&lt;base&gt; roots = {{0, 0}, {1, 0}};
+vector&lt;int&gt; rev = {0, 1};
+const double PI = acosl(- 1.0);
+void ensure_base(int p) {
+  if(p &lt;= lim) return;
+  rev.resize(1 &lt;&lt; p);
+  for(int i = 0; i &lt; (1 &lt;&lt; p); i++) rev[i] = (rev[i &gt;&gt; 1] &gt;&gt; 1) + ((i &amp; 1)  &lt;&lt;  (p - 1));
+  roots.resize(1 &lt;&lt; p);
+  while(lim &lt; p) {
+    double angle = 2 * PI / (1 &lt;&lt; (lim + 1));
+    for(int i = 1 &lt;&lt; (lim - 1); i &lt; (1 &lt;&lt; lim); i++) {
+      roots[i &lt;&lt; 1] = roots[i];
+      double angle_i = angle * (2 * i + 1 - (1 &lt;&lt; lim));
+      roots[(i &lt;&lt; 1) + 1] = base(cos(angle_i), sin(angle_i));
+    }
+    lim++;
+  }
+}
+void fft(vector&lt;base&gt; &amp;a, int n = -1) {
+  if(n == -1) n = a.size();
+  assert((n &amp; (n - 1)) == 0);
+  int zeros = __builtin_ctz(n);
+  ensure_base(zeros);
+  int shift = lim - zeros;
+  for(int i = 0; i &lt; n; i++) if(i &lt; (rev[i] &gt;&gt; shift)) swap(a[i], a[rev[i] &gt;&gt; shift]);
+  for(int k = 1; k &lt; n; k &lt;&lt;= 1) {
+    for(int i = 0; i &lt; n; i += 2 * k) {
+      for(int j = 0; j &lt; k; j++) {
+        base z = a[i + j + k] * roots[j + k];
+        a[i + j + k] = a[i + j] - z;
+        a[i + j] = a[i + j] + z;
+      }
+    }
+  }
+}
+//eq = 0: 4 FFTs in total
+//eq = 1: 3 FFTs in total
+vector&lt;int&gt; multiply(vector&lt;int&gt; &amp;a, vector&lt;int&gt; &amp;b, int eq = 0) {
+  int need = a.size() + b.size() - 1;
+  int p = 0;
+  while((1 &lt;&lt; p) &lt; need) p++;
+  ensure_base(p);
+  int sz = 1 &lt;&lt; p;
+  vector&lt;base&gt; A, B;
+  if(sz &gt; (int)A.size()) A.resize(sz);
+  for(int i = 0; i &lt; (int)a.size(); i++) {
+    int x = (a[i] % mod + mod) % mod;
+    A[i] = base(x &amp; ((1 &lt;&lt; 15) - 1), x &gt;&gt; 15);
+  }
+  fill(A.begin() + a.size(), A.begin() + sz, base{0, 0});
+  fft(A, sz);
+  if(sz &gt; (int)B.size()) B.resize(sz);
+  if(eq) copy(A.begin(), A.begin() + sz, B.begin());
+  else {
+    for(int i = 0; i &lt; (int)b.size(); i++) {
+      int x = (b[i] % mod + mod) % mod;
+      B[i] = base(x &amp; ((1 &lt;&lt; 15) - 1), x &gt;&gt; 15);
+    }
+    fill(B.begin() + b.size(), B.begin() + sz, base{0, 0});
+    fft(B, sz);
+  }
+  double ratio = 0.25 / sz;
+  base r2(0,  - 1), r3(ratio, 0), r4(0,  - ratio), r5(0, 1);
+  for(int i = 0; i &lt;= (sz &gt;&gt; 1); i++) {
+    int j = (sz - i) &amp; (sz - 1);
+    base a1 = (A[i] + conj(A[j])), a2 = (A[i] - conj(A[j])) * r2;
+    base b1 = (B[i] + conj(B[j])) * r3, b2 = (B[i] - conj(B[j])) * r4;
+    if(i != j) {
+      base c1 = (A[j] + conj(A[i])), c2 = (A[j] - conj(A[i])) * r2;
+      base d1 = (B[j] + conj(B[i])) * r3, d2 = (B[j] - conj(B[i])) * r4;
+      A[i] = c1 * d1 + c2 * d2 * r5;
+      B[i] = c1 * d2 + c2 * d1;
+    }
+    A[j] = a1 * b1 + a2 * b2 * r5;
+    B[j] = a1 * b2 + a2 * b1;
+  }
+  fft(A, sz); fft(B, sz);
+  vector&lt;int&gt; res(need);
+  for(int i = 0; i &lt; need; i++) {
+    long long aa = A[i].x + 0.5;
+    long long bb = B[i].x + 0.5;
+    long long cc = A[i].y + 0.5;
+    res[i] = (aa + ((bb % mod) &lt;&lt; 15) + ((cc % mod) &lt;&lt; 30))%mod;
+  }
+  return res;
+}
+int LinearRecurrence(vector&lt;int&gt;&amp; S, vector&lt;int&gt; &amp;C, long long n) {
+  if (C.empty()) return 0;
+  int k = (int)C.size();
+  assert((int)S.size() == k);
+  if (n &lt; k) return S[n];
+  auto Q = C;
+  for (auto &amp;x: Q) x = mod - x;
+  Q.insert(Q.begin(), 1);
+  auto P = multiply(S, Q);
+  P.resize(k);
+  while(n) {
+    auto Qminus = Q;
+    for(int i = 1; i &lt; (int)Qminus.size(); i += 2) Qminus[i] = mod - Qminus[i];
+    auto S = multiply(P, Qminus);
+    auto T = multiply(Q, Qminus);
+    if(n &amp; 1) {
+      for(int i = 1 ; i &lt; (int)S.size() ; i += 2) P[i&gt;&gt;1] = S[i];
+      for(int i = 0 ; i &lt; (int)T.size() ; i += 2) Q[i&gt;&gt;1] = T[i];
+    } else {
+      for(int i = 0 ; i &lt; (int)S.size() ; i += 2) P[i&gt;&gt;1] = S[i];
+      for(int i = 0 ; i &lt; (int)T.size() ; i += 2) Q[i&gt;&gt;1] = T[i];
+    }
+    n &gt;&gt;= 1;
+  }
+  return P[0];
+}
+int32_t main() {
+  ios_base::sync_with_stdio(0);
+  cin.tie(0);
+  int k; long long n; cin &gt;&gt; k &gt;&gt; n; n--;
+  vector&lt;int&gt; S(k), C(k);
+  for (int i = 0; i &lt; k; i++) cin &gt;&gt; S[i];
+  for (int i = 0; i &lt; k; i++) cin &gt;&gt; C[i];
+  cout &lt;&lt; LinearRecurrence(S, C, n) &lt;&lt; '\n';
+  return 0;
+}
+// https://vjudge.net/problem/CodeChef-RNG</code></pre><p>This is advanced. Teach it as:</p><ol><li>A recurrence corresponds to a generating function denominator.</li><li>Finding the nth term becomes extracting a coefficient.</li><li>Polynomial operations speed up the extraction.</li></ol><p>Use when:</p><ul><li>recurrence order is large;</li><li>many queries exist;</li><li>matrix exponentiation is too slow.</li></ul></section>
+<section class="card" id="proof-of-matrix-exponentiation-recurrence"><h2>Proof of matrix exponentiation recurrence</h2><h3>Lemma 1 — transition matrix advances one step</h3><p>By construction, the first row computes the recurrence. Lower rows shift previous terms down. Therefore multiplying by <span class="inlineCode">T</span> maps <span class="inlineCode">state(i)</span> to <span class="inlineCode">state(i+1)</span>.</p><h3>Lemma 2 — powers advance many steps</h3><p>By induction:</p><pre class="mathfig">T^p * state(i) = state(i+p)</pre><p>Base <span class="inlineCode">p=0</span>: identity matrix.</p><p>Step: multiply once more by <span class="inlineCode">T</span> advances one more step.</p><h3>Theorem</h3><p>Binary exponentiation computes exactly <span class="inlineCode">T^p</span>, so applying it to the initial state returns the required recurrence term.</p></section>
+<section class="card" id="when-not-to-use-matrix-exponentiation"><h2>When NOT to use matrix exponentiation</h2><table><thead><tr><th>Situation</th><th>Better method</th></tr></thead><tbody><tr><td><span class="inlineCode">n</span> small</td><td>direct DP</td></tr><tr><td>recurrence order huge</td><td>Kitamasa / BM + linear recurrence</td></tr><tr><td>transition not linear</td><td>different DP/graph method</td></tr><tr><td>min-plus transition</td><td>min-plus matrix exponentiation, not ordinary multiplication</td></tr><tr><td>sparse graph with one source</td><td>graph shortest path / BFS / Dijkstra</td></tr></tbody></table></section>
+<section class="card" id="pitfalls"><h2>Pitfalls</h2><ul><li>Wrong initial vector order.</li><li>Forgetting <span class="inlineCode">n &lt; k</span> base cases.</li><li>Building transition row reversed.</li><li>Overflow before modulo.</li><li>Using matrix exponentiation when recurrence order is too large.</li><li>Using Berlekamp–Massey under non-prime modulus without field inverses.</li><li>Generating too few initial terms for BM.</li></ul></section>
+<section class="card" id="recognition-rules"><h2>Recognition rules</h2><p>Use this category when:</p><ul><li>statement asks for nth term with huge n;</li><li>repeated same transition appears;</li><li>graph walks of exact length <span class="inlineCode">k</span>;</li><li>DP transition is linear and repeated;</li><li>first terms are available but recurrence hidden.</li></ul></section>
+<section class="card" id="problem-pack"><h2>Problem pack</h2><p>Each links to its exact Virtual Judge page.</p><ul><li><a href="https://vjudge.net/problem/CSES-1722" target="_blank" rel="noopener">CSES 1722 — Fibonacci Numbers</a></li><li><a href="https://vjudge.net/problem/CSES-1723" target="_blank" rel="noopener">CSES 1723 — Graph Paths I</a></li><li><a href="https://vjudge.net/problem/CSES-1724" target="_blank" rel="noopener">CSES 1724 — Graph Paths II</a></li><li><a href="https://vjudge.net/problem/SPOJ-SEQ" target="_blank" rel="noopener">SPOJ — SEQ</a></li><li><a href="https://vjudge.net/problem/SPOJ-FIBOSUM" target="_blank" rel="noopener">SPOJ — FIBOSUM</a></li><li><a href="https://vjudge.net/problem/CodeForces-678D" target="_blank" rel="noopener">Codeforces 678D — Iterated Linear Function</a></li><li><a href="https://vjudge.net/problem/Yosupo-kth_term_of_linearly_recurrent_sequence" target="_blank" rel="noopener">Library Checker — Kth Term of a Linearly Recurrent Sequence</a></li><li><a href="https://vjudge.net/problem/Yosupo-find_linear_recurrence" target="_blank" rel="noopener">Library Checker — Find Linear Recurrence</a></li></ul></section>
+<section class="card" id="final-summary"><h2>Final summary</h2><p>Matrix exponentiation turns a recurrence into repeated state transition. Berlekamp–Massey discovers hidden recurrences. Cayley–Hamilton and generating-function methods avoid cubic matrix cost for large orders. The common invariant is always the same: a compact representation advances the sequence by exactly the number of steps encoded in an exponent.</p></section>
+<section class="card" id="derivation-correctness-and-edge-case-audit"><h2>Derivation, correctness, and edge-case audit</h2><h3>Derivation of the transition matrix</h3><p>For a recurrence such as:</p><pre class="mathfig">f(n) = c0 f(n-1) + c1 f(n-2) + ... + c(k-1) f(n-k)</pre><p>we want a state that contains exactly the old values needed to compute the next one:</p><pre class="mathfig">state(n) = [f(n), f(n-1), f(n-2), ..., f(n-k+1)]</pre><p>The first row of the matrix computes the new value:</p><pre class="mathfig">f(n+1) = c0 f(n) + c1 f(n-1) + ...</pre><p>The remaining rows only shift values down:</p><pre class="mathfig">new second entry = old first entry
+new third entry  = old second entry
+...</pre><p>That is why the transition matrix has coefficients in the first row and <span class="inlineCode">1</span>s on the subdiagonal.</p><h3>Correctness proof</h3><p>Invariant: after applying the transition matrix <span class="inlineCode">t</span> times, the state vector equals the real recurrence state advanced by <span class="inlineCode">t</span> steps.</p><p>Base: for <span class="inlineCode">t = 0</span>, no matrix multiplication is applied, so the state is unchanged.</p><p>Step: assume the invariant is true after <span class="inlineCode">t</span> steps. Multiplying once more by the transition matrix computes the next recurrence value in the first row and shifts the old values in all lower rows. Therefore the state is correct after <span class="inlineCode">t+1</span> steps.</p><p>By induction, <span class="inlineCode">T^p * state</span> gives the state after <span class="inlineCode">p</span> transitions. Binary exponentiation is correct because it is the same repeated-squaring identity used for numbers:</p><pre class="mathfig">T^n = product of powers T^(2^bit) for every set bit of n</pre><h3>Edge-case audit</h3><ul><li>If <span class="inlineCode">n</span> is within the initial known terms, return it directly.</li><li>If recurrence order is <span class="inlineCode">1</span>, the matrix is <span class="inlineCode">1 x 1</span>.</li><li>If modulo is used, every multiplication must reduce modulo immediately to avoid overflow.</li><li>If coefficients may be negative, normalize them into <span class="inlineCode">[0, mod)</span>.</li><li>If the recurrence is unknown, do not guess the order manually; use Berlekamp-Massey from enough prefix terms.</li><li>If the transition dimension is too large, use Kitamasa / Cayley-Hamilton style recurrence evaluation instead of matrix exponentiation.</li></ul></section>
+<section class="card" id="decision-recognition-guide"><h2>Decision &amp; Recognition Guide</h2><table><thead><tr><th>If you see&hellip;</th><th>Reach for</th><th>Why</th></tr></thead><tbody><tr><td>term n of a fixed linear recurrence, huge n</td><td>matrix power <span class="inlineCode">M^n</span></td><td><span class="inlineCode">O(k^3 log n)</span></td></tr><tr><td>recurrence rule is <i>unknown</i>, given many terms</td><td>Berlekamp-Massey</td><td>recovers the shortest recurrence</td></tr><tr><td>n-th term, known recurrence, want <span class="inlineCode">O(k^2 log n)</span></td><td>Kitamasa / Cayley-Hamilton</td><td>polynomial mod, avoids k&times;k matrices</td></tr><tr><td>counting paths of length n in a graph</td><td>adjacency matrix power</td><td>entry (i,j) = number of walks</td></tr></tbody></table><div class="callout"><b>Reflex rules.</b><ul><li>Build the state vector first; the matrix just shifts and combines it.</li><li>Always take <span class="inlineCode">mod</span> inside every multiply to avoid overflow.</li><li>k&times;k matrix multiply is <span class="inlineCode">O(k^3)</span>; the <span class="inlineCode">log n</span> comes from squaring.</li></ul></div><div class="callout warn"><b>Common confusion.</b> Matrix exponentiation is fast in <i>n</i> but cubic in <i>k</i> &mdash; large k needs Kitamasa, not bigger matrices.</div></section>
+<section class="card" id="final-summary-2"><h2>Final Summary</h2><ul class="checklist"><li>&#10003; Express &ldquo;next term&rdquo; as a fixed matrix times a state vector.</li><li>&#10003; Fast power does ~log n squarings instead of n steps.</li><li>&#10003; Berlekamp-Massey finds the recurrence when you only have samples.</li><li>&#10003; Kitamasa gets the n-th term in <span class="inlineCode">O(k^2 log n)</span>.</li><li>&#10003; Same engine counts walks via adjacency-matrix powers.</li></ul></section>
+<section class="card" id="contact"><h2>Footer / Contact</h2><h3>You finished this lesson</h3><p>You have worked through this topic end to end &mdash; the intuition, the proofs, the templates, the pitfalls, and the practice links. Re-derive the small example by hand before you trust a template in a contest.</p><h3 id="checklist">Runtime / submission checklist</h3><ul class="checklist"><li>&#10003; Did I define the object/state clearly?</li><li>&#10003; Did I prove the update keeps the invariant?</li><li>&#10003; Did I handle impossible / degenerate cases?</li><li>&#10003; Did I derive the complexity from the loops, not guess it?</li><li>&#10003; Did I test the tiny example by hand?</li></ul><div class="callout"><b>Coach Academy</b> &middot; Prepared by The Coach (Dr. Wahab) &amp; Ashraf &middot; <a href="mailto:coach@coach-academy.net">coach@coach-academy.net</a> &middot; <a href="mailto:a.ashraf@coach-academy.net">a.ashraf@coach-academy.net</a></div></section>
+</main>
+</div>
+<script>
+"use strict";
+const $  = (s, r=document) => r.querySelector(s);
+const $$ = (s, r=document) => [...r.querySelectorAll(s)];
+
+// -------------- THEME ---------------------------------------------
+(function themeModule(){
+  const themeKey = 'coach_math_theme';
+  const sw = $('#themeSwitch');
+
+  function applyTheme(theme){
+    document.body.setAttribute('data-theme', theme);
+    if (sw) sw.setAttribute('aria-checked', theme === 'dark' ? 'true' : 'false');
+  }
+
+  const saved = localStorage.getItem(themeKey);
+  if (saved === 'dark' || saved === 'light') {
+    applyTheme(saved);
+  } else if (window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches) {
+    applyTheme('dark');
+  } else {
+    applyTheme('light');
+  }
+
+  function toggleTheme(){
+    const next = document.body.getAttribute('data-theme') === 'dark' ? 'light' : 'dark';
+    applyTheme(next);
+    localStorage.setItem(themeKey, next);
+  }
+
+  if (sw) {
+    sw.addEventListener('click', toggleTheme);
+    sw.addEventListener('keydown', (e) => {
+      if (e.key === ' ' || e.key === 'Enter') {
+        e.preventDefault();
+        toggleTheme();
+      }
+    });
+  }
+})();
+
+// -------------- SIDEBAR + HAMBURGER -------------------------------
+(function sidebarModule(){
+  const sb  = $('#sidebar');
+  const tog = $('#sidebarToggle');
+  const ovl = $('#sidebarOverlay');
+  const app = $('#app');
+  if (!sb || !tog || !app) return;
+
+  let open = window.innerWidth > 1400;
+
+  function isNarrow(){
+    return window.innerWidth <= 1400;
+  }
+
+  function setSidebar(nextOpen){
+    open = nextOpen;
+
+    tog.setAttribute('aria-expanded', open ? 'true' : 'false');
+    tog.classList.toggle('open', open);
+
+    if (open) {
+      sb.classList.remove('collapsed');
+
+      if (isNarrow()) {
+        app.classList.add('sidebar-hidden');
+        if (ovl) ovl.classList.add('show');
+      } else {
+        app.classList.remove('sidebar-hidden');
+        if (ovl) ovl.classList.remove('show');
+      }
+    } else {
+      sb.classList.add('collapsed');
+      app.classList.add('sidebar-hidden');
+      if (ovl) ovl.classList.remove('show');
+    }
+  }
+
+  tog.addEventListener('click', () => {
+    setSidebar(!open);
+  });
+
+  if (ovl) {
+    ovl.addEventListener('click', () => {
+      setSidebar(false);
+    });
+  }
+
+  document.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape' && open && isNarrow()) {
+      setSidebar(false);
+    }
+  });
+
+  document.querySelectorAll('.nav a[href^="#"]').forEach(a => {
+    a.addEventListener('click', () => {
+      if (isNarrow()) setSidebar(false);
+    });
+  });
+
+  let resizeTimer = null;
+  window.addEventListener('resize', () => {
+    clearTimeout(resizeTimer);
+    resizeTimer = setTimeout(() => {
+      if (isNarrow()) setSidebar(false);
+      else setSidebar(true);
+    }, 120);
+  });
+
+  setSidebar(open);
+})();
+
+// -------------- SCROLL-SPY ----------------------------------------
+(function scrollSpyModule(){
+  const sections = $$('section[id]');
+  const navLinks = $$('.nav a[href^="#"]');
+  const contentEl = $('.content');
+  if (!contentEl) return;
+
+  function updateNav() {
+    let cur = '';
+    for (const s of sections) {
+      if (s.getBoundingClientRect().top < 180) cur = s.id;
+    }
+    for (const a of navLinks) {
+      a.classList.toggle('active', a.getAttribute('href') === '#' + cur);
+    }
+  }
+  contentEl.addEventListener('scroll', updateNav);
+  window.addEventListener('load', updateNav);
+  updateNav();
+})();
+</script>
+<script>
+var FBMOD=1000000007n;function mul(A,B){return [[(A[0][0]*B[0][0]+A[0][1]*B[1][0])%FBMOD,(A[0][0]*B[0][1]+A[0][1]*B[1][1])%FBMOD],[(A[1][0]*B[0][0]+A[1][1]*B[1][0])%FBMOD,(A[1][0]*B[0][1]+A[1][1]*B[1][1])%FBMOD]];}function fbGo(){var n=BigInt(Math.max(0,Math.floor(+document.getElementById('fbN').value)));var R=[[1n,0n],[0n,1n]],M=[[1n,1n],[1n,0n]],e=n,sq=0;while(e>0n){if(e&1n)R=mul(R,M);M=mul(M,M);e>>=1n;sq++;}var f=(n===0n)?0n:R[0][1];document.getElementById('fbOut').textContent='F('+n.toString()+') = '+f.toString()+'   (using '+sq+' squaring rounds)';}if(document.getElementById('fbN'))fbGo();
+</script>
+</body>
+</html>

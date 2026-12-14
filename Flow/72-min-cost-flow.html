@@ -1,0 +1,587 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8"/>
+<meta content="width=device-width,initial-scale=1" name="viewport"/>
+<title>Coach Academy &mdash; Minimum-Cost Flow</title>
+<style>
+:root{
+  --bg:#f7f8fb; --panel:#ffffff; --panel2:#f1f4ff;
+  --text:#0b1220; --muted:#334155; --border:#d6d9e6;
+  --accent:#1e40af; --accent2:#2563eb;
+  --good:#0f766e; --warn:#b45309; --bad:#b91c1c;
+  --codebg:#0b1220; --codetext:#e5e7eb;
+  --shadow:0 12px 30px rgba(2,6,23,.12);
+  --chip:#e8edff; --link:#1d4ed8;
+  --focus:0 0 0 6px rgba(37,99,235,.22);
+  --fs-base:26px; --fs-sm:22px;
+  --fs-h1:54px; --fs-h2:38px; --fs-h3:30px;
+  --radius:18px;
+  --hl-node:rgba(37,99,235,.30);
+  --hl-edge:rgba(180,83,9,.30);
+  --hl-cell:rgba(15,118,110,.30);
+  --hl-path:rgba(234,179,8,.40);
+  --unvisit:#e2e8f0; --current:#fbbf24; --visited:#34d399; --stale:#f87171;
+}
+[data-theme="dark"]{
+  --bg:#070a12; --panel:#0c1220; --panel2:#0b162f;
+  --text:#f1f5ff; --muted:#cbd5ff; --border:#24304c;
+  --accent:#7aa2ff; --accent2:#4f8cff;
+  --good:#34d399; --warn:#fbbf24; --bad:#fb7185;
+  --codebg:#050812; --codetext:#e5e7eb;
+  --shadow:0 18px 40px rgba(0,0,0,.5);
+  --chip:#0f2347; --link:#93c5fd;
+  --unvisit:#1e293b; --current:#d97706; --visited:#059669; --stale:#dc2626;
+}
+*{box-sizing:border-box} html,body{height:100%}
+body{margin:0;font-family:system-ui,-apple-system,Segoe UI,Roboto,Arial,sans-serif;font-size:var(--fs-base);line-height:1.35;background:var(--bg);color:var(--text);}
+a{color:var(--link);text-decoration:none} a:hover{text-decoration:underline}
+.app{display:grid;grid-template-columns:420px 1fr;height:100vh;}
+.sidebar{background:linear-gradient(180deg,var(--panel2),var(--panel));border-right:3px solid var(--border);padding:22px 18px;overflow:auto;transition:transform .45s cubic-bezier(.4,0,.2,1),opacity .35s ease;z-index:150;}
+.content{overflow:auto;padding:26px 30px 90px;}
+.brand{display:flex;align-items:center;gap:14px;padding:10px 10px 18px;border-bottom:3px solid var(--border);position:sticky;top:0;background:linear-gradient(180deg,var(--panel2),var(--panel));z-index:5;}
+.logoBox{width:72px;height:72px;border-radius:18px;background:linear-gradient(135deg,#0B2D72,#1e40af);box-shadow:var(--shadow);border:2px solid rgba(255,255,255,.18);display:flex;align-items:center;justify-content:center;color:white;font-weight:900;font-size:36px;flex:0 0 auto;user-select:none;}
+.brandTitle{display:flex;flex-direction:column;gap:4px;min-width:0;}
+.brandTitle .t1{font-weight:900;font-size:30px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+.brandTitle .t2{font-size:var(--fs-sm);color:var(--muted);font-weight:700;}
+.by-line{font-size:15px;font-weight:800;color:var(--muted);margin-top:2px;letter-spacing:.03em;}
+.nav{padding:14px 6px 0;}
+.nav .groupTitle{font-weight:900;color:var(--muted);margin:16px 8px 10px;text-transform:uppercase;letter-spacing:.06em;font-size:18px;}
+.nav a{display:block;padding:12px 14px;border-radius:14px;border:2px solid transparent;font-weight:800;color:var(--text);margin:6px 6px;background:rgba(0,0,0,0);}
+.nav a small{display:block;font-weight:700;color:var(--muted);font-size:18px;margin-top:2px;}
+.nav a.active,.nav a:hover{border-color:rgba(37,99,235,.35);background:rgba(37,99,235,.10);box-shadow:0 8px 18px rgba(37,99,235,.12);}
+.sub{margin-left:18px;border-left:3px dashed rgba(37,99,235,.35);padding-left:8px;}
+.sub a{font-weight:800;font-size:22px;padding:10px 12px;}
+.topbar{display:flex;align-items:center;justify-content:space-between;gap:18px;flex-wrap:wrap;margin-bottom:18px;}
+h1{margin:4px 0 0;font-size:var(--fs-h1);letter-spacing:-.02em;line-height:1.05;}
+.subtitle{color:var(--muted);font-weight:750;font-size:24px;margin-top:8px;max-width:1200px;}
+.btnRow{display:flex;align-items:center;gap:12px;flex-wrap:wrap;}
+.btn{border:3px solid var(--border);background:var(--panel);color:var(--text);padding:14px 18px;border-radius:16px;font-weight:900;cursor:pointer;font-size:22px;box-shadow:0 10px 22px rgba(2,6,23,.08);user-select:none;}
+.btn:hover{transform:translateY(-1px)} .btn:active{transform:translateY(0)}
+.btn.primary{background:linear-gradient(180deg,var(--accent2),var(--accent));color:white;border-color:rgba(255,255,255,.18);}
+.pill{display:inline-flex;align-items:center;gap:10px;border:3px solid var(--border);background:var(--panel);padding:10px 14px;border-radius:999px;font-weight:900;font-size:20px;}
+.switch{width:72px;height:40px;border-radius:999px;border:3px solid var(--border);background:var(--panel2);position:relative;cursor:pointer;flex:0 0 auto;}
+.switch::after{content:"";position:absolute;top:4px;left:4px;width:28px;height:28px;border-radius:50%;background:linear-gradient(180deg,var(--accent2),var(--accent));transition:all .2s ease;box-shadow:0 10px 22px rgba(37,99,235,.22);}
+[data-theme="dark"] .switch::after{left:36px;}
+.card{background:var(--panel);border:3px solid var(--border);border-radius:var(--radius);padding:18px 18px 16px;box-shadow:var(--shadow);margin:18px 0;}
+.card h2{margin:0 0 10px;font-size:var(--fs-h2);letter-spacing:-.02em;}
+.card h3{margin:18px 0 10px;font-size:var(--fs-h3);letter-spacing:-.01em;}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:18px;}
+.grid3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:18px;}
+@media(max-width:1400px){.app{grid-template-columns:1fr}.grid2,.grid3{grid-template-columns:1fr}}
+.note{color:var(--muted);font-weight:750;font-size:22px;}
+.chips{display:flex;flex-wrap:wrap;gap:10px;margin:10px 0 0;}
+.chip{background:var(--chip);border:2px solid rgba(37,99,235,.18);padding:8px 12px;border-radius:999px;font-weight:900;font-size:18px;}
+.chip.good{background:rgba(15,118,110,.12);border-color:rgba(15,118,110,.30);color:var(--good);}
+.chip.warn{background:rgba(180,83,9,.12);border-color:rgba(180,83,9,.30);color:var(--warn);}
+.chip.bad{background:rgba(185,28,28,.12);border-color:rgba(185,28,28,.30);color:var(--bad);}
+details{border-radius:var(--radius);border:3px solid var(--border);background:var(--panel);box-shadow:var(--shadow);margin:18px 0;overflow:hidden;}
+summary{list-style:none;cursor:pointer;padding:16px 18px;font-weight:950;font-size:30px;display:flex;align-items:center;justify-content:space-between;gap:16px;background:linear-gradient(180deg,rgba(37,99,235,.10),rgba(37,99,235,.02));}
+summary::-webkit-details-marker{display:none}
+summary .rightHint{font-size:20px;color:var(--muted);font-weight:850;}
+.detailsBody{padding:16px 18px 18px;}
+pre{margin:12px 0 0;background:var(--codebg);color:var(--codetext);border-radius:18px;padding:16px;overflow:auto;border:2px solid rgba(255,255,255,.10);font-size:20px;line-height:1.45;}
+pre.ascii{background:var(--panel2);color:var(--text);border:2px solid var(--border);font-weight:700;}
+.asciidiagram{background:var(--panel2);border:2px solid var(--border);border-radius:14px;padding:10px 12px;margin:12px 0;overflow-x:auto;}
+svg.asciisvg{display:block}
+code{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace}
+.diagramWrap{border-radius:18px;border:3px solid var(--border);background:linear-gradient(180deg,rgba(37,99,235,.06),rgba(0,0,0,0));padding:14px;}
+.diagramHeader{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-bottom:10px;}
+.diagramTitle{font-weight:950;font-size:26px;}
+.diagramTools{display:flex;gap:10px;flex-wrap:wrap;}
+.miniBtn{border:3px solid var(--border);background:var(--panel);color:var(--text);padding:10px 14px;border-radius:14px;font-weight:950;cursor:pointer;font-size:20px;user-select:none;}
+.miniBtn.active{background:linear-gradient(180deg,var(--accent2),var(--accent));color:white;border-color:rgba(255,255,255,.18);}
+svg.graphsvg{width:100%;height:470px;border-radius:16px;background:rgba(0,0,0,0);}
+.dsBox{background:var(--panel2);border:3px solid var(--border);border-radius:16px;padding:18px;font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:20px;font-weight:700;overflow-x:auto;}
+table{width:100%;border-collapse:separate;border-spacing:0;overflow:hidden;border-radius:18px;border:3px solid var(--border);margin-top:10px;font-weight:850;font-size:22px;}
+th,td{padding:12px 12px;border-bottom:2px solid var(--border);vertical-align:top;}
+th{background:rgba(37,99,235,.10);font-weight:950;}
+tr:last-child td{border-bottom:none}
+section{scroll-margin-top:16px}
+.tooltip{position:fixed;pointer-events:none;background:var(--panel);border:3px solid var(--border);border-radius:14px;padding:10px 12px;font-weight:900;font-size:20px;box-shadow:var(--shadow);transform:translate(12px,12px);opacity:0;transition:opacity .08s ease;z-index:50;max-width:520px;}
+.tooltip.show{opacity:1}
+.sidebar-toggle{position:fixed;top:18px;left:18px;z-index:200;width:48px;height:48px;border-radius:12px;border:2.5px solid var(--border);background:var(--panel);color:var(--text);display:flex;align-items:center;justify-content:center;cursor:pointer;box-shadow:0 4px 16px rgba(0,0,0,.12);transition:all .35s cubic-bezier(.4,0,.2,1);user-select:none;padding:0;}
+.sidebar-toggle:hover{background:linear-gradient(135deg,var(--accent2),var(--accent));color:white;border-color:rgba(255,255,255,.2);box-shadow:0 6px 24px rgba(37,99,235,.3);transform:scale(1.06);}
+.burger-icon{width:22px;height:16px;position:relative;display:flex;flex-direction:column;justify-content:space-between;}
+.burger-icon span{display:block;height:2.5px;width:100%;background:currentColor;border-radius:2px;transition:all .35s cubic-bezier(.4,0,.2,1);transform-origin:center;}
+.sidebar-toggle.open .burger-icon span:nth-child(1){transform:translateY(6.75px) rotate(45deg);}
+.sidebar-toggle.open .burger-icon span:nth-child(2){opacity:0;transform:scaleX(0);}
+.sidebar-toggle.open .burger-icon span:nth-child(3){transform:translateY(-6.75px) rotate(-45deg);}
+.sidebar.collapsed{transform:translateX(-100%);opacity:0;pointer-events:none;}
+.sidebar-overlay{position:fixed;inset:0;z-index:140;background:rgba(0,0,0,.35);backdrop-filter:blur(3px);opacity:0;pointer-events:none;transition:opacity .35s ease;}
+.sidebar-overlay.show{opacity:1;pointer-events:auto;}
+.app.sidebar-hidden{grid-template-columns:1fr !important;}
+.app.sidebar-hidden .sidebar{position:fixed;top:0;left:0;bottom:0;width:420px;border-right:3px solid var(--border);}
+.app.sidebar-hidden .sidebar:not(.collapsed){transform:translateX(0);opacity:1;pointer-events:auto;box-shadow:20px 0 60px rgba(0,0,0,.35);}
+.app.sidebar-hidden .content{padding-top:80px;}
+.statusPanel{border:3px solid var(--border);border-radius:16px;padding:14px 16px;background:linear-gradient(180deg,rgba(37,99,235,.06),rgba(0,0,0,0));font-weight:850;}
+.legend{display:flex;gap:14px;flex-wrap:wrap;margin-top:10px;font-weight:900;font-size:20px;color:var(--muted);}
+.legend span{display:inline-flex;align-items:center;gap:8px;background:rgba(2,6,23,.04);padding:8px 12px;border-radius:999px;border:2px solid rgba(2,6,23,.08);}
+.swatch{width:16px;height:16px;border-radius:50%;display:inline-block;border:2px solid rgba(0,0,0,.12);}
+.nodeLabel{font-weight:950;font-size:24px;pointer-events:none;}
+.edgeLabel{font-weight:900;font-size:20px;pointer-events:none;}
+.page-footer{margin-top:40px;padding:24px 20px;border-top:3px solid var(--border);text-align:center;}
+.footer-brand{font-weight:950;font-size:22px;color:var(--accent2);margin-bottom:4px;}
+.footer-by{font-weight:800;font-size:17px;color:var(--muted);margin-bottom:8px;}
+.tag{display:inline-block;background:linear-gradient(135deg,var(--accent2),var(--accent));color:white;border-radius:10px;padding:4px 12px;font-size:18px;font-weight:950;margin-right:10px;}
+.sidebar-footer{margin-top:20px;padding-top:16px;border-top:3px solid var(--border);text-align:center;}
+.sidebar-footer .sf-text{font-size:14px;font-weight:800;color:var(--muted);line-height:1.4;}
+.callout{border-radius:14px;border:3px solid rgba(37,99,235,.25);background:rgba(37,99,235,.05);padding:14px 18px;margin:12px 0;font-size:22px;}
+.callout.good{border-color:rgba(15,118,110,.30);background:rgba(15,118,110,.06);}
+.callout.warn{border-color:rgba(180,83,9,.30);background:rgba(180,83,9,.06);color:var(--warn);font-weight:800;}
+.callout.bad{border-color:rgba(185,28,28,.30);background:rgba(185,28,28,.06);}
+.contactSection{background:linear-gradient(135deg,rgba(37,99,235,.10),rgba(37,99,235,.03));border:3px solid var(--border);border-radius:var(--radius);padding:24px 28px;margin:30px 0;text-align:center;}
+.contactSection h2{margin:0 0 14px;font-size:34px;}
+.contactSection .contactInfo{font-size:22px;font-weight:800;line-height:1.8;color:var(--text);}
+.contactSection .contactInfo a{color:var(--accent2);font-weight:950;}
+</style>
+</head>
+<body>
+<button aria-label="Toggle sidebar" aria-controls="sidebar" aria-expanded="false" class="sidebar-toggle" id="sidebarToggle" title="Toggle Menu">
+<div class="burger-icon"><span></span><span></span><span></span></div>
+</button>
+<div class="sidebar-overlay" id="sidebarOverlay"></div>
+<div class="app" id="app">
+<aside class="sidebar" id="sidebar">
+<div class="brand">
+<div class="logoBox">&#127754;</div>
+<div class="brandTitle">
+<div class="t1">Coach Academy</div>
+<div class="t2">Flow 07 &middot; Min-Cost Flow</div>
+<div class="by-line">Prepared by The Coach (Dr. Wahab) &amp; Ashraf</div>
+</div>
+</div>
+<nav class="nav" id="nav">
+<div class="groupTitle">Flow 07 — Min-Cost Flow</div><a class="navlink" href="#intro">7.1 MCMF From Zero<small>Cheapest way to send flow</small></a><a class="navlink" href="#negcost">7.2 Why Reverse Cost is Negative<small>Cancelling = refund</small></a><a class="navlink" href="#ssp">7.3 Successive Shortest Path<small>Cheapest path, repeat</small></a><a class="navlink" href="#spfa">7.4 SPFA MCMF<small>Handles negative residual cost</small></a><a class="navlink" href="#potentials">7.5 Potentials + Dijkstra<small>Reduced costs make Dijkstra valid</small></a><a class="navlink" href="#impl-bank">7.6.1 Implementation Bank<small>All MCMF variants from the ZIP</small></a><a class="navlink" href="#bellman-ford">7.6.2 Bellman-Ford MCMF<small>Easiest old edge-list template</small></a><a class="navlink" href="#minmax-mode">7.6.3 Min-cost or Max-cost<small>findMax flag &middot; negate profit</small></a><a class="navlink" href="#precision">Precision &amp; long double<small>Fractional-cost MCMF</small></a><a class="navlink" href="#circulation">7.7 Negative Cycles &amp; Circulation<small>Where this goes next</small></a><div class="groupTitle">Appendix — Whole Series</div><a class="navlink" href="#recognition">Recognition Guide<small>Clue &rarr; technique</small></a><a class="navlink" href="#complexity">Complexity Table<small>Every algorithm at a glance</small></a><a class="navlink" href="#pitfalls">Pitfalls Checklist<small>12 ways to get WA</small></a><a class="navlink" href="#practice">Practice Problems<small>Curated problem set</small></a><a class="navlink" href="#summary">Teaching Summary<small>The one sentence that matters</small></a>
+<a class="navlink" href="#contact">Contact<small>Get in touch</small></a>
+</nav>
+<div class="sidebar-footer">
+<div class="sf-text">Coach Academy<br/>Prepared by The Coach (Dr. Wahab) &amp; Ashraf<br/>&copy; 2025 All rights reserved.</div>
+</div>
+</aside>
+<main class="content" id="content">
+<div class="topbar">
+<div>
+<h1>Minimum-Cost Flow</h1>
+<div class="subtitle">The cheapest way to ship a required amount of flow. Negative reverse costs, successive shortest paths, SPFA MCMF, and potentials + Dijkstra MCMF in forward-star style &mdash; closing with a recognition guide, complexity table, pitfalls checklist, and practice set for the whole flow series.</div>
+</div>
+<div class="btnRow">
+<div class="pill">Theme <div aria-checked="false" class="switch" id="themeSwitch" role="switch" tabindex="0"></div></div>
+</div>
+</div>
+<section class="card" id="intro"><h2>7.1 &mdash; Min-Cost Flow From Zero</h2><div class="grid2"><div class="statusPanel"><h3>Max flow asks</h3><p><i>How much</i> can we send from s to t?</p></div><div class="statusPanel"><h3>Min-cost flow asks</h3><p>Among all ways to send (a given amount of) flow, what is the <b>cheapest</b> one?</p></div></div><p>Each edge now has both a capacity and a cost per unit. The total cost is:</p><div class="asciidiagram"><svg class="asciisvg" viewBox="0 0 568 40" style="width:100%;max-width:568px;height:auto" xmlns="http://www.w3.org/2000/svg" role="img"><title>total cost = sum over edges of  (flow on edge) * (edge cost)</title><text x="14.0" y="25.0" font-family="ui-monospace,SFMono-Regular,Consolas,monospace" font-size="15" font-weight="700" fill="var(--text)" xml:space="preserve">total</text><text x="68.0" y="25.0" font-family="ui-monospace,SFMono-Regular,Consolas,monospace" font-size="15" font-weight="700" fill="var(--text)" xml:space="preserve">cost</text><text x="113.0" y="25.0" font-family="ui-monospace,SFMono-Regular,Consolas,monospace" font-size="15" font-weight="700" fill="var(--text)" xml:space="preserve">=</text><text x="131.0" y="25.0" font-family="ui-monospace,SFMono-Regular,Consolas,monospace" font-size="15" font-weight="700" fill="var(--text)" xml:space="preserve">sum</text><text x="167.0" y="25.0" font-family="ui-monospace,SFMono-Regular,Consolas,monospace" font-size="15" font-weight="700" fill="var(--text)" xml:space="preserve">over</text><text x="212.0" y="25.0" font-family="ui-monospace,SFMono-Regular,Consolas,monospace" font-size="15" font-weight="700" fill="var(--text)" xml:space="preserve">edges</text><text x="266.0" y="25.0" font-family="ui-monospace,SFMono-Regular,Consolas,monospace" font-size="15" font-weight="700" fill="var(--text)" xml:space="preserve">of</text><text x="302.0" y="25.0" font-family="ui-monospace,SFMono-Regular,Consolas,monospace" font-size="15" font-weight="700" fill="var(--text)" xml:space="preserve">(flow</text><text x="356.0" y="25.0" font-family="ui-monospace,SFMono-Regular,Consolas,monospace" font-size="15" font-weight="700" fill="var(--text)" xml:space="preserve">on</text><text x="383.0" y="25.0" font-family="ui-monospace,SFMono-Regular,Consolas,monospace" font-size="15" font-weight="700" fill="var(--text)" xml:space="preserve">edge)</text><text x="437.0" y="25.0" font-family="ui-monospace,SFMono-Regular,Consolas,monospace" font-size="15" font-weight="700" fill="var(--text)" xml:space="preserve">*</text><text x="455.0" y="25.0" font-family="ui-monospace,SFMono-Regular,Consolas,monospace" font-size="15" font-weight="700" fill="var(--text)" xml:space="preserve">(edge</text><text x="509.0" y="25.0" font-family="ui-monospace,SFMono-Regular,Consolas,monospace" font-size="15" font-weight="700" fill="var(--text)" xml:space="preserve">cost)</text></svg></div></section><section class="card" id="negcost"><h2>7.2 &mdash; Why the Reverse Cost is Negative</h2><p>Suppose edge <code>u &rarr; v</code> costs 5 per unit.</p><div class="asciidiagram"><svg class="asciisvg" viewBox="0 0 478 60" style="width:100%;max-width:478px;height:auto" xmlns="http://www.w3.org/2000/svg" role="img"><title>u ---------------------&gt; v      cap = c, cost = +5
+u &lt;--------------------- v      cap = 0, cost = -5</title><line x1="33.1" y1="20.0" x2="228.9" y2="20.0" stroke="var(--muted)" stroke-width="2.0" stroke-linecap="round"/><polygon points="228.9,20.0 220.9,24.5 220.9,15.5" fill="var(--muted)"/><line x1="33.1" y1="40.0" x2="228.9" y2="40.0" stroke="var(--muted)" stroke-width="2.0" stroke-linecap="round"/><polygon points="33.1,40.0 41.1,35.5 41.1,44.5" fill="var(--muted)"/><line x1="243.5" y1="12.0" x2="243.5" y2="48.0" stroke="var(--muted)" stroke-width="2.0" stroke-linecap="round"/><polygon points="243.5,48.0 239.0,40.0 248.0,40.0" fill="var(--muted)"/><line x1="450.5" y1="20.0" x2="450.5" y2="30.0" stroke="var(--muted)" stroke-width="2.0" stroke-linecap="round"/><circle cx="450.5" cy="20.0" r="2.2" fill="var(--muted)"/><text x="14.0" y="25.0" font-family="ui-monospace,SFMono-Regular,Consolas,monospace" font-size="15" font-weight="700" fill="var(--text)" xml:space="preserve">u</text><text x="302.0" y="25.0" font-family="ui-monospace,SFMono-Regular,Consolas,monospace" font-size="15" font-weight="700" fill="var(--text)" xml:space="preserve">cap</text><text x="338.0" y="25.0" font-family="ui-monospace,SFMono-Regular,Consolas,monospace" font-size="15" font-weight="700" fill="var(--text)" xml:space="preserve">=</text><text x="356.0" y="25.0" font-family="ui-monospace,SFMono-Regular,Consolas,monospace" font-size="15" font-weight="700" fill="var(--text)" xml:space="preserve">c,</text><text x="383.0" y="25.0" font-family="ui-monospace,SFMono-Regular,Consolas,monospace" font-size="15" font-weight="700" fill="var(--text)" xml:space="preserve">cost</text><text x="428.0" y="25.0" font-family="ui-monospace,SFMono-Regular,Consolas,monospace" font-size="15" font-weight="700" fill="var(--text)" xml:space="preserve">=</text><text x="455.0" y="25.0" font-family="ui-monospace,SFMono-Regular,Consolas,monospace" font-size="15" font-weight="700" fill="var(--text)" xml:space="preserve">5</text><text x="14.0" y="45.0" font-family="ui-monospace,SFMono-Regular,Consolas,monospace" font-size="15" font-weight="700" fill="var(--text)" xml:space="preserve">u</text><text x="302.0" y="45.0" font-family="ui-monospace,SFMono-Regular,Consolas,monospace" font-size="15" font-weight="700" fill="var(--text)" xml:space="preserve">cap</text><text x="338.0" y="45.0" font-family="ui-monospace,SFMono-Regular,Consolas,monospace" font-size="15" font-weight="700" fill="var(--text)" xml:space="preserve">=</text><text x="356.0" y="45.0" font-family="ui-monospace,SFMono-Regular,Consolas,monospace" font-size="15" font-weight="700" fill="var(--text)" xml:space="preserve">0,</text><text x="383.0" y="45.0" font-family="ui-monospace,SFMono-Regular,Consolas,monospace" font-size="15" font-weight="700" fill="var(--text)" xml:space="preserve">cost</text><text x="428.0" y="45.0" font-family="ui-monospace,SFMono-Regular,Consolas,monospace" font-size="15" font-weight="700" fill="var(--text)" xml:space="preserve">=</text><text x="446.0" y="45.0" font-family="ui-monospace,SFMono-Regular,Consolas,monospace" font-size="15" font-weight="700" fill="var(--text)" xml:space="preserve">-5</text></svg></div><p>Sending 1 unit forward costs 5. If we later send 1 unit backward we <b>cancel</b> that earlier decision, so total cost must drop by 5 &mdash; hence the reverse edge cost is <code>&minus;5</code>.</p><pre><code>void addEdge(int u, int v, long long cap, long long w) {
+    addDirectedEdge(u, v, cap,  w);
+    addDirectedEdge(v, u, 0,   -w);   // reverse cost is negative
+}</code></pre></section><section class="card" id="ssp"><h2>7.3 &mdash; Successive Shortest Path</h2><p>The core MCMF loop: repeatedly route flow along the <b>cheapest</b> residual path.</p><pre><code>while we still need more flow:
+    find the cheapest path from s to t in the residual graph
+    push as much as possible along it
+    update capacities and reverse costs</code></pre><div class="callout">Because reverse edges carry negative cost, the &ldquo;cheapest path&rdquo; search must tolerate negative edges &mdash; that is what SPFA (7.4) or potentials + Dijkstra (7.5) are for.</div><div class="callout warn">&#9888; <b>Limitation:</b> successive shortest path assumes there is <b>no reachable negative-cost cycle</b> in the residual graph (one that would allow unbounded cost improvement). Plain MCMF whose original edge costs are non-negative is always safe; if your model can create negative cycles, use a min-cost circulation method (see 7.6).</div></section><section class="card" id="spfa"><h2>7.4 &mdash; SPFA MCMF</h2><p>SPFA-based MCMF is the easiest version to understand and it naturally handles negative residual costs. It is common in older accepted code.</p><div class="asciidiagram"><svg class="asciisvg" viewBox="0 0 487 80" style="width:100%;max-width:487px;height:auto" xmlns="http://www.w3.org/2000/svg" role="img"><title>K augmentations, each SPFA up to O(VE)
+Time: O(K V E)   (= O(F V E) if 1 unit per augment)
+Space: O(V + E)</title><text x="14.0" y="25.0" font-family="ui-monospace,SFMono-Regular,Consolas,monospace" font-size="15" font-weight="700" fill="var(--text)" xml:space="preserve">K</text><text x="32.0" y="25.0" font-family="ui-monospace,SFMono-Regular,Consolas,monospace" font-size="15" font-weight="700" fill="var(--text)" xml:space="preserve">augmentations,</text><text x="167.0" y="25.0" font-family="ui-monospace,SFMono-Regular,Consolas,monospace" font-size="15" font-weight="700" fill="var(--text)" xml:space="preserve">each</text><text x="212.0" y="25.0" font-family="ui-monospace,SFMono-Regular,Consolas,monospace" font-size="15" font-weight="700" fill="var(--text)" xml:space="preserve">SPFA</text><text x="257.0" y="25.0" font-family="ui-monospace,SFMono-Regular,Consolas,monospace" font-size="15" font-weight="700" fill="var(--text)" xml:space="preserve">up</text><text x="284.0" y="25.0" font-family="ui-monospace,SFMono-Regular,Consolas,monospace" font-size="15" font-weight="700" fill="var(--text)" xml:space="preserve">to</text><text x="311.0" y="25.0" font-family="ui-monospace,SFMono-Regular,Consolas,monospace" font-size="15" font-weight="700" fill="var(--text)" xml:space="preserve">O(VE)</text><text x="14.0" y="45.0" font-family="ui-monospace,SFMono-Regular,Consolas,monospace" font-size="15" font-weight="700" fill="var(--text)" xml:space="preserve">Time:</text><text x="68.0" y="45.0" font-family="ui-monospace,SFMono-Regular,Consolas,monospace" font-size="15" font-weight="700" fill="var(--text)" xml:space="preserve">O(K</text><text x="104.0" y="45.0" font-family="ui-monospace,SFMono-Regular,Consolas,monospace" font-size="15" font-weight="700" fill="var(--text)" xml:space="preserve">V</text><text x="122.0" y="45.0" font-family="ui-monospace,SFMono-Regular,Consolas,monospace" font-size="15" font-weight="700" fill="var(--text)" xml:space="preserve">E)</text><text x="167.0" y="45.0" font-family="ui-monospace,SFMono-Regular,Consolas,monospace" font-size="15" font-weight="700" fill="var(--text)" xml:space="preserve">(=</text><text x="194.0" y="45.0" font-family="ui-monospace,SFMono-Regular,Consolas,monospace" font-size="15" font-weight="700" fill="var(--text)" xml:space="preserve">O(F</text><text x="230.0" y="45.0" font-family="ui-monospace,SFMono-Regular,Consolas,monospace" font-size="15" font-weight="700" fill="var(--text)" xml:space="preserve">V</text><text x="248.0" y="45.0" font-family="ui-monospace,SFMono-Regular,Consolas,monospace" font-size="15" font-weight="700" fill="var(--text)" xml:space="preserve">E)</text><text x="275.0" y="45.0" font-family="ui-monospace,SFMono-Regular,Consolas,monospace" font-size="15" font-weight="700" fill="var(--text)" xml:space="preserve">if</text><text x="302.0" y="45.0" font-family="ui-monospace,SFMono-Regular,Consolas,monospace" font-size="15" font-weight="700" fill="var(--text)" xml:space="preserve">1</text><text x="320.0" y="45.0" font-family="ui-monospace,SFMono-Regular,Consolas,monospace" font-size="15" font-weight="700" fill="var(--text)" xml:space="preserve">unit</text><text x="365.0" y="45.0" font-family="ui-monospace,SFMono-Regular,Consolas,monospace" font-size="15" font-weight="700" fill="var(--text)" xml:space="preserve">per</text><text x="401.0" y="45.0" font-family="ui-monospace,SFMono-Regular,Consolas,monospace" font-size="15" font-weight="700" fill="var(--text)" xml:space="preserve">augment)</text><text x="14.0" y="65.0" font-family="ui-monospace,SFMono-Regular,Consolas,monospace" font-size="15" font-weight="700" fill="var(--text)" xml:space="preserve">Space:</text><text x="77.0" y="65.0" font-family="ui-monospace,SFMono-Regular,Consolas,monospace" font-size="15" font-weight="700" fill="var(--text)" xml:space="preserve">O(V</text><text x="113.0" y="65.0" font-family="ui-monospace,SFMono-Regular,Consolas,monospace" font-size="15" font-weight="700" fill="var(--text)" xml:space="preserve">+</text><text x="131.0" y="65.0" font-family="ui-monospace,SFMono-Regular,Consolas,monospace" font-size="15" font-weight="700" fill="var(--text)" xml:space="preserve">E)</text></svg></div><details><summary><span>Forward-star SPFA MCMF code</span> <span class="rightHint">Bellman-Ford-style queue</span></summary><div class="detailsBody"><pre><code>#include &lt;bits/stdc++.h&gt;
+using namespace std;
+
+struct MinCostMaxFlowSPFA {
+    int n, edgeCount;
+    vector&lt;int&gt; head, to, nxt;
+    vector&lt;long long&gt; cap, cost;
+    MinCostMaxFlowSPFA(int n) : n(n), edgeCount(0), head(n, -1) {}
+    void addDirectedEdge(int u, int v, long long c, long long w) {
+        to.push_back(v); cap.push_back(c); cost.push_back(w);
+        nxt.push_back(head[u]); head[u] = edgeCount++;
+    }
+    void addEdge(int u, int v, long long c, long long w) {
+        addDirectedEdge(u, v, c,  w);
+        addDirectedEdge(v, u, 0, -w);
+    }
+    pair&lt;long long,long long&gt; minCostMaxFlow(int s, int t,
+                                             long long need = (1LL &lt;&lt; 60)) {
+        const long long INF = (1LL &lt;&lt; 60);
+        long long flow = 0, totalCost = 0;
+        vector&lt;long long&gt; dist(n);
+        vector&lt;int&gt; inQueue(n), parentEdge(n);
+        while (flow &lt; need) {
+            fill(dist.begin(), dist.end(), INF);
+            fill(inQueue.begin(), inQueue.end(), 0);
+            fill(parentEdge.begin(), parentEdge.end(), -1);
+            queue&lt;int&gt; q; dist[s] = 0; inQueue[s] = 1; q.push(s);
+            while (!q.empty()) {
+                int u = q.front(); q.pop(); inQueue[u] = 0;
+                for (int e = head[u]; e != -1; e = nxt[e]) {
+                    int v = to[e];
+                    if (cap[e] &lt;= 0) continue;
+                    if (dist[v] &gt; dist[u] + cost[e]) {
+                        dist[v] = dist[u] + cost[e];
+                        parentEdge[v] = e;
+                        if (!inQueue[v]) { inQueue[v] = 1; q.push(v); }
+                    }
+                }
+            }
+            if (parentEdge[t] == -1) break;
+            long long pushed = need - flow;
+            for (int v = t; v != s; v = to[parentEdge[v] ^ 1])
+                pushed = min(pushed, cap[parentEdge[v]]);
+            for (int v = t; v != s; v = to[parentEdge[v] ^ 1]) {
+                int e = parentEdge[v];
+                cap[e] -= pushed; cap[e ^ 1] += pushed;
+                totalCost += pushed * cost[e];
+            }
+            flow += pushed;
+        }
+        return {flow, totalCost};
+    }
+};</code></pre></div></details></section><section class="card" id="potentials"><h2>7.5 &mdash; Potentials + Dijkstra MCMF</h2><p>Dijkstra cannot handle negative edges, but MCMF has negative reverse edges. <b>Potentials</b> (Johnson's technique) reweight edges so every reduced cost is non-negative and Dijkstra becomes valid.</p><h3>Reduced cost</h3><div class="asciidiagram"><svg class="asciisvg" viewBox="0 0 667 100" style="width:100%;max-width:667px;height:auto" xmlns="http://www.w3.org/2000/svg" role="img"><title>reducedCost(u-&gt;v) = cost(u-&gt;v) + potential[u] - potential[v]
+
+for any s-&gt;t path:
+   reduced path cost = original path cost + potential[s] - potential[t]</title><line x1="132.1" y1="20.0" x2="147.9" y2="20.0" stroke="var(--muted)" stroke-width="2.0" stroke-linecap="round"/><polygon points="147.9,20.0 139.9,24.5 139.9,15.5" fill="var(--muted)"/><line x1="249.1" y1="20.0" x2="264.9" y2="20.0" stroke="var(--muted)" stroke-width="2.0" stroke-linecap="round"/><polygon points="264.9,20.0 256.9,24.5 256.9,15.5" fill="var(--muted)"/><line x1="96.1" y1="60.0" x2="111.9" y2="60.0" stroke="var(--muted)" stroke-width="2.0" stroke-linecap="round"/><polygon points="111.9,60.0 103.9,64.5 103.9,55.5" fill="var(--muted)"/><text x="14.0" y="25.0" font-family="ui-monospace,SFMono-Regular,Consolas,monospace" font-size="15" font-weight="700" fill="var(--text)" xml:space="preserve">reducedCost(u</text><text x="149.0" y="25.0" font-family="ui-monospace,SFMono-Regular,Consolas,monospace" font-size="15" font-weight="700" fill="var(--text)" xml:space="preserve">v)</text><text x="176.0" y="25.0" font-family="ui-monospace,SFMono-Regular,Consolas,monospace" font-size="15" font-weight="700" fill="var(--text)" xml:space="preserve">=</text><text x="194.0" y="25.0" font-family="ui-monospace,SFMono-Regular,Consolas,monospace" font-size="15" font-weight="700" fill="var(--text)" xml:space="preserve">cost(u</text><text x="266.0" y="25.0" font-family="ui-monospace,SFMono-Regular,Consolas,monospace" font-size="15" font-weight="700" fill="var(--text)" xml:space="preserve">v)</text><text x="293.0" y="25.0" font-family="ui-monospace,SFMono-Regular,Consolas,monospace" font-size="15" font-weight="700" fill="var(--text)" xml:space="preserve">+</text><text x="311.0" y="25.0" font-family="ui-monospace,SFMono-Regular,Consolas,monospace" font-size="15" font-weight="700" fill="var(--text)" xml:space="preserve">potential[u]</text><text x="428.0" y="25.0" font-family="ui-monospace,SFMono-Regular,Consolas,monospace" font-size="15" font-weight="700" fill="var(--text)" xml:space="preserve">-</text><text x="446.0" y="25.0" font-family="ui-monospace,SFMono-Regular,Consolas,monospace" font-size="15" font-weight="700" fill="var(--text)" xml:space="preserve">potential[v]</text><text x="14.0" y="65.0" font-family="ui-monospace,SFMono-Regular,Consolas,monospace" font-size="15" font-weight="700" fill="var(--text)" xml:space="preserve">for</text><text x="50.0" y="65.0" font-family="ui-monospace,SFMono-Regular,Consolas,monospace" font-size="15" font-weight="700" fill="var(--text)" xml:space="preserve">any</text><text x="86.0" y="65.0" font-family="ui-monospace,SFMono-Regular,Consolas,monospace" font-size="15" font-weight="700" fill="var(--text)" xml:space="preserve">s</text><text x="113.0" y="65.0" font-family="ui-monospace,SFMono-Regular,Consolas,monospace" font-size="15" font-weight="700" fill="var(--text)" xml:space="preserve">t</text><text x="131.0" y="65.0" font-family="ui-monospace,SFMono-Regular,Consolas,monospace" font-size="15" font-weight="700" fill="var(--text)" xml:space="preserve">path:</text><text x="41.0" y="85.0" font-family="ui-monospace,SFMono-Regular,Consolas,monospace" font-size="15" font-weight="700" fill="var(--text)" xml:space="preserve">reduced</text><text x="113.0" y="85.0" font-family="ui-monospace,SFMono-Regular,Consolas,monospace" font-size="15" font-weight="700" fill="var(--text)" xml:space="preserve">path</text><text x="158.0" y="85.0" font-family="ui-monospace,SFMono-Regular,Consolas,monospace" font-size="15" font-weight="700" fill="var(--text)" xml:space="preserve">cost</text><text x="203.0" y="85.0" font-family="ui-monospace,SFMono-Regular,Consolas,monospace" font-size="15" font-weight="700" fill="var(--text)" xml:space="preserve">=</text><text x="221.0" y="85.0" font-family="ui-monospace,SFMono-Regular,Consolas,monospace" font-size="15" font-weight="700" fill="var(--text)" xml:space="preserve">original</text><text x="302.0" y="85.0" font-family="ui-monospace,SFMono-Regular,Consolas,monospace" font-size="15" font-weight="700" fill="var(--text)" xml:space="preserve">path</text><text x="347.0" y="85.0" font-family="ui-monospace,SFMono-Regular,Consolas,monospace" font-size="15" font-weight="700" fill="var(--text)" xml:space="preserve">cost</text><text x="392.0" y="85.0" font-family="ui-monospace,SFMono-Regular,Consolas,monospace" font-size="15" font-weight="700" fill="var(--text)" xml:space="preserve">+</text><text x="410.0" y="85.0" font-family="ui-monospace,SFMono-Regular,Consolas,monospace" font-size="15" font-weight="700" fill="var(--text)" xml:space="preserve">potential[s]</text><text x="527.0" y="85.0" font-family="ui-monospace,SFMono-Regular,Consolas,monospace" font-size="15" font-weight="700" fill="var(--text)" xml:space="preserve">-</text><text x="545.0" y="85.0" font-family="ui-monospace,SFMono-Regular,Consolas,monospace" font-size="15" font-weight="700" fill="var(--text)" xml:space="preserve">potential[t]</text></svg></div><p>The extra term is identical for all <code>s&rarr;t</code> paths, so shortest paths are preserved &mdash; only the arithmetic becomes non-negative.</p><div class="asciidiagram"><svg class="asciisvg" viewBox="0 0 451 100" style="width:100%;max-width:451px;height:auto" xmlns="http://www.w3.org/2000/svg" role="img"><title>initial potentials (Bellman-Ford):  O(VE)
+each Dijkstra:                       O(E log V)
+K augmentations:  total O(VE + K E log V)
+space: O(V + E)</title><text x="14.0" y="25.0" font-family="ui-monospace,SFMono-Regular,Consolas,monospace" font-size="15" font-weight="700" fill="var(--text)" xml:space="preserve">initial</text><text x="86.0" y="25.0" font-family="ui-monospace,SFMono-Regular,Consolas,monospace" font-size="15" font-weight="700" fill="var(--text)" xml:space="preserve">potentials</text><text x="185.0" y="25.0" font-family="ui-monospace,SFMono-Regular,Consolas,monospace" font-size="15" font-weight="700" fill="var(--text)" xml:space="preserve">(Bellman-Ford):</text><text x="338.0" y="25.0" font-family="ui-monospace,SFMono-Regular,Consolas,monospace" font-size="15" font-weight="700" fill="var(--text)" xml:space="preserve">O(VE)</text><text x="14.0" y="45.0" font-family="ui-monospace,SFMono-Regular,Consolas,monospace" font-size="15" font-weight="700" fill="var(--text)" xml:space="preserve">each</text><text x="59.0" y="45.0" font-family="ui-monospace,SFMono-Regular,Consolas,monospace" font-size="15" font-weight="700" fill="var(--text)" xml:space="preserve">Dijkstra:</text><text x="347.0" y="45.0" font-family="ui-monospace,SFMono-Regular,Consolas,monospace" font-size="15" font-weight="700" fill="var(--text)" xml:space="preserve">O(E</text><text x="383.0" y="45.0" font-family="ui-monospace,SFMono-Regular,Consolas,monospace" font-size="15" font-weight="700" fill="var(--text)" xml:space="preserve">log</text><text x="419.0" y="45.0" font-family="ui-monospace,SFMono-Regular,Consolas,monospace" font-size="15" font-weight="700" fill="var(--text)" xml:space="preserve">V)</text><text x="14.0" y="65.0" font-family="ui-monospace,SFMono-Regular,Consolas,monospace" font-size="15" font-weight="700" fill="var(--text)" xml:space="preserve">K</text><text x="32.0" y="65.0" font-family="ui-monospace,SFMono-Regular,Consolas,monospace" font-size="15" font-weight="700" fill="var(--text)" xml:space="preserve">augmentations:</text><text x="176.0" y="65.0" font-family="ui-monospace,SFMono-Regular,Consolas,monospace" font-size="15" font-weight="700" fill="var(--text)" xml:space="preserve">total</text><text x="230.0" y="65.0" font-family="ui-monospace,SFMono-Regular,Consolas,monospace" font-size="15" font-weight="700" fill="var(--text)" xml:space="preserve">O(VE</text><text x="275.0" y="65.0" font-family="ui-monospace,SFMono-Regular,Consolas,monospace" font-size="15" font-weight="700" fill="var(--text)" xml:space="preserve">+</text><text x="293.0" y="65.0" font-family="ui-monospace,SFMono-Regular,Consolas,monospace" font-size="15" font-weight="700" fill="var(--text)" xml:space="preserve">K</text><text x="311.0" y="65.0" font-family="ui-monospace,SFMono-Regular,Consolas,monospace" font-size="15" font-weight="700" fill="var(--text)" xml:space="preserve">E</text><text x="329.0" y="65.0" font-family="ui-monospace,SFMono-Regular,Consolas,monospace" font-size="15" font-weight="700" fill="var(--text)" xml:space="preserve">log</text><text x="365.0" y="65.0" font-family="ui-monospace,SFMono-Regular,Consolas,monospace" font-size="15" font-weight="700" fill="var(--text)" xml:space="preserve">V)</text><text x="14.0" y="85.0" font-family="ui-monospace,SFMono-Regular,Consolas,monospace" font-size="15" font-weight="700" fill="var(--text)" xml:space="preserve">space:</text><text x="77.0" y="85.0" font-family="ui-monospace,SFMono-Regular,Consolas,monospace" font-size="15" font-weight="700" fill="var(--text)" xml:space="preserve">O(V</text><text x="113.0" y="85.0" font-family="ui-monospace,SFMono-Regular,Consolas,monospace" font-size="15" font-weight="700" fill="var(--text)" xml:space="preserve">+</text><text x="131.0" y="85.0" font-family="ui-monospace,SFMono-Regular,Consolas,monospace" font-size="15" font-weight="700" fill="var(--text)" xml:space="preserve">E)</text></svg></div><details><summary><span>Forward-star potentials MCMF code</span> <span class="rightHint">Bellman-Ford init + Dijkstra augment</span></summary><div class="detailsBody"><pre><code>#include &lt;bits/stdc++.h&gt;
+using namespace std;
+
+struct MinCostMaxFlow {
+    int n, edgeCount;
+    vector&lt;int&gt; head, to, nxt;
+    vector&lt;long long&gt; cap, cost;
+    MinCostMaxFlow(int n) : n(n), edgeCount(0), head(n, -1) {}
+    void addDirectedEdge(int u, int v, long long c, long long w) {
+        to.push_back(v); cap.push_back(c); cost.push_back(w);
+        nxt.push_back(head[u]); head[u] = edgeCount++;
+    }
+    void addEdge(int u, int v, long long c, long long w) {
+        addDirectedEdge(u, v, c,  w);
+        addDirectedEdge(v, u, 0, -w);
+    }
+    void bellmanFordPotentials(int s, vector&lt;long long&gt; &amp;potential) {
+        const long long INF = (1LL &lt;&lt; 60);
+        potential.assign(n, INF); potential[s] = 0;
+        bool changed = true;
+        for (int it = 0; it &lt; n - 1 &amp;&amp; changed; ++it) {
+            changed = false;
+            for (int u = 0; u &lt; n; ++u) {
+                if (potential[u] == INF) continue;
+                for (int e = head[u]; e != -1; e = nxt[e]) {
+                    int v = to[e];
+                    if (cap[e] &gt; 0 &amp;&amp; potential[v] &gt; potential[u] + cost[e]) {
+                        potential[v] = potential[u] + cost[e];
+                        changed = true;
+                    }
+                }
+            }
+        }
+        for (long long &amp;x : potential) if (x == INF) x = 0;
+    }
+    pair&lt;long long,long long&gt; minCostFlow(int s, int t, long long need) {
+        const long long INF = (1LL &lt;&lt; 60);
+        vector&lt;long long&gt; potential;
+        bellmanFordPotentials(s, potential);
+        long long flow = 0, totalCost = 0;
+        vector&lt;long long&gt; dist(n);
+        vector&lt;int&gt; parentEdge(n);
+        while (flow &lt; need) {
+            fill(dist.begin(), dist.end(), INF);
+            fill(parentEdge.begin(), parentEdge.end(), -1);
+            priority_queue&lt;pair&lt;long long,int&gt;,
+                           vector&lt;pair&lt;long long,int&gt;&gt;,
+                           greater&lt;pair&lt;long long,int&gt;&gt;&gt; pq;
+            dist[s] = 0; pq.push({0, s});
+            while (!pq.empty()) {
+                auto [d, u] = pq.top(); pq.pop();
+                if (d != dist[u]) continue;
+                for (int e = head[u]; e != -1; e = nxt[e]) {
+                    int v = to[e];
+                    if (cap[e] &lt;= 0) continue;
+                    long long reduced = cost[e] + potential[u] - potential[v];
+                    if (dist[v] &gt; dist[u] + reduced) {
+                        dist[v] = dist[u] + reduced;
+                        parentEdge[v] = e;
+                        pq.push({dist[v], v});
+                    }
+                }
+            }
+            if (parentEdge[t] == -1) break;
+            for (int v = 0; v &lt; n; ++v)
+                if (dist[v] &lt; INF) potential[v] += dist[v];
+            long long pushed = need - flow;
+            for (int v = t; v != s; v = to[parentEdge[v] ^ 1])
+                pushed = min(pushed, cap[parentEdge[v]]);
+            for (int v = t; v != s; v = to[parentEdge[v] ^ 1]) {
+                int e = parentEdge[v];
+                cap[e] -= pushed; cap[e ^ 1] += pushed;
+                totalCost += pushed * cost[e];
+            }
+            flow += pushed;
+        }
+        return {flow, totalCost};
+    }
+};</code></pre></div></details><div class="grid2"><div class="statusPanel"><h3>Returns less than &ldquo;need&rdquo;</h3><p>If the network cannot carry <code>need</code> units, <code>minCostFlow</code> stops when no augmenting path remains and returns the achieved <code>{flow, cost}</code> with <code>flow &lt; need</code>. Always check the returned flow before trusting the cost.</p></div><div class="statusPanel"><h3>&#9888; Overflow</h3><p><code>totalCost += pushed * cost[e]</code> can overflow <code>long long</code> when both the pushed amount and the cost are large. Bound the inputs, or use <code>__int128</code> for the accumulator if needed.</p></div></div><details open><summary><span>Worked example &mdash; tiny MCMF (need = 2)</span> <span class="rightHint">expect flow 2, cost 7</span></summary><div class="detailsBody"><p>Two unit paths reach the sink: through A (cost 5) and through B (cost 2). Sending 2 units therefore costs 5 + 2 = 7. This is a complete, self-contained program.</p><pre><code>#include &lt;bits/stdc++.h&gt;
+using namespace std;
+
+// Potentials + Dijkstra MCMF (same template as above). Returns {flow, cost}.
+struct MinCostMaxFlow {
+    int n, edgeCount;
+    vector&lt;int&gt; head, to, nxt;
+    vector&lt;long long&gt; cap, cost;
+    MinCostMaxFlow(int n) : n(n), edgeCount(0), head(n, -1) {}
+    void addDirectedEdge(int u, int v, long long c, long long w) {
+        to.push_back(v); cap.push_back(c); cost.push_back(w);
+        nxt.push_back(head[u]); head[u] = edgeCount++;
+    }
+    void addEdge(int u, int v, long long c, long long w) {
+        addDirectedEdge(u, v, c,  w);
+        addDirectedEdge(v, u, 0, -w);
+    }
+    void bellmanFordPotentials(int s, vector&lt;long long&gt;&amp; potential) {
+        const long long INF = (1LL &lt;&lt; 60);
+        potential.assign(n, INF); potential[s] = 0;
+        bool changed = true;
+        for (int it = 0; it &lt; n - 1 &amp;&amp; changed; ++it) {
+            changed = false;
+            for (int u = 0; u &lt; n; ++u) {
+                if (potential[u] == INF) continue;
+                for (int e = head[u]; e != -1; e = nxt[e]) {
+                    int v = to[e];
+                    if (cap[e] &gt; 0 &amp;&amp; potential[v] &gt; potential[u] + cost[e]) {
+                        potential[v] = potential[u] + cost[e]; changed = true;
+                    }
+                }
+            }
+        }
+        for (long long&amp; x : potential) if (x == INF) x = 0;
+    }
+    // Returns {flow, cost}. flow may be &lt; need if not enough capacity exists.
+    pair&lt;long long,long long&gt; minCostFlow(int s, int t, long long need) {
+        const long long INF = (1LL &lt;&lt; 60);
+        vector&lt;long long&gt; potential; bellmanFordPotentials(s, potential);
+        long long flow = 0, totalCost = 0;
+        vector&lt;long long&gt; dist(n);
+        vector&lt;int&gt; parentEdge(n);
+        while (flow &lt; need) {
+            fill(dist.begin(), dist.end(), INF);
+            fill(parentEdge.begin(), parentEdge.end(), -1);
+            priority_queue&lt;pair&lt;long long,int&gt;, vector&lt;pair&lt;long long,int&gt;&gt;,
+                           greater&lt;pair&lt;long long,int&gt;&gt;&gt; pq;
+            dist[s] = 0; pq.push({0, s});
+            while (!pq.empty()) {
+                auto [d, u] = pq.top(); pq.pop();
+                if (d != dist[u]) continue;
+                for (int e = head[u]; e != -1; e = nxt[e]) {
+                    int v = to[e];
+                    if (cap[e] &lt;= 0) continue;
+                    long long rc = cost[e] + potential[u] - potential[v];
+                    if (dist[v] &gt; dist[u] + rc) { dist[v] = dist[u] + rc; parentEdge[v] = e; pq.push({dist[v], v}); }
+                }
+            }
+            if (parentEdge[t] == -1) break;            // not enough capacity: stop
+            for (int v = 0; v &lt; n; ++v) if (dist[v] &lt; INF) potential[v] += dist[v];
+            long long pushed = need - flow;
+            for (int v = t; v != s; v = to[parentEdge[v] ^ 1]) pushed = min(pushed, cap[parentEdge[v]]);
+            for (int v = t; v != s; v = to[parentEdge[v] ^ 1]) {
+                int e = parentEdge[v];
+                cap[e] -= pushed; cap[e ^ 1] += pushed;
+                totalCost += pushed * cost[e];         // WARNING: can overflow if both huge
+            }
+            flow += pushed;
+        }
+        return {flow, totalCost};
+    }
+};
+
+int main() {
+    // S=0, A=1, B=2, T=3 ; S-&gt;A cost 5, S-&gt;B cost 2, A-&gt;T cost 0, B-&gt;T cost 0, all cap 1.
+    MinCostMaxFlow g(4);
+    int S = 0, A = 1, B = 2, T = 3;
+    g.addEdge(S, A, 1, 5);
+    g.addEdge(S, B, 1, 2);
+    g.addEdge(A, T, 1, 0);
+    g.addEdge(B, T, 1, 0);
+    auto res = g.minCostFlow(S, T, 2);
+    cout &lt;&lt; res.first &lt;&lt; " " &lt;&lt; res.second &lt;&lt; "\n";   // expect: 2 7
+    return 0;
+}</code></pre></div></details></section><section class="card" id="impl-bank"><h2>7.6.1 &mdash; Implementation Bank (MCMF variants from the ZIP)</h2><p class="note">A real codebase rarely uses a single MCMF template. The accepted solutions in the flow ZIP fall into three engine families plus modeling examples &mdash; learn them as a progression rather than memorising one snippet.</p><div class="asciidiagram"><svg class="asciisvg" viewBox="0 0 613 100" style="width:100%;max-width:613px;height:auto" xmlns="http://www.w3.org/2000/svg" role="img"><title>1. Bellman-Ford edge-list MCMF   -&gt; easiest old template
+2. SPFA shortest-path MCMF       -&gt; easier with queues
+3. Potentials + Dijkstra MCMF    -&gt; faster advanced template
+4. Modeling examples             -&gt; assignment and disjoint paths</title><line x1="312.1" y1="20.0" x2="327.9" y2="20.0" stroke="var(--muted)" stroke-width="2.0" stroke-linecap="round"/><polygon points="327.9,20.0 319.9,24.5 319.9,15.5" fill="var(--muted)"/><line x1="312.1" y1="40.0" x2="327.9" y2="40.0" stroke="var(--muted)" stroke-width="2.0" stroke-linecap="round"/><polygon points="327.9,40.0 319.9,44.5 319.9,35.5" fill="var(--muted)"/><line x1="312.1" y1="60.0" x2="327.9" y2="60.0" stroke="var(--muted)" stroke-width="2.0" stroke-linecap="round"/><polygon points="327.9,60.0 319.9,64.5 319.9,55.5" fill="var(--muted)"/><line x1="312.1" y1="80.0" x2="327.9" y2="80.0" stroke="var(--muted)" stroke-width="2.0" stroke-linecap="round"/><polygon points="327.9,80.0 319.9,84.5 319.9,75.5" fill="var(--muted)"/><text x="14.0" y="25.0" font-family="ui-monospace,SFMono-Regular,Consolas,monospace" font-size="15" font-weight="700" fill="var(--text)" xml:space="preserve">1.</text><text x="41.0" y="25.0" font-family="ui-monospace,SFMono-Regular,Consolas,monospace" font-size="15" font-weight="700" fill="var(--text)" xml:space="preserve">Bellman-Ford</text><text x="158.0" y="25.0" font-family="ui-monospace,SFMono-Regular,Consolas,monospace" font-size="15" font-weight="700" fill="var(--text)" xml:space="preserve">edge-list</text><text x="248.0" y="25.0" font-family="ui-monospace,SFMono-Regular,Consolas,monospace" font-size="15" font-weight="700" fill="var(--text)" xml:space="preserve">MCMF</text><text x="338.0" y="25.0" font-family="ui-monospace,SFMono-Regular,Consolas,monospace" font-size="15" font-weight="700" fill="var(--text)" xml:space="preserve">easiest</text><text x="410.0" y="25.0" font-family="ui-monospace,SFMono-Regular,Consolas,monospace" font-size="15" font-weight="700" fill="var(--text)" xml:space="preserve">old</text><text x="446.0" y="25.0" font-family="ui-monospace,SFMono-Regular,Consolas,monospace" font-size="15" font-weight="700" fill="var(--text)" xml:space="preserve">template</text><text x="14.0" y="45.0" font-family="ui-monospace,SFMono-Regular,Consolas,monospace" font-size="15" font-weight="700" fill="var(--text)" xml:space="preserve">2.</text><text x="41.0" y="45.0" font-family="ui-monospace,SFMono-Regular,Consolas,monospace" font-size="15" font-weight="700" fill="var(--text)" xml:space="preserve">SPFA</text><text x="86.0" y="45.0" font-family="ui-monospace,SFMono-Regular,Consolas,monospace" font-size="15" font-weight="700" fill="var(--text)" xml:space="preserve">shortest-path</text><text x="212.0" y="45.0" font-family="ui-monospace,SFMono-Regular,Consolas,monospace" font-size="15" font-weight="700" fill="var(--text)" xml:space="preserve">MCMF</text><text x="338.0" y="45.0" font-family="ui-monospace,SFMono-Regular,Consolas,monospace" font-size="15" font-weight="700" fill="var(--text)" xml:space="preserve">easier</text><text x="401.0" y="45.0" font-family="ui-monospace,SFMono-Regular,Consolas,monospace" font-size="15" font-weight="700" fill="var(--text)" xml:space="preserve">with</text><text x="446.0" y="45.0" font-family="ui-monospace,SFMono-Regular,Consolas,monospace" font-size="15" font-weight="700" fill="var(--text)" xml:space="preserve">queues</text><text x="14.0" y="65.0" font-family="ui-monospace,SFMono-Regular,Consolas,monospace" font-size="15" font-weight="700" fill="var(--text)" xml:space="preserve">3.</text><text x="41.0" y="65.0" font-family="ui-monospace,SFMono-Regular,Consolas,monospace" font-size="15" font-weight="700" fill="var(--text)" xml:space="preserve">Potentials</text><text x="140.0" y="65.0" font-family="ui-monospace,SFMono-Regular,Consolas,monospace" font-size="15" font-weight="700" fill="var(--text)" xml:space="preserve">+</text><text x="158.0" y="65.0" font-family="ui-monospace,SFMono-Regular,Consolas,monospace" font-size="15" font-weight="700" fill="var(--text)" xml:space="preserve">Dijkstra</text><text x="239.0" y="65.0" font-family="ui-monospace,SFMono-Regular,Consolas,monospace" font-size="15" font-weight="700" fill="var(--text)" xml:space="preserve">MCMF</text><text x="338.0" y="65.0" font-family="ui-monospace,SFMono-Regular,Consolas,monospace" font-size="15" font-weight="700" fill="var(--text)" xml:space="preserve">faster</text><text x="401.0" y="65.0" font-family="ui-monospace,SFMono-Regular,Consolas,monospace" font-size="15" font-weight="700" fill="var(--text)" xml:space="preserve">advanced</text><text x="482.0" y="65.0" font-family="ui-monospace,SFMono-Regular,Consolas,monospace" font-size="15" font-weight="700" fill="var(--text)" xml:space="preserve">template</text><text x="14.0" y="85.0" font-family="ui-monospace,SFMono-Regular,Consolas,monospace" font-size="15" font-weight="700" fill="var(--text)" xml:space="preserve">4.</text><text x="41.0" y="85.0" font-family="ui-monospace,SFMono-Regular,Consolas,monospace" font-size="15" font-weight="700" fill="var(--text)" xml:space="preserve">Modeling</text><text x="122.0" y="85.0" font-family="ui-monospace,SFMono-Regular,Consolas,monospace" font-size="15" font-weight="700" fill="var(--text)" xml:space="preserve">examples</text><text x="338.0" y="85.0" font-family="ui-monospace,SFMono-Regular,Consolas,monospace" font-size="15" font-weight="700" fill="var(--text)" xml:space="preserve">assignment</text><text x="437.0" y="85.0" font-family="ui-monospace,SFMono-Regular,Consolas,monospace" font-size="15" font-weight="700" fill="var(--text)" xml:space="preserve">and</text><text x="473.0" y="85.0" font-family="ui-monospace,SFMono-Regular,Consolas,monospace" font-size="15" font-weight="700" fill="var(--text)" xml:space="preserve">disjoint</text><text x="554.0" y="85.0" font-family="ui-monospace,SFMono-Regular,Consolas,monospace" font-size="15" font-weight="700" fill="var(--text)" xml:space="preserve">paths</text></svg></div><div style="overflow-x:auto;margin:10px 0"><table><thead><tr><th>ZIP implementation</th><th>Main style</th><th>Tutorial role</th></tr></thead><tbody><tr><td><code>286SelfishCities.cpp</code></td><td>Bellman-Ford edge-list MCMF</td><td>old general MCMF template</td></tr><tr><td><code>3477Baby.cpp</code></td><td>Bellman-Ford edge-list MCMF with long double</td><td>fractional / precision-flavored variant</td></tr><tr><td><code>4043Ants.cpp</code> / <code>ants.cpp</code></td><td>compact Bellman-Ford edge-list MCMF</td><td>assignment / geometric matching</td></tr><tr><td><code>ElegantStrings.cpp</code></td><td>Bellman-Ford edge-list MCMF</td><td>string / modeling with min-cost flow</td></tr><tr><td><code>RemembertheALaMode.cpp</code></td><td>Bellman-Ford edge-list MCMF with min/max mode</td><td>compare min-cost and max-cost choices</td></tr><tr><td><code>ShortestPairofpaths.cpp</code></td><td>Bellman-Ford MCMF</td><td>min-cost disjoint paths</td></tr><tr><td><code>Going_Home_1.cpp</code></td><td>assignment by MCMF</td><td>workers / houses grid assignment</td></tr><tr><td><code>UVA-11381_63141851.cpp</code> and variants</td><td>potentials + Dijkstra MCMF</td><td>optimized MCMF template</td></tr><tr><td><code>UVA-11381_63162484.cpp</code></td><td>SPFA initialization + Dijkstra potentials</td><td>strongest modern MCMF in the ZIP</td></tr></tbody></table></div><div class="callout">Assignment <i>modeling</i> (workers/houses, geometric, string transforms) lives in <a href="71-weighted-matching-assignment.html">File 71</a>; this file is the <i>engine</i> reference those models call into. All three families share the same residual rule: reverse edge cost is <code>&minus;cost</code>.</div></section><section class="card" id="bellman-ford"><h2>7.6.2 &mdash; Bellman-Ford Edge-List MCMF (Family A)</h2><p>The oldest, most direct style: instead of <code>head/to/nxt</code> adjacency, store every residual edge in one array <code>edges[0], edges[1], &hellip;</code>, each holding <code>{from, to, cap, cost}</code>. The reverse edge is still <code>e ^ 1</code> because edges are inserted in pairs.</p><div class="grid2"><div class="asciidiagram"><svg class="asciisvg" viewBox="0 0 352 60" style="width:100%;max-width:352px;height:auto" xmlns="http://www.w3.org/2000/svg" role="img"><title>u --------&gt; v    cap = c,  cost = +w
+u &lt;-------- v    cap = 0,  cost = -w</title><line x1="33.1" y1="20.0" x2="111.9" y2="20.0" stroke="var(--muted)" stroke-width="2.0" stroke-linecap="round"/><polygon points="111.9,20.0 103.9,24.5 103.9,15.5" fill="var(--muted)"/><line x1="33.1" y1="40.0" x2="111.9" y2="40.0" stroke="var(--muted)" stroke-width="2.0" stroke-linecap="round"/><polygon points="33.1,40.0 41.1,35.5 41.1,44.5" fill="var(--muted)"/><line x1="126.5" y1="12.0" x2="126.5" y2="48.0" stroke="var(--muted)" stroke-width="2.0" stroke-linecap="round"/><polygon points="126.5,48.0 122.0,40.0 131.0,40.0" fill="var(--muted)"/><line x1="324.5" y1="20.0" x2="324.5" y2="30.0" stroke="var(--muted)" stroke-width="2.0" stroke-linecap="round"/><circle cx="324.5" cy="20.0" r="2.2" fill="var(--muted)"/><text x="14.0" y="25.0" font-family="ui-monospace,SFMono-Regular,Consolas,monospace" font-size="15" font-weight="700" fill="var(--text)" xml:space="preserve">u</text><text x="167.0" y="25.0" font-family="ui-monospace,SFMono-Regular,Consolas,monospace" font-size="15" font-weight="700" fill="var(--text)" xml:space="preserve">cap</text><text x="203.0" y="25.0" font-family="ui-monospace,SFMono-Regular,Consolas,monospace" font-size="15" font-weight="700" fill="var(--text)" xml:space="preserve">=</text><text x="221.0" y="25.0" font-family="ui-monospace,SFMono-Regular,Consolas,monospace" font-size="15" font-weight="700" fill="var(--text)" xml:space="preserve">c,</text><text x="257.0" y="25.0" font-family="ui-monospace,SFMono-Regular,Consolas,monospace" font-size="15" font-weight="700" fill="var(--text)" xml:space="preserve">cost</text><text x="302.0" y="25.0" font-family="ui-monospace,SFMono-Regular,Consolas,monospace" font-size="15" font-weight="700" fill="var(--text)" xml:space="preserve">=</text><text x="329.0" y="25.0" font-family="ui-monospace,SFMono-Regular,Consolas,monospace" font-size="15" font-weight="700" fill="var(--text)" xml:space="preserve">w</text><text x="14.0" y="45.0" font-family="ui-monospace,SFMono-Regular,Consolas,monospace" font-size="15" font-weight="700" fill="var(--text)" xml:space="preserve">u</text><text x="167.0" y="45.0" font-family="ui-monospace,SFMono-Regular,Consolas,monospace" font-size="15" font-weight="700" fill="var(--text)" xml:space="preserve">cap</text><text x="203.0" y="45.0" font-family="ui-monospace,SFMono-Regular,Consolas,monospace" font-size="15" font-weight="700" fill="var(--text)" xml:space="preserve">=</text><text x="221.0" y="45.0" font-family="ui-monospace,SFMono-Regular,Consolas,monospace" font-size="15" font-weight="700" fill="var(--text)" xml:space="preserve">0,</text><text x="257.0" y="45.0" font-family="ui-monospace,SFMono-Regular,Consolas,monospace" font-size="15" font-weight="700" fill="var(--text)" xml:space="preserve">cost</text><text x="302.0" y="45.0" font-family="ui-monospace,SFMono-Regular,Consolas,monospace" font-size="15" font-weight="700" fill="var(--text)" xml:space="preserve">=</text><text x="320.0" y="45.0" font-family="ui-monospace,SFMono-Regular,Consolas,monospace" font-size="15" font-weight="700" fill="var(--text)" xml:space="preserve">-w</text></svg></div><div class="statusPanel"><h3>Why it is beginner-friendly</h3><ul style="font-size:21px;line-height:1.8;margin-left:1.2em"><li>it relaxes <b>all residual edges</b> each pass &mdash; no potentials to reason about;</li><li>Bellman-Ford <b>handles negative residual edges naturally</b> (MCMF reverse edges are negative);</li><li>easiest MCMF to explain and to trust against old accepted code;</li><li>the price is speed &mdash; slower than potentials + Dijkstra (7.5).</li></ul></div></div><h3>How one augmentation works</h3><pre><code>1. Bellman-Ford over all residual edges  -&gt; cheapest s -&gt; t path
+2. store parentEdge[v] for every node
+3. bottleneck = pathFlow[sink]
+4. update capacities using e and e ^ 1
+5. answer += bottleneck * pathCost</code></pre><div class="grid2"><div class="statusPanel"><h3>Complexity</h3><div class="asciidiagram"><svg class="asciisvg" viewBox="0 0 271 100" style="width:100%;max-width:271px;height:auto" xmlns="http://www.w3.org/2000/svg" role="img"><title>one Bellman-Ford:  O(V E)
+K augmentations:   O(K V E)
+(= O(F V E) if 1 unit each)
+space: O(V + E)</title><text x="14.0" y="25.0" font-family="ui-monospace,SFMono-Regular,Consolas,monospace" font-size="15" font-weight="700" fill="var(--text)" xml:space="preserve">one</text><text x="50.0" y="25.0" font-family="ui-monospace,SFMono-Regular,Consolas,monospace" font-size="15" font-weight="700" fill="var(--text)" xml:space="preserve">Bellman-Ford:</text><text x="185.0" y="25.0" font-family="ui-monospace,SFMono-Regular,Consolas,monospace" font-size="15" font-weight="700" fill="var(--text)" xml:space="preserve">O(V</text><text x="221.0" y="25.0" font-family="ui-monospace,SFMono-Regular,Consolas,monospace" font-size="15" font-weight="700" fill="var(--text)" xml:space="preserve">E)</text><text x="14.0" y="45.0" font-family="ui-monospace,SFMono-Regular,Consolas,monospace" font-size="15" font-weight="700" fill="var(--text)" xml:space="preserve">K</text><text x="32.0" y="45.0" font-family="ui-monospace,SFMono-Regular,Consolas,monospace" font-size="15" font-weight="700" fill="var(--text)" xml:space="preserve">augmentations:</text><text x="185.0" y="45.0" font-family="ui-monospace,SFMono-Regular,Consolas,monospace" font-size="15" font-weight="700" fill="var(--text)" xml:space="preserve">O(K</text><text x="221.0" y="45.0" font-family="ui-monospace,SFMono-Regular,Consolas,monospace" font-size="15" font-weight="700" fill="var(--text)" xml:space="preserve">V</text><text x="239.0" y="45.0" font-family="ui-monospace,SFMono-Regular,Consolas,monospace" font-size="15" font-weight="700" fill="var(--text)" xml:space="preserve">E)</text><text x="14.0" y="65.0" font-family="ui-monospace,SFMono-Regular,Consolas,monospace" font-size="15" font-weight="700" fill="var(--text)" xml:space="preserve">(=</text><text x="41.0" y="65.0" font-family="ui-monospace,SFMono-Regular,Consolas,monospace" font-size="15" font-weight="700" fill="var(--text)" xml:space="preserve">O(F</text><text x="77.0" y="65.0" font-family="ui-monospace,SFMono-Regular,Consolas,monospace" font-size="15" font-weight="700" fill="var(--text)" xml:space="preserve">V</text><text x="95.0" y="65.0" font-family="ui-monospace,SFMono-Regular,Consolas,monospace" font-size="15" font-weight="700" fill="var(--text)" xml:space="preserve">E)</text><text x="122.0" y="65.0" font-family="ui-monospace,SFMono-Regular,Consolas,monospace" font-size="15" font-weight="700" fill="var(--text)" xml:space="preserve">if</text><text x="149.0" y="65.0" font-family="ui-monospace,SFMono-Regular,Consolas,monospace" font-size="15" font-weight="700" fill="var(--text)" xml:space="preserve">1</text><text x="167.0" y="65.0" font-family="ui-monospace,SFMono-Regular,Consolas,monospace" font-size="15" font-weight="700" fill="var(--text)" xml:space="preserve">unit</text><text x="212.0" y="65.0" font-family="ui-monospace,SFMono-Regular,Consolas,monospace" font-size="15" font-weight="700" fill="var(--text)" xml:space="preserve">each)</text><text x="14.0" y="85.0" font-family="ui-monospace,SFMono-Regular,Consolas,monospace" font-size="15" font-weight="700" fill="var(--text)" xml:space="preserve">space:</text><text x="77.0" y="85.0" font-family="ui-monospace,SFMono-Regular,Consolas,monospace" font-size="15" font-weight="700" fill="var(--text)" xml:space="preserve">O(V</text><text x="113.0" y="85.0" font-family="ui-monospace,SFMono-Regular,Consolas,monospace" font-size="15" font-weight="700" fill="var(--text)" xml:space="preserve">+</text><text x="131.0" y="85.0" font-family="ui-monospace,SFMono-Regular,Consolas,monospace" font-size="15" font-weight="700" fill="var(--text)" xml:space="preserve">E)</text></svg></div></div><div class="statusPanel"><h3>When to use / avoid</h3><ul style="font-size:21px;line-height:1.8;margin-left:1.2em"><li><b>use:</b> small/medium graphs, negative costs, easiest to explain;</li><li><b>avoid:</b> large flow value, large graph, or strict time limit &mdash; use potentials + Dijkstra (7.5).</li></ul></div></div><details open><summary><span>Complete C++ &mdash; Bellman-Ford edge-list MCMF</span> <span class="rightHint">edge list &middot; e ^ 1 reverse &middot; returns {flow, cost}</span></summary><div class="detailsBody"><pre><code>#include &lt;bits/stdc++.h&gt;
+using namespace std;
+
+// Bellman-Ford edge-list MCMF (Family A).  Returns {flow, cost}.
+//   Edges live in one array; the reverse edge of e is e ^ 1 (inserted in pairs).
+//   Bellman-Ford handles the negative reverse-edge costs directly -- no potentials.
+//   Time O(K V E) for K augmentations; space O(V + E).
+struct EdgeListMCMF {
+    struct Edge { int from, to; long long cap, cost; };
+    int n;
+    vector&lt;Edge&gt; edges;
+    vector&lt;int&gt; parentEdge;
+    vector&lt;long long&gt; dist, pathFlow;
+    EdgeListMCMF(int n) : n(n), parentEdge(n), dist(n), pathFlow(n) {}
+    void addEdge(int u, int v, long long cap, long long cost) {
+        edges.push_back({u, v, cap, cost});
+        edges.push_back({v, u, 0, -cost});          // reverse edge: cap 0, cost -cost
+    }
+    bool bellmanFord(int s, int t) {
+        const long long INF = (1LL &lt;&lt; 60);
+        fill(dist.begin(), dist.end(), INF);
+        fill(pathFlow.begin(), pathFlow.end(), 0);
+        fill(parentEdge.begin(), parentEdge.end(), -1);
+        dist[s] = 0; pathFlow[s] = INF;
+        bool changed = true;
+        for (int it = 0; it &lt; n - 1 &amp;&amp; changed; ++it) {
+            changed = false;
+            for (int e = 0; e &lt; (int)edges.size(); ++e) {
+                Edge&amp; ed = edges[e];
+                if (ed.cap &lt;= 0 || dist[ed.from] == INF) continue;
+                if (dist[ed.to] &gt; dist[ed.from] + ed.cost) {
+                    dist[ed.to] = dist[ed.from] + ed.cost;
+                    parentEdge[ed.to] = e;
+                    pathFlow[ed.to] = min(pathFlow[ed.from], ed.cap);
+                    changed = true;
+                }
+            }
+        }
+        return parentEdge[t] != -1;
+    }
+    // Returns {flow, cost}. flow may be &lt; need if not enough capacity exists.
+    pair&lt;long long,long long&gt; minCostMaxFlow(int s, int t, long long need = (1LL &lt;&lt; 60)) {
+        long long flow = 0, totalCost = 0;
+        while (flow &lt; need &amp;&amp; bellmanFord(s, t)) {
+            long long pushed = min(pathFlow[t], need - flow);
+            for (int v = t; v != s; ) {
+                int e = parentEdge[v];
+                edges[e].cap -= pushed;
+                edges[e ^ 1].cap += pushed;
+                totalCost += pushed * edges[e].cost;
+                v = edges[e].from;
+            }
+            flow += pushed;
+        }
+        return {flow, totalCost};
+    }
+};
+
+int main() {
+    // Reads: n m s t need, then m lines "u v cap cost". Prints "flow cost".
+    // Sanity: "4 4 0 3 2 / 0 1 1 5 / 0 2 1 2 / 1 3 1 0 / 2 3 1 0" -&gt; "2 7".
+    int n, m, s, t; long long need;
+    if (!(cin &gt;&gt; n &gt;&gt; m &gt;&gt; s &gt;&gt; t &gt;&gt; need)) return 0;
+    EdgeListMCMF g(n);
+    for (int i = 0; i &lt; m; ++i) {
+        int u, v; long long cap, cost; cin &gt;&gt; u &gt;&gt; v &gt;&gt; cap &gt;&gt; cost;
+        g.addEdge(u, v, cap, cost);
+    }
+    auto res = g.minCostMaxFlow(s, t, need);
+    cout &lt;&lt; res.first &lt;&lt; " " &lt;&lt; res.second &lt;&lt; "\n";
+    return 0;
+}</code></pre></div></details><div class="callout good">Sanity check: the worked 2-path example (S&rarr;A cost 5, S&rarr;B cost 2, need 2) prints <code>2 7</code>, and this engine agrees with the potentials engine (7.5) on every test &mdash; same <code>{flow, cost}</code>.</div></section><section class="card" id="minmax-mode"><h2>7.6.3 &mdash; Min-Cost or Max-Cost Mode (Family A+)</h2><p>Some old implementations carry a <code>findMax</code> flag: the <i>same</i> relaxation serves both objectives by flipping a single comparison.</p><div class="grid2"><pre><code>// minimum cost
+if (dist[v] &gt; dist[u] + cost)</code></pre><pre><code>// maximum cost
+if (dist[v] &lt; dist[u] + cost)</code></pre></div><h3>Teaching rule</h3><ul style="font-size:21px;line-height:1.8;margin-left:1.2em"><li>teach <b>min-cost first</b> &mdash; it is the default and the one the templates above implement;</li><li>for <b>max-profit assignment, prefer negating the profit and minimizing cost</b> (simplest, least error-prone);</li><li>a max-cost relaxation works but is more error-prone, and Dijkstra-based engines need non-negative costs, so max-cost mode usually rides on Bellman-Ford / SPFA;</li><li>this is exactly the <code>RemembertheALaMode.cpp</code> idea.</li></ul><div class="callout">Consistent with <a href="71-weighted-matching-assignment.html">File 71</a>: max-profit assignment is handled by negating profits (or, when non-negative costs are required, subtracting each profit from a large constant).</div></section><section class="card" id="precision"><h2>Precision &mdash; Long-Double MCMF (e.g. <code>3477Baby.cpp</code>)</h2><p>Most MCMF runs on integer costs. A few problems &mdash; geometric distances, fractional prices (as in <code>3477Baby.cpp</code>) &mdash; need non-integer costs, and an integer template does not apply directly.</p><ul style="font-size:21px;line-height:1.8;margin-left:1.2em"><li><b>Integer-cost templates are safest</b> &mdash; prefer them whenever costs are, or can be scaled to, integers;</li><li>if costs are fractional, either <b>scale exactly to integers</b> or switch the cost type to <code>long double</code>;</li><li>with <code>long double</code>, distance comparisons need an <b>epsilon</b> (<code>dist[v] &gt; dist[u] + cost + EPS</code>) to avoid floating-point noise;</li><li><b>potentials and distances must use the same numeric type</b> as the costs, or the reduced-cost arithmetic breaks.</li></ul><div class="callout warn">&#9888; Mixing <code>long long</code> potentials with <code>long double</code> costs (or vice versa) silently corrupts reduced costs &mdash; keep one numeric type throughout the engine.</div></section><section class="card" id="circulation"><h2>7.7 &mdash; Negative Cycles &amp; Min-Cost Circulation</h2><p>A <b>negative cycle</b> means we can send flow around a loop and reduce cost without changing the source-to-sink amount.</p><div class="asciidiagram"><svg class="asciisvg" viewBox="0 0 361 60" style="width:100%;max-width:361px;height:auto" xmlns="http://www.w3.org/2000/svg" role="img"><title>push flow around a negative cycle
+=&gt; cost decreases, s-t flow unchanged</title><text x="14.0" y="25.0" font-family="ui-monospace,SFMono-Regular,Consolas,monospace" font-size="15" font-weight="700" fill="var(--text)" xml:space="preserve">push</text><text x="59.0" y="25.0" font-family="ui-monospace,SFMono-Regular,Consolas,monospace" font-size="15" font-weight="700" fill="var(--text)" xml:space="preserve">flow</text><text x="104.0" y="25.0" font-family="ui-monospace,SFMono-Regular,Consolas,monospace" font-size="15" font-weight="700" fill="var(--text)" xml:space="preserve">around</text><text x="167.0" y="25.0" font-family="ui-monospace,SFMono-Regular,Consolas,monospace" font-size="15" font-weight="700" fill="var(--text)" xml:space="preserve">a</text><text x="185.0" y="25.0" font-family="ui-monospace,SFMono-Regular,Consolas,monospace" font-size="15" font-weight="700" fill="var(--text)" xml:space="preserve">negative</text><text x="266.0" y="25.0" font-family="ui-monospace,SFMono-Regular,Consolas,monospace" font-size="15" font-weight="700" fill="var(--text)" xml:space="preserve">cycle</text><text x="14.0" y="45.0" font-family="ui-monospace,SFMono-Regular,Consolas,monospace" font-size="15" font-weight="700" fill="var(--text)" xml:space="preserve">=&gt;</text><text x="41.0" y="45.0" font-family="ui-monospace,SFMono-Regular,Consolas,monospace" font-size="15" font-weight="700" fill="var(--text)" xml:space="preserve">cost</text><text x="86.0" y="45.0" font-family="ui-monospace,SFMono-Regular,Consolas,monospace" font-size="15" font-weight="700" fill="var(--text)" xml:space="preserve">decreases,</text><text x="185.0" y="45.0" font-family="ui-monospace,SFMono-Regular,Consolas,monospace" font-size="15" font-weight="700" fill="var(--text)" xml:space="preserve">s-t</text><text x="221.0" y="45.0" font-family="ui-monospace,SFMono-Regular,Consolas,monospace" font-size="15" font-weight="700" fill="var(--text)" xml:space="preserve">flow</text><text x="266.0" y="45.0" font-family="ui-monospace,SFMono-Regular,Consolas,monospace" font-size="15" font-weight="700" fill="var(--text)" xml:space="preserve">unchanged</text></svg></div><div class="callout">This matters most in <b>min-cost circulation</b>, which appears with lower bounds and demands &mdash; the natural next module after these seven tutorials.</div></section><section class="card" id="recognition"><h2>Appendix &mdash; Recognition Guide</h2><p class="note">Match a clue in the problem statement to the technique.</p><div style="overflow-x:auto;margin:10px 0"><table><thead><tr><th>Clue in the problem</th><th>Think of</th></tr></thead><tbody><tr><td>maximum amount from source to sink</td><td>max flow</td></tr><tr><td>minimum roads to remove / disconnect s and t</td><td>min cut</td></tr><tr><td>many producers or consumers</td><td>super-source / super-sink</td></tr><tr><td>each vertex used at most once</td><td>node splitting</td></tr><tr><td>many separate paths</td><td>disjoint paths</td></tr><tr><td>matching two groups</td><td>bipartite matching</td></tr><tr><td>minimum vertex cover (bipartite)</td><td>K&#337;nig's theorem</td></tr><tr><td>maximum independent set (bipartite)</td><td>complement of min vertex cover</td></tr><tr><td>assignment with cost</td><td>Hungarian or MCMF</td></tr><tr><td>send the cheapest flow</td><td>MCMF</td></tr><tr><td>choose projects with dependencies</td><td>maximum closure / min cut</td></tr><tr><td>maximize a ratio</td><td>binary search + flow</td></tr></tbody></table></div></section><section class="card" id="complexity"><h2>Appendix &mdash; Complexity Table</h2><div style="overflow-x:auto;margin:10px 0"><table><thead><tr><th>Topic</th><th>Time</th><th>Space</th></tr></thead><tbody><tr><td>Ford-Fulkerson</td><td>O(E F)</td><td>O(V + E)</td></tr><tr><td>Capacity scaling</td><td>O(E^2 log C)</td><td>O(V + E)</td></tr><tr><td>Edmonds-Karp</td><td>O(V E^2)</td><td>O(V + E)</td></tr><tr><td>Dinic</td><td>O(V^2 E)</td><td>O(V + E)</td></tr><tr><td>Push-relabel (generic)</td><td>O(V^2 E)</td><td>O(V + E)</td></tr><tr><td>ISAP</td><td>O(V^2 E)</td><td>O(V + E)</td></tr><tr><td>Min-cut extraction after max flow</td><td>O(E) extra</td><td>O(V) extra</td></tr><tr><td>Node splitting + Dinic</td><td>O(V_new^2 E_new)</td><td>O(V_new + E_new)</td></tr><tr><td>Kuhn</td><td>O(V E)</td><td>O(V + E)</td></tr><tr><td>Hopcroft-Karp</td><td>O(E &radic;V)</td><td>O(V + E)</td></tr><tr><td>Hungarian</td><td>O(n^3)</td><td>O(n^2)</td></tr><tr><td>SPFA MCMF</td><td>O(K V E)</td><td>O(V + E)</td></tr><tr><td>Potentials MCMF</td><td>O(VE + K E log V)</td><td>O(V + E)</td></tr><tr><td>Binary search + flow</td><td>O(iterations &times; flow check)</td><td>depends</td></tr></tbody></table></div><div class="asciidiagram"><svg class="asciisvg" viewBox="0 0 316 80" style="width:100%;max-width:316px;height:auto" xmlns="http://www.w3.org/2000/svg" role="img"><title>F = max-flow value
+C = maximum capacity
+K = number of MCMF augmentations</title><text x="14.0" y="25.0" font-family="ui-monospace,SFMono-Regular,Consolas,monospace" font-size="15" font-weight="700" fill="var(--text)" xml:space="preserve">F</text><text x="32.0" y="25.0" font-family="ui-monospace,SFMono-Regular,Consolas,monospace" font-size="15" font-weight="700" fill="var(--text)" xml:space="preserve">=</text><text x="50.0" y="25.0" font-family="ui-monospace,SFMono-Regular,Consolas,monospace" font-size="15" font-weight="700" fill="var(--text)" xml:space="preserve">max-flow</text><text x="131.0" y="25.0" font-family="ui-monospace,SFMono-Regular,Consolas,monospace" font-size="15" font-weight="700" fill="var(--text)" xml:space="preserve">value</text><text x="14.0" y="45.0" font-family="ui-monospace,SFMono-Regular,Consolas,monospace" font-size="15" font-weight="700" fill="var(--text)" xml:space="preserve">C</text><text x="32.0" y="45.0" font-family="ui-monospace,SFMono-Regular,Consolas,monospace" font-size="15" font-weight="700" fill="var(--text)" xml:space="preserve">=</text><text x="50.0" y="45.0" font-family="ui-monospace,SFMono-Regular,Consolas,monospace" font-size="15" font-weight="700" fill="var(--text)" xml:space="preserve">maximum</text><text x="122.0" y="45.0" font-family="ui-monospace,SFMono-Regular,Consolas,monospace" font-size="15" font-weight="700" fill="var(--text)" xml:space="preserve">capacity</text><text x="14.0" y="65.0" font-family="ui-monospace,SFMono-Regular,Consolas,monospace" font-size="15" font-weight="700" fill="var(--text)" xml:space="preserve">K</text><text x="32.0" y="65.0" font-family="ui-monospace,SFMono-Regular,Consolas,monospace" font-size="15" font-weight="700" fill="var(--text)" xml:space="preserve">=</text><text x="50.0" y="65.0" font-family="ui-monospace,SFMono-Regular,Consolas,monospace" font-size="15" font-weight="700" fill="var(--text)" xml:space="preserve">number</text><text x="113.0" y="65.0" font-family="ui-monospace,SFMono-Regular,Consolas,monospace" font-size="15" font-weight="700" fill="var(--text)" xml:space="preserve">of</text><text x="140.0" y="65.0" font-family="ui-monospace,SFMono-Regular,Consolas,monospace" font-size="15" font-weight="700" fill="var(--text)" xml:space="preserve">MCMF</text><text x="185.0" y="65.0" font-family="ui-monospace,SFMono-Regular,Consolas,monospace" font-size="15" font-weight="700" fill="var(--text)" xml:space="preserve">augmentations</text></svg></div></section><section class="card" id="pitfalls"><h2>Appendix &mdash; Final Pitfalls Checklist</h2><ol style="font-size:21px;line-height:1.9;margin-left:1.2em"><li>Forgetting reverse edges.</li><li>Breaking the <code>e ^ 1</code> rule by inserting unmatched edges.</li><li>Using <code>addDirectedEdge</code> when a residual edge <i>pair</i> is needed.</li><li>Using <code>int</code> when capacities need <code>long long</code>.</li><li>Modeling undirected edges incorrectly.</li><li>Forgetting 1-based to 0-based conversion.</li><li>Printing min-cut edges from residual arrays instead of the original edge list.</li><li>Extracting paths without consuming the used edges.</li><li>Forgetting that source/sink usually need infinite vertex capacity in node splitting.</li><li>Using Dijkstra MCMF without valid potentials.</li><li>Forgetting that the reverse MCMF cost must be negative.</li><li>Choosing the algorithm before understanding the model.</li></ol></section><section class="card" id="practice"><h2>Appendix &mdash; Recommended Practice</h2><h3>Core max flow</h3><ul style="font-size:21px;line-height:1.8;margin-left:1.2em"><li><a href="https://vjudge.net/problem/CSES-1694" target="_blank" rel="noopener">CSES 1694 &mdash; Download Speed</a></li><li><a href="https://vjudge.net/problem/SPOJ-FASTFLOW" target="_blank" rel="noopener">SPOJ FASTFLOW</a></li><li><a href="https://vjudge.net/problem/HDU-1532" target="_blank" rel="noopener">HDU 1532 &mdash; Drainage Ditches</a></li><li><a href="https://vjudge.net/problem/POJ-1273" target="_blank" rel="noopener">POJ 1273 &mdash; Drainage Ditches</a></li></ul><h3>Min cut</h3><ul style="font-size:21px;line-height:1.8;margin-left:1.2em"><li><a href="https://vjudge.net/problem/CSES-1695" target="_blank" rel="noopener">CSES 1695 &mdash; Police Chase</a></li><li><a href="https://vjudge.net/problem/SPOJ-COCONUTS" target="_blank" rel="noopener">SPOJ COCONUTS</a></li><li><a href="https://vjudge.net/problem/UVA-1515" target="_blank" rel="noopener">UVA 1515</a></li></ul><h3>Modeling &amp; matching</h3><ul style="font-size:21px;line-height:1.8;margin-left:1.2em"><li><a href="https://vjudge.net/problem/CSES-1696" target="_blank" rel="noopener">CSES 1696 &mdash; School Dance</a></li><li><a href="https://vjudge.net/problem/CSES-1711" target="_blank" rel="noopener">CSES 1711 &mdash; Distinct Routes</a></li><li><a href="https://vjudge.net/problem/SPOJ-MATCHING" target="_blank" rel="noopener">SPOJ MATCHING</a></li><li><a href="https://vjudge.net/problem/POJ-1274" target="_blank" rel="noopener">POJ 1274 &mdash; The Perfect Stall</a></li></ul><h3>Min-cost flow / assignment</h3><ul style="font-size:21px;line-height:1.8;margin-left:1.2em"><li><a href="https://vjudge.net/problem/UVA-11381" target="_blank" rel="noopener">UVA 11381</a></li><li>Going-Home-style assignment problems</li><li>Shortest-pair-of-paths style problems</li></ul></section><section class="card" id="summary"><h2>Appendix &mdash; Final Teaching Summary</h2><div class="callout good">The single most important sentence in this whole series: <b>flow algorithms work because every decision creates an undo edge.</b></div><p>Without the backward edge the algorithm would be greedy and fragile. With it, the algorithm can make a choice, discover later that it was bad, cancel part of it, reroute, and still reach the global optimum. That is why every flow edge is stored as a pair, and every push does:</p><pre><code>cap[e]     -= pushed;
+cap[e ^ 1] += pushed;</code></pre><p>Once that idea is clear, the rest is just a sequence of models:</p><div class="asciidiagram"><svg class="asciisvg" viewBox="0 0 496 160" style="width:100%;max-width:496px;height:auto" xmlns="http://www.w3.org/2000/svg" role="img"><title>max flow        = send as much as possible
+min cut         = cheapest separation
+matching        = one unit means one pair
+disjoint paths  = capacity 1 means no sharing
+node splitting  = vertex limit becomes edge limit
+project choice  = cut means selected / unselected
+MCMF            = cheapest way to send required flow</title><line x1="348.0" y1="128.0" x2="355.0" y2="112.0" stroke="var(--muted)" stroke-width="2.0" stroke-linecap="round"/><text x="14.0" y="25.0" font-family="ui-monospace,SFMono-Regular,Consolas,monospace" font-size="15" font-weight="700" fill="var(--text)" xml:space="preserve">max</text><text x="50.0" y="25.0" font-family="ui-monospace,SFMono-Regular,Consolas,monospace" font-size="15" font-weight="700" fill="var(--text)" xml:space="preserve">flow</text><text x="158.0" y="25.0" font-family="ui-monospace,SFMono-Regular,Consolas,monospace" font-size="15" font-weight="700" fill="var(--text)" xml:space="preserve">=</text><text x="176.0" y="25.0" font-family="ui-monospace,SFMono-Regular,Consolas,monospace" font-size="15" font-weight="700" fill="var(--text)" xml:space="preserve">send</text><text x="221.0" y="25.0" font-family="ui-monospace,SFMono-Regular,Consolas,monospace" font-size="15" font-weight="700" fill="var(--text)" xml:space="preserve">as</text><text x="248.0" y="25.0" font-family="ui-monospace,SFMono-Regular,Consolas,monospace" font-size="15" font-weight="700" fill="var(--text)" xml:space="preserve">much</text><text x="293.0" y="25.0" font-family="ui-monospace,SFMono-Regular,Consolas,monospace" font-size="15" font-weight="700" fill="var(--text)" xml:space="preserve">as</text><text x="320.0" y="25.0" font-family="ui-monospace,SFMono-Regular,Consolas,monospace" font-size="15" font-weight="700" fill="var(--text)" xml:space="preserve">possible</text><text x="14.0" y="45.0" font-family="ui-monospace,SFMono-Regular,Consolas,monospace" font-size="15" font-weight="700" fill="var(--text)" xml:space="preserve">min</text><text x="50.0" y="45.0" font-family="ui-monospace,SFMono-Regular,Consolas,monospace" font-size="15" font-weight="700" fill="var(--text)" xml:space="preserve">cut</text><text x="158.0" y="45.0" font-family="ui-monospace,SFMono-Regular,Consolas,monospace" font-size="15" font-weight="700" fill="var(--text)" xml:space="preserve">=</text><text x="176.0" y="45.0" font-family="ui-monospace,SFMono-Regular,Consolas,monospace" font-size="15" font-weight="700" fill="var(--text)" xml:space="preserve">cheapest</text><text x="257.0" y="45.0" font-family="ui-monospace,SFMono-Regular,Consolas,monospace" font-size="15" font-weight="700" fill="var(--text)" xml:space="preserve">separation</text><text x="14.0" y="65.0" font-family="ui-monospace,SFMono-Regular,Consolas,monospace" font-size="15" font-weight="700" fill="var(--text)" xml:space="preserve">matching</text><text x="158.0" y="65.0" font-family="ui-monospace,SFMono-Regular,Consolas,monospace" font-size="15" font-weight="700" fill="var(--text)" xml:space="preserve">=</text><text x="176.0" y="65.0" font-family="ui-monospace,SFMono-Regular,Consolas,monospace" font-size="15" font-weight="700" fill="var(--text)" xml:space="preserve">one</text><text x="212.0" y="65.0" font-family="ui-monospace,SFMono-Regular,Consolas,monospace" font-size="15" font-weight="700" fill="var(--text)" xml:space="preserve">unit</text><text x="257.0" y="65.0" font-family="ui-monospace,SFMono-Regular,Consolas,monospace" font-size="15" font-weight="700" fill="var(--text)" xml:space="preserve">means</text><text x="311.0" y="65.0" font-family="ui-monospace,SFMono-Regular,Consolas,monospace" font-size="15" font-weight="700" fill="var(--text)" xml:space="preserve">one</text><text x="347.0" y="65.0" font-family="ui-monospace,SFMono-Regular,Consolas,monospace" font-size="15" font-weight="700" fill="var(--text)" xml:space="preserve">pair</text><text x="14.0" y="85.0" font-family="ui-monospace,SFMono-Regular,Consolas,monospace" font-size="15" font-weight="700" fill="var(--text)" xml:space="preserve">disjoint</text><text x="95.0" y="85.0" font-family="ui-monospace,SFMono-Regular,Consolas,monospace" font-size="15" font-weight="700" fill="var(--text)" xml:space="preserve">paths</text><text x="158.0" y="85.0" font-family="ui-monospace,SFMono-Regular,Consolas,monospace" font-size="15" font-weight="700" fill="var(--text)" xml:space="preserve">=</text><text x="176.0" y="85.0" font-family="ui-monospace,SFMono-Regular,Consolas,monospace" font-size="15" font-weight="700" fill="var(--text)" xml:space="preserve">capacity</text><text x="257.0" y="85.0" font-family="ui-monospace,SFMono-Regular,Consolas,monospace" font-size="15" font-weight="700" fill="var(--text)" xml:space="preserve">1</text><text x="275.0" y="85.0" font-family="ui-monospace,SFMono-Regular,Consolas,monospace" font-size="15" font-weight="700" fill="var(--text)" xml:space="preserve">means</text><text x="329.0" y="85.0" font-family="ui-monospace,SFMono-Regular,Consolas,monospace" font-size="15" font-weight="700" fill="var(--text)" xml:space="preserve">no</text><text x="356.0" y="85.0" font-family="ui-monospace,SFMono-Regular,Consolas,monospace" font-size="15" font-weight="700" fill="var(--text)" xml:space="preserve">sharing</text><text x="14.0" y="105.0" font-family="ui-monospace,SFMono-Regular,Consolas,monospace" font-size="15" font-weight="700" fill="var(--text)" xml:space="preserve">node</text><text x="59.0" y="105.0" font-family="ui-monospace,SFMono-Regular,Consolas,monospace" font-size="15" font-weight="700" fill="var(--text)" xml:space="preserve">splitting</text><text x="158.0" y="105.0" font-family="ui-monospace,SFMono-Regular,Consolas,monospace" font-size="15" font-weight="700" fill="var(--text)" xml:space="preserve">=</text><text x="176.0" y="105.0" font-family="ui-monospace,SFMono-Regular,Consolas,monospace" font-size="15" font-weight="700" fill="var(--text)" xml:space="preserve">vertex</text><text x="239.0" y="105.0" font-family="ui-monospace,SFMono-Regular,Consolas,monospace" font-size="15" font-weight="700" fill="var(--text)" xml:space="preserve">limit</text><text x="293.0" y="105.0" font-family="ui-monospace,SFMono-Regular,Consolas,monospace" font-size="15" font-weight="700" fill="var(--text)" xml:space="preserve">becomes</text><text x="365.0" y="105.0" font-family="ui-monospace,SFMono-Regular,Consolas,monospace" font-size="15" font-weight="700" fill="var(--text)" xml:space="preserve">edge</text><text x="410.0" y="105.0" font-family="ui-monospace,SFMono-Regular,Consolas,monospace" font-size="15" font-weight="700" fill="var(--text)" xml:space="preserve">limit</text><text x="14.0" y="125.0" font-family="ui-monospace,SFMono-Regular,Consolas,monospace" font-size="15" font-weight="700" fill="var(--text)" xml:space="preserve">project</text><text x="86.0" y="125.0" font-family="ui-monospace,SFMono-Regular,Consolas,monospace" font-size="15" font-weight="700" fill="var(--text)" xml:space="preserve">choice</text><text x="158.0" y="125.0" font-family="ui-monospace,SFMono-Regular,Consolas,monospace" font-size="15" font-weight="700" fill="var(--text)" xml:space="preserve">=</text><text x="176.0" y="125.0" font-family="ui-monospace,SFMono-Regular,Consolas,monospace" font-size="15" font-weight="700" fill="var(--text)" xml:space="preserve">cut</text><text x="212.0" y="125.0" font-family="ui-monospace,SFMono-Regular,Consolas,monospace" font-size="15" font-weight="700" fill="var(--text)" xml:space="preserve">means</text><text x="266.0" y="125.0" font-family="ui-monospace,SFMono-Regular,Consolas,monospace" font-size="15" font-weight="700" fill="var(--text)" xml:space="preserve">selected</text><text x="365.0" y="125.0" font-family="ui-monospace,SFMono-Regular,Consolas,monospace" font-size="15" font-weight="700" fill="var(--text)" xml:space="preserve">unselected</text><text x="14.0" y="145.0" font-family="ui-monospace,SFMono-Regular,Consolas,monospace" font-size="15" font-weight="700" fill="var(--text)" xml:space="preserve">MCMF</text><text x="158.0" y="145.0" font-family="ui-monospace,SFMono-Regular,Consolas,monospace" font-size="15" font-weight="700" fill="var(--text)" xml:space="preserve">=</text><text x="176.0" y="145.0" font-family="ui-monospace,SFMono-Regular,Consolas,monospace" font-size="15" font-weight="700" fill="var(--text)" xml:space="preserve">cheapest</text><text x="257.0" y="145.0" font-family="ui-monospace,SFMono-Regular,Consolas,monospace" font-size="15" font-weight="700" fill="var(--text)" xml:space="preserve">way</text><text x="293.0" y="145.0" font-family="ui-monospace,SFMono-Regular,Consolas,monospace" font-size="15" font-weight="700" fill="var(--text)" xml:space="preserve">to</text><text x="320.0" y="145.0" font-family="ui-monospace,SFMono-Regular,Consolas,monospace" font-size="15" font-weight="700" fill="var(--text)" xml:space="preserve">send</text><text x="365.0" y="145.0" font-family="ui-monospace,SFMono-Regular,Consolas,monospace" font-size="15" font-weight="700" fill="var(--text)" xml:space="preserve">required</text><text x="446.0" y="145.0" font-family="ui-monospace,SFMono-Regular,Consolas,monospace" font-size="15" font-weight="700" fill="var(--text)" xml:space="preserve">flow</text></svg></div></section>
+<section class="contactSection" id="contact">
+<h2>Contact Information</h2>
+<p style="margin:14px 0 10px;font-size:24px;font-weight:800;color:var(--muted)">Have questions or feedback? Reach us at:</p>
+<div class="contactInfo">
+&#128231; <a href="mailto:coach@coach-academy.net">coach@coach-academy.net</a> &mdash; Dr. Mohamed Mahmoud Abd El-Wahab (The Coach)<br/>
+&#128231; <a href="mailto:a.ashraf@coach-academy.net">a.ashraf@coach-academy.net</a> &mdash; Ashraf
+</div>
+<p style="margin-top:16px;font-size:21px;font-weight:750;color:var(--muted)">We are here to help you master network flow from absolute zero.</p>
+</section>
+<div class="page-footer">
+<div class="footer-brand">Coach Academy</div>
+<div class="footer-by">Prepared by The Coach (Dr. Wahab) &amp; Ashraf</div>
+<div style="font-size:15px;font-weight:700;color:var(--muted)">&copy; 2025 All rights reserved. All content is the property of Coach Academy.</div>
+</div>
+</main>
+</div><!-- end .app -->
+<div class="tooltip" id="tooltip"></div>
+<script>
+
+const $ = s => document.querySelector(s);
+const $$ = s => [...document.querySelectorAll(s)];
+const app = $('#app'), sidebar = $('#sidebar'), overlay = $('#sidebarOverlay');
+const toggle = $('#sidebarToggle');
+const themeSwitch = $('#themeSwitch');
+
+(function initTheme() {
+  const saved = localStorage.getItem('ca-theme');
+  let theme = 'light';
+  if (saved === 'dark' || saved === 'light') {
+    theme = saved;
+  } else if (window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches) {
+    theme = 'dark';
+  }
+  document.body.setAttribute('data-theme', theme);
+  themeSwitch.setAttribute('aria-checked', String(theme === 'dark'));
+})();
+
+function toggleTheme() {
+  const isDark = document.body.getAttribute('data-theme') === 'dark';
+  const next = isDark ? 'light' : 'dark';
+  document.body.setAttribute('data-theme', next);
+  themeSwitch.setAttribute('aria-checked', String(next === 'dark'));
+  localStorage.setItem('ca-theme', next);
+}
+themeSwitch.addEventListener('click', toggleTheme);
+themeSwitch.addEventListener('keydown', e => {
+  if (e.key === ' ' || e.key === 'Enter') { e.preventDefault(); toggleTheme(); }
+});
+
+function isNarrow() { return window.innerWidth <= 1400; }
+function syncSidebar(open) {
+  sidebar.classList.toggle('collapsed', !open);
+  toggle.classList.toggle('open', open);
+  toggle.setAttribute('aria-expanded', String(open));
+  if (isNarrow()) {
+    app.classList.add('sidebar-hidden');
+    overlay.classList.toggle('show', open);
+  } else {
+    app.classList.toggle('sidebar-hidden', !open);
+    overlay.classList.remove('show');
+  }
+}
+syncSidebar(!isNarrow());
+window.addEventListener('resize', () => { syncSidebar(!isNarrow()); });
+toggle.addEventListener('click', () => {
+  const opening = sidebar.classList.contains('collapsed');
+  syncSidebar(opening);
+});
+overlay.addEventListener('click', () => { syncSidebar(false); });
+document.addEventListener('keydown', e => {
+  if (e.key === 'Escape' && isNarrow() && !sidebar.classList.contains('collapsed')) {
+    syncSidebar(false);
+  }
+});
+
+const navLinks = $$('.navlink');
+const sections = $$('section[id]');
+const io = new IntersectionObserver(entries => {
+  entries.forEach(e => {
+    if (e.isIntersecting) {
+      navLinks.forEach(a => a.classList.remove('active'));
+      const a = document.querySelector(`.navlink[href="#${e.target.id}"]`);
+      if (a) a.classList.add('active');
+    }
+  });
+}, { rootMargin: '-30% 0px -60% 0px' });
+sections.forEach(s => io.observe(s));
+
+
+</script>
+</body>
+</html>
