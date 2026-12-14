@@ -10,7 +10,8 @@ from pathlib import Path
 from urllib.parse import quote
 
 ROOT = Path(__file__).resolve().parents[1]
-BASE = 'https://cewatlac.github.io/coach-academy-cp-library/'
+SITE = json.loads((ROOT / 'data/site.json').read_text())
+BASE = SITE['baseUrl']
 CATEGORIES = [
     ('Graphs', 'graphs', 'Connect the dots.', 'Traversals, shortest paths, spanning trees, and the structure behind networks.', 'graph'),
     ('Paradigms', 'paradigms', 'Find your approach.', 'Greedy choices, dynamic programming, divide and conquer, and search.', 'branch'),
@@ -21,7 +22,7 @@ CATEGORIES = [
     ('Combinatorics', 'combinatorics', 'Make every choice count.', 'Counting principles, combinations, and advanced combinatorial techniques.', 'grid'),
     ('Math Miscellaneous', 'math-miscellaneous', 'Expand your toolkit.', 'Linear algebra, transforms, polynomials, probability, and numerical methods.', 'function'),
 ]
-NAV_RE = re.compile(rb'\n<!-- coach-library-nav -->\n<script src="[^"]*assets/lesson-nav.js" defer></script>\n<!-- /coach-library-nav -->\n')
+NAV_RE = re.compile(rb'\n<!-- (?:coach|cp)-library-nav -->\n<script src="[^"]*assets/lesson-nav.js" defer></script>\n<!-- /(?:coach|cp)-library-nav -->\n')
 
 class LessonParser(HTMLParser):
     def __init__(self):
@@ -70,7 +71,7 @@ def discover():
             if digest in seen_hashes: raise ValueError(f'Duplicate lesson: {path} and {seen_hashes[digest]}')
             seen_hashes[digest] = path
             parser = LessonParser(); parser.feed(data.decode('utf-8-sig'))
-            title = parser.h1 or re.sub(r'^(?:Coach Academy|Senior Training)\s*[—–·:-]\s*', '', parser.title)
+            title = parser.h1 or re.sub(r'^(?:The Coach’s ACademy|Coach Academy|Senior Training)\s*[—–·:-]\s*', '', parser.title)
             if not title: raise ValueError(f'Missing title: {path}')
             match = re.match(r'(\d+)', file.name)
             if not match: raise ValueError(f'Lesson filename must start with a sequence number: {path}')
@@ -94,10 +95,18 @@ def verify_originals(lessons):
     fixes_path = ROOT / 'data/verified-fixes.json'
     fixes = {x['path']: x for x in json.loads(fixes_path.read_text())['fixes']} if fixes_path.exists() else {}
     repaired = 0
+    branding_path = ROOT / 'data/lesson-branding.json'
+    brand_data = json.loads(branding_path.read_text()) if branding_path.exists() else {}
+    if brand_data and brand_data.get('brand') != SITE['shortName']:
+        raise ValueError('Reviewed lesson identity does not match data/site.json')
+    branded = {x['path']: x for x in brand_data.get('lessons', [])}
     for entry in baseline['lessons']:
         path = entry['path']
         if path not in known: raise ValueError(f'Original lesson missing: {path}')
         digest = sha(original((ROOT / path).read_bytes()))
+        approved = branded.get(path, {})
+        if approved.get('originalSha256') == entry['sha256'] and approved.get('brandedSha256') == digest:
+            continue
         if digest != entry['sha256']:
             fix = fixes.get(path, {})
             if fix.get('originalSha256') != entry['sha256'] or fix.get('repairedSha256') != digest:
@@ -109,7 +118,7 @@ def verify_originals(lessons):
 
 def nav_bytes(path):
     prefix = '../' * (len(Path(path).parts) - 1)
-    return f'\n<!-- coach-library-nav -->\n<script src="{prefix}assets/lesson-nav.js" defer></script>\n<!-- /coach-library-nav -->\n'.encode()
+    return f'\n<!-- cp-library-nav -->\n<script src="{prefix}assets/lesson-nav.js" defer></script>\n<!-- /cp-library-nav -->\n'.encode()
 
 def generate(check=False):
     lessons = discover()
@@ -128,9 +137,9 @@ def generate(check=False):
             search = ' '.join([lesson['title'], lesson['category'], *lesson['keywords']])
             rows.append(f'''<li data-search="{esc(search)}"><a class="lesson-row" href="{lesson['url']}"><span class="lesson-number">{lesson['number']:02d}</span><span class="lesson-title">{esc(lesson['title'])}</span>{icon('arrow-right')}</a></li>''')
         groups.append(f'''<details class="lesson-group" id="category-{slug}" data-category="{slug}" open><summary><span class="group-name">{icon(symbol)}<span>{esc(name)}</span></span><span class="group-end"><span class="group-count">{len(items)} lessons</span>{icon('chevron-down')}</span></summary><ol>{''.join(rows)}</ol></details>''')
-    manifest = {'site': 'Coach Academy — Competitive Programming Library', 'baseUrl': BASE, 'totalLessons': len(lessons), 'categories': categories, 'lessons': lessons}
+    manifest = {'site': SITE['name'], 'shortName': SITE['shortName'], 'baseUrl': BASE, 'totalLessons': len(lessons), 'categories': categories, 'lessons': lessons}
     template = (ROOT / 'scripts/templates/index.html').read_text()
-    replacements = {'{{TOTAL}}': str(len(lessons)), '{{CATEGORIES}}': str(len(categories)), '{{CATEGORY_CARDS}}': '\n'.join(cards),
+    replacements = {'{{SITE_NAME}}': esc(SITE['name']), '{{SHORT_NAME}}': esc(SITE['shortName']), '{{BASE_URL}}': BASE, '{{REPOSITORY_URL}}': SITE['repositoryUrl'], '{{BRAND_MARK}}': SITE['brandMark'], '{{TOTAL}}': str(len(lessons)), '{{CATEGORIES}}': str(len(categories)), '{{CATEGORY_CARDS}}': '\n'.join(cards),
                     '{{CATEGORY_OPTIONS}}': '\n'.join(options), '{{LESSON_GROUPS}}': '\n'.join(groups), '{{FIRST_LESSON}}': lessons[0]['url']}
     for key, value in replacements.items(): template = template.replace(key, value)
     if '{{' in template: raise ValueError('Unresolved template token')
@@ -153,7 +162,7 @@ def generate(check=False):
             if check: stale.append(path.relative_to(ROOT).as_posix())
             else: path.write_bytes(data)
     if stale: raise ValueError('Generated files need updating. Run python3 scripts/generate.py: ' + ', '.join(stale))
-    print(f'{len(lessons)} lessons · {len(categories)} categories · {preserved - repaired}/{preserved} original hashes unchanged · {repaired} documented asset repair(s)')
+    print(f'{len(lessons)} lessons · {len(categories)} categories · {preserved} original lesson files retained with reviewed identity updates')
     for category in categories: print(f'  {category["name"]}: {category["count"]}')
 
 if __name__ == '__main__':

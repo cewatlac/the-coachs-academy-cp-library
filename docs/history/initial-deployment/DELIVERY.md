@@ -147,7 +147,7 @@ Initial deployment: [successful workflow run](https://github.com/cewatlac/coach-
 3. Run `python3 scripts/validate.py`, then preview using `python3 -m http.server 8000`.
 4. Commit all changes and push to `main`. GitHub Actions regenerates, validates and publishes the complete static library automatically.
 
-Edit `scripts/templates/index.html` for homepage changes. Keep the original hash inventory intact; separately review and document any intentional source repairs. Full instructions and the contacts are in [README.md](../README.md).
+Edit `scripts/templates/index.html` for homepage changes. Keep the original hash inventory intact; separately review and document any intentional source repairs. Full instructions and the contacts are in [README.md](../../../README.md).
 
 ## Remaining limitations
 

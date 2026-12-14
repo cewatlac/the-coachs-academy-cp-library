@@ -29,8 +29,8 @@ def validate():
             parsed = urlparse(ref)
             if parsed.scheme or parsed.netloc or not parsed.path: continue
             url_path = unquote(parsed.path)
-            if url_path.startswith('/coach-academy-cp-library/'):
-                target = ROOT / url_path.removeprefix('/coach-academy-cp-library/')
+            if url_path.startswith(urlparse(generate.BASE).path):
+                target = ROOT / url_path.removeprefix(urlparse(generate.BASE).path)
             elif url_path.startswith('/'):
                 errors.append(f'Domain-root path in {path.relative_to(ROOT)}: {url_path}'); continue
             else: target = path.parent / url_path
@@ -47,7 +47,7 @@ def validate():
             text = path.read_text(errors='replace')
             if any(re.search(pattern, text) for pattern in secret_patterns): errors.append(f'Possible secret in {rel}')
     homepage = (ROOT / 'index.html').read_text()
-    for value in ('mailto:wahab@writeme.com', 'mailto:a.ahmed.aa.ashraf@gmail.com', 'https://github.com/cewatlac/coach-academy-cp-library', 'rel="canonical"', 'og:image', 'name="viewport"'):
+    for value in ('mailto:wahab@writeme.com', 'mailto:a.ahmed.aa.ashraf@gmail.com', generate.SITE['repositoryUrl'], generate.SITE['shortName'], 'rel="canonical"', 'og:image', 'name="viewport"'):
         if value not in homepage: errors.append('Missing homepage metadata/contact: ' + value)
     if not (ROOT / 'assets/social-card.png').exists(): errors.append('Social sharing PNG has not been generated')
     if errors: raise ValueError('\n'.join(errors))

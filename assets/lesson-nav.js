@@ -6,14 +6,14 @@
   if (!document.querySelector('link[rel~="icon"]')) {
     const icon = document.createElement("link");
     icon.rel = "icon";
-    icon.href = new URL("assets/favicon.svg", base).href;
+    icon.href = new URL("assets/brand-mark.png", base).href;
     document.head.append(icon);
   }
   try {
-    if (sessionStorage.getItem("coach-library-hide-nav") === "true") return;
+    if (sessionStorage.getItem("cp-library-hide-nav") === "true") return;
   } catch (_) {}
-  const host = document.createElement("coach-library-navigation");
-  host.id = "coach-library-navigation";
+  const host = document.createElement("cp-library-navigation");
+  host.id = "cp-library-navigation";
   const shadow = host.attachShadow({ mode: "open" });
   shadow.innerHTML =
     "<style>" +
@@ -23,7 +23,7 @@
     ".panel{position:absolute;bottom:49px;right:0;width:min(305px,calc(100vw - 28px));padding:17px;border:1px solid #536b8e;border-radius:12px;background:#13223b;box-shadow:0 12px 35px #0004}.panel[hidden]{display:none}.eyebrow{font-size:9px;letter-spacing:1.5px;color:#b1c5e5;margin:0 0 6px}.title{font-size:14px;font-weight:650;margin:0 0 13px;overflow-wrap:anywhere}" +
     ".links{display:grid;gap:7px}.links a{display:block;padding:10px 11px;border:1px solid #3c5272;border-radius:6px;font-size:11px}.links a:hover{background:#223b5c;border-color:#8daee0}.sequence{display:grid;grid-template-columns:1fr 1fr;gap:7px}.sequence a{font-size:10px}.sequence small{display:block;font-size:9px;color:#bdd0ec;margin-top:4px}.hide{border:0;background:transparent;color:#c3d1e8;padding:10px 0 0;font-size:10px;text-decoration:underline}.note{font-size:10px;color:#bdd0ec}" +
     "@media print{:host{display:none}}@media(prefers-reduced-motion:reduce){*{scroll-behavior:auto}}" +
-    '</style><div class="panel" id="library-panel" hidden><p class="eyebrow">COACH ACADEMY</p><p class="title">Competitive Programming Library</p><nav class="links" aria-label="Lesson library"><a class="home">← Back to Home</a></nav><button class="hide" type="button">Hide navigation for this session</button></div><button class="toggle" type="button" aria-expanded="false" aria-controls="library-panel">☷ Library</button>';
+    '</style><div class="panel" id="library-panel" hidden><p class="eyebrow">THE COACH’S ACADEMY</p><p class="title">Competitive Programming Library</p><nav class="links" aria-label="Lesson library"><a class="home">← Back to Home</a></nav><button class="hide" type="button">Hide navigation for this session</button></div><button class="toggle" type="button" aria-expanded="false" aria-controls="library-panel">☷ Library</button>';
   const panel = shadow.querySelector(".panel");
   const button = shadow.querySelector(".toggle");
   const home = shadow.querySelector(".home");
@@ -45,7 +45,7 @@
   });
   shadow.querySelector(".hide").addEventListener("click", () => {
     try {
-      sessionStorage.setItem("coach-library-hide-nav", "true");
+      sessionStorage.setItem("cp-library-hide-nav", "true");
     } catch (_) {}
     host.remove();
   });
