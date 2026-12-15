@@ -14,12 +14,12 @@ These counts are generated from actual HTML lessons, including nested `done` dir
 | Graphs | 17 |
 | Paradigms | 7 |
 | Data Structures | 31 |
-| Geometry | 10 |
+| Geometry | 12 |
 | Flow | 7 |
 | Number Theory | 13 |
 | Combinatorics | 4 |
 | Math Miscellaneous | 7 |
-| **Total** | **96** |
+| **Total** | **98** |
 <!-- counts:end -->
 
 ## Platform features
@@ -28,9 +28,12 @@ These counts are generated from actual HTML lessons, including nested `done` dir
 - Naturally ordered, collapsible lesson groups with direct links to every lesson.
 - Responsive, keyboard accessible homepage with system-aware, saved light and dark themes.
 - Compact lesson navigation for Home, Category, Previous, and Next. Open **Library** at the bottom right of a lesson. It can be hidden for the session and is hidden in fullscreen and print.
+- 56 public video explanations, each connected to its exact topic page. Expand **Watch lesson** for the responsive, privacy-enhanced YouTube player, or use **Watch on YouTube**. The library also includes dedicated Image Overlap and Rectangle Overlap walkthrough pages.
 - All lessons are listed without JavaScript. Search and theme switching progressively enhance the page.
 - No runtime dependencies, frontend framework, backend, analytics, or external fonts.
 - Generated catalogue, sitemap, metadata, social card, favicon, and helpful 404 page.
+
+Public video mappings live in `data/videos.json`: each video ID is attached to a unique lesson number. Regeneration adds the player and video availability badge, and validation checks the matching embed and YouTube fallback. The generated player and navigation blocks are removed before comparing the original lesson hashes, so adding a video does not reset content integrity baselines. University recordings remain unlisted and are not included in this public catalogue.
 
 ## Structure
 

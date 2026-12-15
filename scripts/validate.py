@@ -23,8 +23,19 @@ def validate():
     generate.generate(check=True)
     manifest = json.loads((ROOT / 'data/lessons.json').read_text())
     errors = []; checked = 0
+    public_videos = json.loads((ROOT / 'data/videos.json').read_text())['videos']
+    connected = [lesson for lesson in manifest['lessons'] if lesson.get('video')]
+    if len(connected) != len(public_videos): errors.append('Public video mapping is incomplete')
     for path in [ROOT / 'index.html', ROOT / '404.html', *[ROOT / x['path'] for x in manifest['lessons']]]:
         parser = References(); parser.feed(path.read_text(encoding='utf-8-sig'))
+        lesson = next((item for item in connected if ROOT / item['path'] == path), None)
+        if lesson:
+            markup = path.read_text()
+            expected = 'https://www.youtube-nocookie.com/embed/' + lesson['video']['id']
+            if markup.count('id="cp-lesson-video"') != 1 or markup.count(expected) != 1:
+                errors.append('Missing or duplicate matching video player: ' + lesson['path'])
+            if 'https://www.youtube.com/watch?v=' + lesson['video']['id'] not in markup:
+                errors.append('Missing YouTube fallback: ' + lesson['path'])
         for tag, key, ref in parser.refs:
             parsed = urlparse(ref)
             if parsed.scheme or parsed.netloc or not parsed.path: continue

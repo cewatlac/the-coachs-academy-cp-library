@@ -23,6 +23,7 @@ CATEGORIES = [
     ('Math Miscellaneous', 'math-miscellaneous', 'Expand your toolkit.', 'Linear algebra, transforms, polynomials, probability, and numerical methods.', 'function'),
 ]
 NAV_RE = re.compile(rb'\n<!-- (?:coach|cp)-library-nav -->\n<script src="[^"]*assets/lesson-nav.js" defer></script>\n<!-- /(?:coach|cp)-library-nav -->\n')
+VIDEO_RE = re.compile(rb'\n<!-- cp-library-video -->\n.*?\n<!-- /cp-library-video -->\n', re.S)
 
 class LessonParser(HTMLParser):
     def __init__(self):
@@ -50,7 +51,7 @@ class LessonParser(HTMLParser):
         if self.capture: self.parts.append(data)
 
 def sha(data): return hashlib.sha256(data).hexdigest()
-def original(data): return NAV_RE.sub(b'', data)
+def original(data): return VIDEO_RE.sub(b'', NAV_RE.sub(b'', data))
 def natural(value): return [int(x) if x.isdigit() else x.casefold() for x in re.split(r'(\d+)', value)]
 def esc(value): return html.escape(str(value), quote=True)
 def icon(name): return f'<svg class="icon" aria-hidden="true"><use href="assets/icons.svg#{name}"></use></svg>'
@@ -122,9 +123,49 @@ def nav_bytes(path):
     prefix = '../' * (len(Path(path).parts) - 1)
     return f'\n<!-- cp-library-nav -->\n<script src="{prefix}assets/lesson-nav.js" defer></script>\n<!-- /cp-library-nav -->\n'.encode()
 
+def add_video(data, lesson):
+    """Add a removable, generated player without changing any source lesson bytes."""
+    video = lesson.get('video')
+    if not video: return data
+    prefix = '../' * (len(Path(lesson['path']).parts) - 1)
+    stylesheet = f'\n<!-- cp-library-video -->\n<link rel="stylesheet" href="{prefix}assets/lesson-video.css">\n<!-- /cp-library-video -->\n'.encode()
+    end_head = re.search(rb'</head\s*>', data, re.I)
+    body = re.search(rb'<body\b[^>]*>', data, re.I)
+    first_section = re.search(rb'<section\b', data[body.end():], re.I) if body else None
+    if not body or not first_section: raise ValueError('Missing video insertion anchor: ' + lesson['path'])
+    head_position = end_head.start() if end_head else body.start()
+    section_start = body.end() + first_section.start()
+    position = data.rfind(b'\n', 0, section_start) + 1
+    card = f'''\n<!-- cp-library-video -->
+<details id="cp-lesson-video">
+  <summary><span class="cp-video-icon" aria-hidden="true">▶</span><span class="cp-video-copy"><span class="cp-video-label">The Coach’s ACademy · Video lesson</span><span class="cp-video-title">{esc(video['title'])}</span></span><span class="cp-video-action">Watch lesson</span></summary>
+  <div class="cp-video-body"><div class="cp-video-frame"><iframe src="https://www.youtube-nocookie.com/embed/{video['id']}" title="{esc(video['title'])} — video lesson" loading="lazy" referrerpolicy="strict-origin-when-cross-origin" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" allowfullscreen></iframe></div>
+    <div class="cp-video-footer"><span>Watch the explanation, then explore the lesson below.</span><a href="https://www.youtube.com/watch?v={video['id']}" target="_blank" rel="noopener noreferrer">Watch on YouTube ↗</a></div>
+  </div>
+</details>
+<!-- /cp-library-video -->
+'''.encode()
+    data = data[:position] + card + data[position:]
+    return data[:head_position] + stylesheet + data[head_position:]
+
+def connect_videos(lessons):
+    catalogue = json.loads((ROOT / 'data/videos.json').read_text())
+    by_number = {lesson['number']: lesson for lesson in lessons}
+    seen_ids = set(); seen_lessons = set()
+    for video in catalogue['videos']:
+        number = video['lessonNumber']
+        if number not in by_number or number in seen_lessons:
+            raise ValueError(f'Invalid or duplicate video lesson: {number}')
+        if not re.fullmatch(r'[A-Za-z0-9_-]{11}', video['id']) or video['id'] in seen_ids or not video['title'].strip():
+            raise ValueError(f'Invalid or duplicate public video: {video}')
+        seen_ids.add(video['id']); seen_lessons.add(number)
+        by_number[number]['video'] = {'id': video['id'], 'title': video['title'], 'url': 'https://www.youtube.com/watch?v=' + video['id']}
+    return len(seen_ids)
+
 def generate(check=False):
     lessons = discover()
     preserved, repaired = verify_originals(lessons)
+    video_count = connect_videos(lessons)
     categories = []
     cards = []; groups = []; options = []
     for name, slug, tagline, description, symbol in CATEGORIES:
@@ -137,7 +178,8 @@ def generate(check=False):
         rows = []
         for lesson in items:
             search = ' '.join([lesson['title'], lesson['category'], *lesson['keywords']])
-            rows.append(f'''<li data-search="{esc(search)}"><a class="lesson-row" href="{lesson['url']}"><span class="lesson-number">{lesson['number']:02d}</span><span class="lesson-title">{esc(lesson['title'])}</span>{icon('arrow-right')}</a></li>''')
+            video_badge = '<span class="video-badge" aria-label="Video lesson available">▶ Video</span>' if lesson.get('video') else ''
+            rows.append(f'''<li data-search="{esc(search)}"><a class="lesson-row" href="{lesson['url']}"><span class="lesson-number">{lesson['number']:02d}</span><span class="lesson-title">{esc(lesson['title'])}</span>{video_badge}{icon('arrow-right')}</a></li>''')
         groups.append(f'''<details class="lesson-group" id="category-{slug}" data-category="{slug}" open><summary><span class="group-name">{icon(symbol)}<span>{esc(name)}</span></span><span class="group-end"><span class="group-count">{len(items)} lessons</span>{icon('chevron-down')}</span></summary><ol>{''.join(rows)}</ol></details>''')
     manifest = {'site': SITE['name'], 'shortName': SITE['shortName'], 'baseUrl': BASE, 'totalLessons': len(lessons), 'categories': categories, 'lessons': lessons}
     template = (ROOT / 'scripts/templates/index.html').read_text()
@@ -153,7 +195,7 @@ def generate(check=False):
     readme = re.sub(r'(?s)(<!-- counts:start -->\n).*?(<!-- counts:end -->)', lambda m: m[1] + table + m[2], readme)
     outputs[ROOT / 'README.md'] = readme.encode()
     for lesson in lessons:
-        path = ROOT / lesson['path']; data = original(path.read_bytes())
+        path = ROOT / lesson['path']; data = add_video(original(path.read_bytes()), lesson)
         endings = list(re.finditer(rb'</body\s*>', data, re.I))
         if not endings: raise ValueError(f'Missing closing body: {path}')
         pos = endings[-1].start()
@@ -165,6 +207,7 @@ def generate(check=False):
             else: path.write_bytes(data)
     if stale: raise ValueError('Generated files need updating. Run python3 scripts/generate.py: ' + ', '.join(stale))
     print(f'{len(lessons)} lessons · {len(categories)} categories · {preserved} original lesson files retained with reviewed identity updates')
+    print(f'  {video_count} public videos connected to matching topic pages')
     for category in categories: print(f'  {category["name"]}: {category["count"]}')
 
 if __name__ == '__main__':
